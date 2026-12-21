@@ -1,6 +1,6 @@
 # Anvil Editor MCP Server
 
-Anvil exposes thirteen tools through a local Streamable HTTP MCP server. The server uses the official C# SDK, pinned to `ModelContextProtocol.AspNetCore 2.2.0`, and operates on the running editor's engine through `IEditorBridge`. It does not require an LLM API key.
+Anvil exposes twenty-one tools through a local Streamable HTTP MCP server. The server uses the official C# SDK, pinned to `ModelContextProtocol.AspNetCore 2.2.0`, and operates on the running editor's engine through `IEditorBridge`. It does not require an LLM API key.
 
 ## Enable and connect
 
@@ -273,6 +273,42 @@ Gameobjects and decals accept position, rotation and scale. Lights accept positi
 
 Save paths are resolved against the source `Engine/Content` root rather than Anvil's engine-bin working directory. Paths must remain inside its `Scenes` folder with an `.obsc` extension. Junction/symlink paths, including lighting sidecars, are rejected. Existing scene serialization handles `.probes` and `.reflections`. A scene opened outside the source Scenes folder needs an explicit allowed Save As path.
 
+### Model tools
+
+Generated models are documents (`.omodel`, see [Model_Authoring.md](../Agent/Model_Authoring.md)) shared with Anvil's Model Editor tab. They are not part of the scene, so writes take a `docId` and `baseRevision` instead of `sceneGeneration`. Writes need `requestId` and writes enabled; Edit mode matters only for `models_import`.
+
+| Tool | Arguments / behavior |
+|---|---|
+| `models_get_schema` | Optional `topic` (`shapes`, `parts`, `placing`, `operations`, `painting`, `pixel_art`, `checking`, `examples`, `tips`). The format, shipped inside Anvil. Call it first. |
+| `models_list` | Generated assets, samples and open documents with triangles and size; `contains`, `offset`, `limit` (1-50). |
+| `models_open` | `requestId` and one of `newName`, `sample`, `modelKey`, `spec`. Returns `docId`, `revision`, report. The editor tab gets a dot; focus stays where it is. |
+| `models_get` | `docId` or `modelKey`; `ids` for some parts only. |
+| `models_edit` | `requestId`, `docId`, `baseRevision`, `ops`, `label`, optional `preview` views, `size`, `dryRun`. One batch is one undo step. The `layer` op edits one paint layer. Errors name the part and field and change nothing; an outdated `baseRevision` that touches the same parts returns `REVISION_CONFLICT`. |
+| `models_preview` | `docId`, `modelKey` or `spec`; `views` (`sheet`, `front`, `back`, `left`, `right`, `top`, `iso`, `iso_back`, and for painted models `texture`, `texture_grid`), `size` 256-1024, `highlight`. Image content blocks, scaled down to stay under about 3 MiB. Works while read-only. |
+| `models_import` | `requestId`, `docId`. Returns `pending`; poll `editor_get_operation` for `model.modelKey`, then `scene_create_object`. |
+| `documents_undo` | `requestId`, `docId`, `steps` or `toRevision`. |
+
+A request body is limited to 256 KiB, so send changes as operations rather than whole large specs.
+
+### Map and scene tools
+
+A map (`.omap`, see [Map_Authoring.md](../Agent/Map_Authoring.md)) belongs to the open scene and is shared with Anvil's [Map Editor](Map_Editor.md) tab. Map writes take `sceneGeneration` as well as `docId` and `baseRevision`.
+
+| Tool | Arguments / behavior |
+|---|---|
+| `maps_get_schema` | Optional `topic` (`tools`, `examples`, `nodes`, `rules`, `sizes`, `operations`, `checking`). Call it first. |
+| `maps_list` | Maps and templates with node counts and size in metres; the open scene's map. |
+| `maps_create` | `requestId`, `sceneGeneration`, `name`, and `template` or `spec`. A new scene; refuses `UNSAVED_CHANGES` unless `discardUnsaved`. `attach` adds a map to the open scene instead (and writes the `.omap`). |
+| `maps_get` | Outline (default) or `full` nodes, filtered by `ids`, `type`, `level`, `rect`. Gives `docId` and `revision`. |
+| `maps_edit` | `requestId`, `sceneGeneration`, `docId`, `baseRevision`, `ops` (1-200), `label`, optional `preview`, `dryRun`. One undo step; returns changed IDs, the report and new issues. |
+| `maps_preview` | Labelled plan picture per level of the open map, or of a saved map or template by `name`; `level`, `rect`, `focus`, `size` 256-1536. |
+| `maps_check` | Playability issues with fixes; `from`/`to` (node IDs or points) says whether a player can walk there and how far. |
+| `scene_open` | `requestId`, `sceneGeneration`, `path` under `Content/Scenes`, optional `discardUnsaved`. |
+| `scene_capture` | A picture of the lit scene from `position` + `target`, or framing `objectId` or `node`. |
+| `assets_describe` | Size, bounds, pivot and triangles of up to 50 assets. |
+
+`documents_undo` and `scene_save` cover maps too. `scene_open` and `maps_create` are marked destructive because they replace the open scene.
+
 ## Example workflow
 
 Read status, list model keys, then call `scene_create_object` with these tool arguments:
@@ -329,7 +365,7 @@ Application failures use MCP tool errors with codes such as `EDITOR_NOT_READY`, 
 
 ```text
 MCP client -> loopback HTTP /mcp
-           -> EditorReadTools / EditorWriteTools
+           -> EditorReadTools / EditorWriteTools / ModelTools / MapTools (documents: SpecDocumentStore, MapSession)
            -> EditorAutomationService
            -> IEditorBridge.ExecuteAutomationAsync
            -> bounded game-thread queue in EditorAutomation.cs
@@ -366,6 +402,6 @@ dotnet run --project Editor/Anvil/Anvil.csproj
 
 The focused checks exercise real C# SDK 2.2.0 discovery/calls over loopback HTTP, game-thread completion, retries/conflicts, stale IDs, invalid transforms, queue limits, cancellation, read-only policy changes, timeout recovery, save/reload, save failures, Play restrictions, shutdown, and rejected credentials/Host/Origin headers. They use a temporary scene/settings folder and do not require a graphics device.
 
-Viewport capture, scene load/new/delete tools, generic component property edits, materials/environment tools, imports/builds/bakes, stdio adapters, remote hosting and command-history undo remain future work. Existing Undo/Redo menu entries are not wired; MCP edits are not advertised as undoable. Use explicit typed tools rather than arbitrary code execution.
+Scene object deletion, generic component property edits, materials/environment tools, imports/builds/bakes, stdio adapters, remote hosting and command-history undo remain future work. Existing Undo/Redo menu entries are not wired; MCP edits are not advertised as undoable. Use explicit typed tools rather than arbitrary code execution.
 
 For background, see [Editor Architecture](Editor_Architecture.md) and [Engine Wiring](Engine_Wiring.md). SDK references: [official package guide](https://github.com/modelcontextprotocol/csharp-sdk/blob/main/docs/concepts/getting-started.md), [transport guide](https://github.com/modelcontextprotocol/csharp-sdk/blob/main/docs/concepts/transports/transports.md), [MCP tools specification](https://modelcontextprotocol.io/specification/2026-07-28/server/tools), and [HTTP transport/security](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http).

@@ -1,5 +1,102 @@
 # Changelog
 
+## Added: texture painting for 3D models, Move/Rotate/Size buttons (2026-12-21)
+
+- Plan `Docs/Research/ModelGen/PLAN.md` phases 11-13. Gaps are in `Docs/Research/ModelGen/PROGRESS.md`.
+- `.omodel` gains `texture` and `paint` layers (fill, gradient, stripes, noise, edges, stroke, pixels, brush) in a `default` and a `pixel` style, and a `layer` edit operation.
+- Engine: one texture atlas per model, a CPU painter, base colour, roughness and metallic textures in the preview and on import.
+- Anvil: **Paint** mode in the Model Editor (layer list, ready-made layers, palettes, brush, eraser, fill, line, colour picker, mirror, flat texture view; the mouse pointer is a brush or an eraser with those tools) and **Move**, **Rotate**, **Size** buttons.
+- MCP: `models_preview` views `texture` and `texture_grid`; `models_get_schema` topics `painting` and `pixel_art`. No new tools.
+- Samples `chest_default` and `chest_pixel`; `Content/ModelSpecs/paint/` holds the ready-made layers and palettes.
+- Version: Obsidian 1.19.0, Editor 1.16.0.
+- Claude
+
+## Planned: texture painting for 3D models (2026-12-21)
+
+- `Docs/Research/ModelGen/PLAN.md` Part C (phases 11-13): paint layers on materials and parts, a `default` and a `pixel` style, painting by hand in the Model Editor, and the same for assistants through the existing `models_*` tools. Nothing in the engine or editor is built yet.
+- Two example models with the same shapes, `Docs/Research/ModelGen/examples/chest_default.omodel` and `chest_pixel.omodel`, with pictures from a small prototype (`paint_prototype.py`).
+- No version change (plan only).
+- Claude
+
+## Added: Map Editor and map MCP tools (2026-12-21)
+
+- Plan `Docs/Research/ModelGen/PLAN.md` phases 5-9 (levels). Progress, measurements and gaps are in `Docs/Research/ModelGen/PROGRESS.md`.
+- New `.omap` format (`Docs/Agent/Map_Authoring.md`): rooms, walls, doors, windows, floors, stairs, terrain, paths, water, props, scatter, structures, lights, zones, spawns and repeated groups. Six templates in `Content/Maps/Templates`.
+- Engine: map compiler, playability check, scene sync that keeps gameobject IDs and hand-added components, scene files that link to their map, asset sizes and scene pictures over the bridge.
+- Anvil: **Map Editor** tab with a plan beside the live 3D view, drawing tools, properties, outline with locks, issues with fixes, history and JSON; **Detach from Map** in the Hierarchy.
+- MCP: 10 new tools (`maps_*`, `scene_open`, `scene_capture`, `assets_describe`), 31 in total; `documents_undo` covers maps.
+- Fixed: the signed distance field pass threw every frame when a scene held a model made in memory (maps, generated models), so the viewport stopped updating.
+- Docs: `Docs/markdown/Model_Editor.md`, `Docs/markdown/Map_Editor.md`.
+- Version: Obsidian 1.18.0, Editor 1.15.0.
+- Claude
+
+## Added: Model Editor and model MCP tools (2026-12-21)
+
+- Plan `Docs/Research/ModelGen/PLAN.md` phases 0-4 (3D models). The Map Editor (Part B) is not built yet; progress and gaps are in `Docs/Research/ModelGen/PROGRESS.md`.
+- New `.omodel` format (`Docs/Agent/Model_Authoring.md`): boxes, cylinders, spheres, capsules, toruses, lathe, extrude, sweep and raw meshes, placed on each other, repeated, mirrored and grouped, with named parameters. Six samples in `Content/ModelSpecs`.
+- Engine: shared spec documents (operations, undo, conflict detection, recovery), mesh builder, live preview renderer with captured view sheets, import through the content pipeline with the spec kept beside the model, bridge calls.
+- Anvil: **Model Editor** tab (Window menu, or Assets right-click > Open in Model Editor / New Model...): shape palette, part tree, preview with move/rotate/size handles and snapping, property fields and parameter sliders, profile editor, JSON pane, history, Import as Asset and Place in Scene.
+- MCP: 8 new tools (`models_*`, `documents_undo`), 21 in total; an assistant's changes show in the editor with a dot on the tab.
+- Version: Obsidian 1.17.0, Editor 1.14.0.
+- Claude
+
+## Planned: Model Editor and Map Editor (2026-12-21)
+
+- `Docs/Research/ModelGen/PLAN.md` extended; nothing is built yet. Part A (3D models) is now a mouse-driven Model Editor instead of a JSON viewer: shape palette, drag handles, sliders for named numbers, profile drawing, and placing parts on each other's faces.
+- New Part B: a Map Editor for rooms, doors, stairs, terrain, paths, props, scatter, lights and zones in `.omap` files, with a top-down plan next to the 3D viewport and a check that a player can reach every room.
+- Both share one document with small edit operations, undo and conflict detection, so a person and an assistant can work on the same model or map. New MCP tools are planned for both, plus `scene_open`, `scene_capture` and `assets_describe`.
+- No version change (plan only).
+- Claude
+
+## Added: destruction effects, plan 8.5 (2026-12-21)
+
+- New `DestructionEffects` (`DestructibleSystem.Effects`): shake events (`Shaken`, `Thumped`), sounds with a limit of 6 voices per half second, and dust clouds (at most 12, none within 2 m of a live one). All cosmetic; `Falloff` fades shake to 0 at the range.
+- Collapse: every failure that gives way shakes the world (strength from mass, 2.5 s, 40 m), a rumble sound and a large dust cloud at the building's base (at most every 3 s), and a field-of-view kick for the player within 35 m.
+- Warning: an overloaded place now creaks for 0.8-1.6 s (was 0.3-1.0 s) before it gives way, with a creak sound every 1.2 s, a light shake (25 m), dust and one or two falling chips.
+- Landing: a big piece landing (above 3000 J) thumps with a pitch from its mass, shakes (15 m, 0.4 s), throws up a cloud and makes loose props within 6 m hop.
+- Punching or breaking voxels plays a crumble (stone, brick, plaster) or a wood crack, at most 10 per second per structure.
+- `DestructibleComponent.EffectsScale` (0-2, Anvil inspector "Effects Scale"): 0 turns this structure's shake, sounds and big clouds off; it never changes what falls.
+- `PunchPlayerScript`: camera tremble and roll while the ground shakes, `QuakeScale` field (0 = off), FOV kick.
+- 11 new sounds in `Engine/Content/Audio/Destruction/` from `Tools/Scripts/generate_punch_sounds.py`.
+- Checks: shake falloff, three heavy punches in a row digging into a pillar, and (with `--graphics`) that a collapse shakes. The graphics run could not start on this machine (Shaders static initializer failed), so those two are not run yet.
+- Not done: slow-motion beat (no time scale in the engine), hanging haze after a collapse, a play-through.
+- Version: Obsidian 1.16.0, Editor 1.13.0.
+- Claude
+
+## Fixed: punches stopped digging into concrete pillars (2026-12-21)
+
+- Punch power was too low: concrete needs 4, and a heavy punch of power 4 only broke voxels at the exact centre of the hit, then nothing once a small dent existed. Heavy punches are now power 6 and light punches power 3 (`StructureHeavyPower`, `StructureLightPower` in `PunchPlayerScript`), so a heavy punch digs concrete about 0.25 m wide and deep each time and a pillar goes in a few hits.
+- New plan task 8.5 (ground shake, collapse warning, dust clouds, sounds, FOV kick) written in `Docs/Research/PunchGame/PLAN.md`; not built yet.
+- Version: Obsidian 1.15.1, Editor 1.13.0. Not played yet, only built.
+- Claude
+
+## Added: PunchDemolition level and navigation around destroyed buildings (2026-12-21)
+
+- New scene `Scenes/PunchDemolition.obsc` (in the scene list, `Tools/Scripts/generate_punch_demolition_scene.py`): the punch game at street level with a house, the pillar building with three enemies on its roof ("Roof Enemy 1..3", counted in wave 1), a water tower, crates and four spawn pads. At most 5 enemies at once. Knocking out a pillar brings the building down.
+- `PunchGameScript`: `MaxAlive` and `CollapseScore` fields; a collapsing building scores 500 once ("BUILDING DOWN"); hand-placed "Roof Enemy" objects count for wave 1.
+- `PunchPlayerScript`: `FallDamage` is a field (with `RoofHeight` 0 the roof-fall check is off); a player buried under rubble for 2 s is moved on top of it ("FREED").
+- Navigation: `ScenePhysics.StaticChanges` counts structure colliders added/removed; `Navigation` rebuilds the grid once a building has been quiet for 1 s (60 frames) instead of on every punch; resting pieces at least 0.5 m big block their footprint in `NavGrid` (`ScenePhysics.NavBlockers`). The rebuild is a full rebuild, not the regional `RebuildRegion` of the plan.
+- New check in `DestructionChecks` for the new scene. `PunchTest` is unchanged (its parapets/hut are not destructible yet).
+- Not done: crushing by falling pieces, landing on rubble counting for the fall burst, bodies through walls, `NavGrid.RebuildRegion`, performance targets, a play-through. Not played in the game yet.
+- Version: Obsidian 1.15.0, Editor 1.13.0.
+- Claude
+
+## Added: speed readout and third person toggle for the punch player (2026-12-21)
+
+- The punch HUD (`PunchGame.xml/.css`) shows `SPEED x.x m/s` (horizontal speed) above the key help line.
+- `PunchPlayerScript`: new `ThirdPerson` option (start in third person), `AllowViewToggle` (V switches first/third person while playing) and `ThirdPersonDistance`. The third person camera sits behind and slightly right of the player and stops short of walls. Punches, picking up props and the fists still come from the eye position.
+- DemolitionTest keeps first person at start, with the toggle on. Not played in the game yet, only built.
+- Version: Obsidian 1.14.2, Editor 1.13.0.
+- Claude
+
+## Added: bunny hop in the DemolitionTest scene (2026-12-21)
+
+- `PunchPlayerScript` has a `BunnyHop` option (off by default): hold Jump to hop again on the landing frame with no ground friction, and strafe in the air (move keys plus turning the view) to build speed, Source style. Tuned with `AirStrafeCap` and `AirStrafeAcceleration`.
+- `generate_demolition_scene.py` turns it on for the DemolitionTest player; the scene is regenerated.
+- Not played in the game yet, only built.
+- Version: Obsidian 1.14.1, Editor 1.13.0.
+- Claude
+
 ## Added: destructible structures (2026-12-21)
 
 - New **Destructible** component (`destructible`, `DestructibleComponent`): a building of small voxels (0.2 m) from a `.structure` file or a filled mesh. Punches and blasts remove voxels, cut-off parts fall as rigid pieces and break on landing, and a load check (crush, hang, span, balance) makes a building collapse when its supports are overloaded. Docs: `Docs/markdown/Destructible_Structures.md`.

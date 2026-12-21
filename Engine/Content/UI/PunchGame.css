@@ -167,3 +167,14 @@
     color: rgba(241, 236, 228, 0.55);
     text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
 }
+
+#speed {
+    left: 40px;
+    bottom: 140px;
+    width: 400px;
+    height: 40px;
+    font-family: heading;
+    font-size: 30px;
+    color: #F1ECE4;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}

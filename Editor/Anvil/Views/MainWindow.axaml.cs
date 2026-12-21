@@ -112,6 +112,19 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
+        // The Map Editor shows its plan beside the 3D viewport; every other tab uses the whole width.
+        DataContextChanged += (_, _) =>
+        {
+            if (DataContext is not MainWindowViewModel vm) return;
+            vm.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName != nameof(MainWindowViewModel.IsWorkspaceMapEditorView)) return;
+                var columns = this.FindControl<Grid>("WorkspacePanel")!.ColumnDefinitions;
+                columns[0].Width = vm.IsWorkspaceMapEditorView ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+                columns[2].Width = new GridLength(1, GridUnitType.Star);
+            };
+        };
+
         // The MonoGameHost spins up the engine on its own thread and raises
         // BridgeReady on the UI thread once the bridge is constructed. Forward
         // that bridge into the view model so it can start reconciling snapshots.
@@ -537,6 +550,21 @@ public partial class MainWindow : Window
 
     // Delete from the Assets panel (context-menu "Delete"). Confirms first because this
     // removes files from disk and their Content.mgcb entries.
+    private void AssetOpenInModelEditor_Click(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel vm) return;
+        if ((sender as Control)?.DataContext is not AssetNode { ModelKey: { } key }) return;
+        vm.OpenWorkspaceTabCommand.Execute("ModelEditor");
+        vm.ModelEditor.OpenModelKey(key);
+    }
+
+    private void AssetNewModel_Click(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel vm) return;
+        vm.OpenWorkspaceTabCommand.Execute("ModelEditor");
+        if (vm.ModelEditor.Document == null) vm.ModelEditor.NewModelCommand.Execute("");
+    }
+
     private async void AssetDelete_Click(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not MainWindowViewModel vm) return;

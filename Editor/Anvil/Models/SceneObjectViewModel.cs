@@ -402,6 +402,8 @@ public partial class SceneObjectViewModel : ObservableObject
     public bool CanAddComponents => EngineId.HasValue &&
         (Kind == EditorObjectKind.BasicEntity || Kind == EditorObjectKind.Camera);
     public bool HasRole => EngineId.HasValue && Kind == EditorObjectKind.BasicEntity;
+    /// <summary>Generated from the scene's map (Engine.Maps).</summary>
+    public bool IsFromMap { get; set; }
     public bool IsDecal => EngineId.HasValue && Kind == EditorObjectKind.Decal;
     // A bone or the Armature of a skinned gameobject: only rotates (position follows the skeleton), can't be
     // renamed, hidden or deleted.

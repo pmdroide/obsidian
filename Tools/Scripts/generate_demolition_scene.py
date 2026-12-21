@@ -4,7 +4,7 @@
 
 Writes Engine/Content/Scenes/DemolitionTest.obsc. Z is up; a Cube's Scale is HALF its size. Each structure is an
 object with a Destructible component whose origin is the structure's lowest corner (see Content/Structures/*.structure).
-The punch player is the player (left mouse punches, hold for heavy); E blows up what you look at (DemolitionTestScript).
+The punch player is the player (left mouse punches, hold for heavy); E blows up what you look at, hold Space to bunny hop (strafe in the air to gain speed) (DemolitionTestScript).
 """
 import json
 import os
@@ -65,7 +65,7 @@ def build():
     ents.append(entity("Player", "Capsule", (0, -6, 1.0), (1, 1, 1), [
         comp("physics", physics("Dynamic", 80.0, True), "player"),
         comp("material", material((0.31, 0.64, 1.0), 0.45), "player"),
-        comp("script-behaviour", {"ScriptId": "punch-player", "Enabled": True, "Fields": {"RoofHeight": 0.0}}, "player"),
+        comp("script-behaviour", {"ScriptId": "punch-player", "Enabled": True, "Fields": {"RoofHeight": 0.0, "BunnyHop": True, "ThirdPerson": False, "AllowViewToggle": True}}, "player"),
         comp("script-behaviour", {"ScriptId": "pause-menu", "Enabled": True, "Fields": {}}, "player-pause"),
     ]))
     ents.append(entity("Game Manager", "Cube", (0, 0, 6.0), (0.05, 0.05, 0.05), [

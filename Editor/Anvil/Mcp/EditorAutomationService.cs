@@ -143,8 +143,88 @@ public sealed class EditorAutomationService
             generated.Warnings.Select(w => new MaterialGenerationWarning(w.Code ?? "", w.Message ?? "")).ToArray());
     }
 
+    // ---- Documents (models_*): not part of the scene, so they carry docId + baseRevision, not sceneGeneration ----
+
+    private sealed record Retained(string Fingerprint, Lazy<object> Result);
+    private readonly Dictionary<string, Retained> _documentWrites = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Retained> _imports = new(StringComparer.Ordinal);
+
+    /// <summary>The bridge, for reads; <paramref name="write"/> also refuses while read-only.</summary>
+    public IEditorBridge RequireBridge(bool write = false)
+    {
+        lock (_gate)
+        {
+            if (!_enabled) throw new McpException("EDITOR_NOT_READY: MCP is disabled or the editor is shutting down.");
+            if (_bridge == null) throw new McpException("EDITOR_NOT_READY: Waiting for the engine bridge.");
+            if (write && ReadOnly) throw new McpException("READ_ONLY: Disable Read-only in the editor MCP panel to allow commands.");
+            return _bridge;
+        }
+    }
+
+    private static T Retain<T>(Dictionary<string, Retained> kept, string requestId, object arguments, Func<T> run) where T : class
+    {
+        if (string.IsNullOrWhiteSpace(requestId) || requestId.Length > 128)
+            throw new McpException("INVALID_ARGUMENT: requestId must contain 1 to 128 characters. Reuse it only to retry the same command.");
+        string fingerprint = JsonSerializer.Serialize(arguments, FingerprintJson);
+        Retained? entry;
+        lock (kept)
+        {
+            if (kept.TryGetValue(requestId, out entry))
+            {
+                if (entry.Fingerprint != fingerprint)
+                    throw new McpException("REQUEST_ID_CONFLICT: requestId was already used for different arguments.");
+            }
+            else
+            {
+                if (kept.Count >= 256) kept.Remove(kept.Keys.First());
+                kept.Add(requestId, entry = new(fingerprint, new Lazy<object>(() => run())));
+            }
+        }
+        return (T)entry.Result.Value;
+    }
+
+    /// <summary>Runs a document write once per requestId; an identical retry gets the same answer.</summary>
+    public T DocumentWrite<T>(string requestId, object arguments, Func<T> run) where T : class
+    {
+        RequireBridge(write: true);
+        return Retain(_documentWrites, requestId, arguments, run);
+    }
+
+    /// <summary>Imports a model document; returns at once, poll <see cref="GetOperation"/>.</summary>
+    public EditorOperationStatus StartModelImport(string requestId, string docId, int revision, string spec, Action onStored,
+        IReadOnlyList<string>? paintFolders = null)
+    {
+        var bridge = RequireBridge(write: true);
+        Retain(_imports, requestId, new { docId, revision }, () =>
+        {
+            var done = new TaskCompletionSource<ModelImportResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+            bridge.EnqueueImportGeneratedModel(spec, result =>
+            {
+                if (result.Ok)
+                {
+                    onStored();
+                    done.TrySetResult(new(result.ModelKey, result.Reimported, result.Report));
+                }
+                else done.TrySetException(new McpException("IMPORT_FAILED: " + (result.Error ??
+                    string.Join("; ", result.Report?.Errors.Take(5) ?? Enumerable.Empty<Engine.Recources.SpecDocuments.SpecIssue>()))));
+            }, paintFolders);
+            return done.Task;
+        });
+        return GetOperation(requestId);
+    }
+
     public EditorOperationStatus GetOperation(string requestId)
     {
+        lock (_imports)
+        {
+            if (_imports.TryGetValue(requestId, out var import))
+            {
+                var task = (Task<ModelImportResult>)import.Result.Value;
+                if (!task.IsCompleted) return new(requestId, "pending", null, null);
+                return task.IsCompletedSuccessfully ? new(requestId, "completed", null, null, Model: task.Result)
+                    : new(requestId, "failed", null, task.Exception?.GetBaseException().Message ?? "Cancelled.");
+            }
+        }
         lock (_gate)
         {
             if (_materialJobs.TryGetValue(requestId, out var job))

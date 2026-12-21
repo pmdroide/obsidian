@@ -1,3 +1,4 @@
+using Engine.Destruction;
 using Engine.Components;
 using Engine.Entities;
 using Engine.Logic;
@@ -59,7 +60,6 @@ public sealed class PunchPlayerScript : ScriptBehaviour
     private const float HeavyHold = 0.35f;
     private const float LightOut = 0.09f, LightBack = 0.18f, HeavyOut = 0.12f, HeavyBack = 0.3f;
     private const float RegenDelay = 4f, RegenPerSecond = 8f;
-    private const float FallDamage = 40f;
 
     [Tooltip("Vertical field of view in degrees")]
     public float FieldOfView = 65f;
@@ -71,6 +71,22 @@ public sealed class PunchPlayerScript : ScriptBehaviour
     public float HeavyPropSpeed = 8f;
     [Tooltip("Height of the roof (m); below it the player counts as fallen off. 0 turns the fall check off (ground-level scenes)")]
     public float RoofHeight = 12f;
+    [Tooltip("Damage taken when falling off the roof (below Roof Height - 4)")]
+    public float FallDamage = 40f;
+    [Tooltip("Ground shake from collapsing and landing buildings (0 = none, 1 = normal)")]
+    public float QuakeScale = 1f;
+    [Tooltip("Bunny hop: hold Jump to keep hopping without friction, strafe in the air (move keys + turn the view) to gain speed")]
+    public bool BunnyHop;
+    [Tooltip("Third person camera behind the player. V toggles it while playing (if Allow View Toggle is on)")]
+    public bool ThirdPerson;
+    [Tooltip("Lets V switch between first and third person")]
+    public bool AllowViewToggle = true;
+    [Tooltip("Distance (m) of the third person camera behind the player")]
+    public float ThirdPersonDistance = 3.2f;
+    [Tooltip("Bunny hop: speed (m/s) along the wish direction that air strafing can build up to per frame")]
+    public float AirStrafeCap = 0.8f;
+    [Tooltip("Bunny hop: air strafe acceleration (m/s²)")]
+    public float AirStrafeAcceleration = 60f;
 
     public float Health { get; private set; } = 100f;
     public bool IsDead => _dead;
@@ -95,6 +111,10 @@ public sealed class PunchPlayerScript : ScriptBehaviour
     private bool _charging;
     private float _regenTimer, _deathTime;
     private bool _dead, _poppedThisPunch;
+    private Vector3 _eye;
+    // Power needs to beat the block's toughness at the edge of the punch, not just in its middle (concrete 4, brick 3, wood 2):
+    // heavy 6 digs concrete about 0.3 m wide per punch, light 3 chips plaster, wood and tiles and scratches brick.
+    private const float StructureLightPower = 3f, StructureHeavyPower = 6f;
     private float _kickPitch, _shake, _bob, _pulse;
 
     private UIManager _ui;
@@ -128,6 +148,14 @@ public sealed class PunchPlayerScript : ScriptBehaviour
         }
 
         PunchEnemyScript.AnyPartPopped += OnPartPopped;
+        _quakeStrength = _quakeTime = _fovKick = 0f;
+        _baseFov = camera?.FieldOfView ?? MathHelper.ToRadians(FieldOfView);
+        _effects = GameFlow.SceneLogic?.Destructibles?.Effects;
+        if (_effects != null)
+        {
+            _effects.Shaken += OnShaken;
+            _effects.Thumped += OnThumped;
+        }
         PunchState.Reset();
         _ui = GameUI.Open(DocumentPath);
         UpdateCamera();
@@ -137,6 +165,12 @@ public sealed class PunchPlayerScript : ScriptBehaviour
     public override void Stop()
     {
         PunchEnemyScript.AnyPartPopped -= OnPartPopped;
+        if (_effects != null)
+        {
+            _effects.Shaken -= OnShaken;
+            _effects.Thumped -= OnThumped;
+            _effects = null;
+        }
         MouseCaptured = false;
         GameUI.Close(_ui);
         _ui = null;
@@ -160,6 +194,7 @@ public sealed class PunchPlayerScript : ScriptBehaviour
             {
                 Look();
                 Move();
+                if (AllowViewToggle && GameInput.WasPressed(Keys.V)) ThirdPerson = !ThirdPerson;
                 Punching(dt);
                 Carrying();
             }
@@ -167,6 +202,7 @@ public sealed class PunchPlayerScript : ScriptBehaviour
             if (GameInput.WasPressed(Keys.R)) GameFlow.ReloadScene();
         }
         CheckFall();
+        CheckBuried(dt);
         Recover(dt);
         UpdateCamera();
         PlaceFists();
@@ -196,17 +232,26 @@ public sealed class PunchPlayerScript : ScriptBehaviour
 
         UpdateGround();
         Vector3 velocity = Velocity;
-        if (_grounded || wish != Vector3.Zero)
+        InputAction jump = GetAction("Jump");
+        bool hop = BunnyHop && _grounded && IsActionDown("Jump");
+        if (BunnyHop && !_grounded && wish != Vector3.Zero)
+        {
+            // Source-style air strafe: only the part of the wish speed along the wish direction is capped, so turning
+            // the view while strafing keeps adding speed.
+            Vector3 dir = Vector3.Normalize(wish);
+            float add = AirStrafeCap - Vector3.Dot(new Vector3(velocity.X, velocity.Y, 0f), dir);
+            if (add > 0f) velocity += dir * Math.Min(add, AirStrafeAcceleration * DeltaTime);
+        }
+        else if (!hop && (_grounded || wish != Vector3.Zero))
         {
             Vector3 change = wish * (run ? RunSpeed : WalkSpeed) - new Vector3(velocity.X, velocity.Y, 0f);
             float limit = (_grounded ? GroundAcceleration : AirAcceleration) * DeltaTime;
             if (change.LengthSquared() > limit * limit) change = Vector3.Normalize(change) * limit;
             velocity += change;
         }
-        InputAction jump = GetAction("Jump");
-        if (_grounded && jump.WasPressedWithin(JumpBuffer))
+        if (hop || (_grounded && jump.WasPressedWithin(JumpBuffer)))
         {
-            velocity.Z = JumpSpeed;
+            velocity.Z = JumpSpeed; // holding jump hops on the landing frame, so no ground friction slows you down
             jump.ConsumePress();
         }
         Velocity = velocity;
@@ -228,6 +273,26 @@ public sealed class PunchPlayerScript : ScriptBehaviour
         }
     }
 
+    private float _buriedTime;
+
+    /// <summary>
+    /// Stuck inside rubble: something solid sits right at head height and the player is not moving for 2 s.
+    /// Moves the player to the top of whatever is above, or back to the last safe spot.
+    /// </summary>
+    private void CheckBuried(float dt)
+    {
+        bool covered = !_dead && Raycast(Position, Vector3.UnitZ, HalfHeight + 0.05f, out RaycastHit above) && above.GameObject != GameObject;
+        _buriedTime = covered && Velocity.LengthSquared() < 0.25f ? _buriedTime + dt : 0f;
+        if (_buriedTime < 2f) return;
+        _buriedTime = 0f;
+        Vector3 from = Position + new Vector3(0f, 0f, 40f);
+        Position = Raycast(from, -Vector3.UnitZ, 80f, out RaycastHit top) && top.GameObject != GameObject
+            ? top.Point + new Vector3(0f, 0f, HalfHeight + 0.1f)
+            : _lastSafe;
+        Velocity = Vector3.Zero;
+        PunchState.Show("FREED", 1.2f);
+    }
+
     private void CheckFall()
     {
         if (RoofHeight <= 0f || Position.Z > RoofHeight - 4f) return;
@@ -243,10 +308,39 @@ public sealed class PunchPlayerScript : ScriptBehaviour
         return new Vector3(MathF.Cos(pitch) * MathF.Cos(yaw), MathF.Cos(pitch) * MathF.Sin(yaw), MathF.Sin(pitch));
     }
 
+    ////////////////////////////////////////////////////////////////////////////////
+    //  GROUND SHAKE (collapsing and landing buildings, see DestructionEffects)
+    ////////////////////////////////////////////////////////////////////////////////
+
+    private DestructionEffects _effects;
+    private float _quakeStrength, _quakeTime, _quakeTotal, _quakeClock, _fovKick, _baseFov;
+
+    private float CurrentQuake => _quakeTotal > 0f && _quakeTime > 0f ? _quakeStrength * Math.Min(1f, _quakeTime / _quakeTotal * 2f) : 0f;
+
+    private void OnShaken(Vector3 point, float strength, float seconds, float range)
+    {
+        float s = DestructionEffects.Falloff(strength, Vector3.Distance(Position, point), range) * QuakeScale;
+        if (s < 0.02f || s < CurrentQuake) return;
+        _quakeStrength = Math.Min(1f, s);
+        _quakeTime = _quakeTotal = Math.Max(0.1f, seconds);
+    }
+
+    private void OnThumped(Vector3 point, float strength)
+    {
+        if (QuakeScale <= 0f || Vector3.Distance(Position, point) > 35f) return;
+        _fovKick = Math.Max(_fovKick, 4f * strength);
+    }
+
     private void UpdateCamera()
     {
         Camera camera = MainCamera;
         if (camera == null) return;
+        float qdt = DeltaTime;
+        _quakeTime = Math.Max(0f, _quakeTime - qdt);
+        _quakeClock += qdt;
+        _fovKick = Math.Max(0f, _fovKick - qdt * 20f);
+        camera.FieldOfView = _baseFov + MathHelper.ToRadians(_fovKick);
+        float quake = CurrentQuake;
         float lower = _dead ? Math.Min(_deathTime * 0.8f, 1.2f) : 0f;
         Vector3 eye = Position + new Vector3(0f, 0f, EyeHeight - lower);
         if (_shake > 0f)
@@ -254,11 +348,34 @@ public sealed class PunchPlayerScript : ScriptBehaviour
             float s = _shake * 0.05f;
             eye += new Vector3(Random.Shared.NextSingle() - 0.5f, Random.Shared.NextSingle() - 0.5f, Random.Shared.NextSingle() - 0.5f) * s;
         }
-        camera.Position = eye;
+        if (quake > 0f)
+        {
+            // A low rumble: slow sway plus a quick tremble, stronger the closer and heavier it is.
+            float q = quake * 0.12f;
+            eye += new Vector3(MathF.Sin(_quakeClock * 17f), MathF.Sin(_quakeClock * 23f + 1f), MathF.Sin(_quakeClock * 31f + 2f)) * q;
+        }
+        _eye = eye;
         float pitch = MathHelper.ToRadians(Math.Clamp(_pitch + _kickPitch, -89f, 89f));
         float yaw = MathHelper.ToRadians(_yaw);
         camera.Forward = new Vector3(MathF.Cos(pitch) * MathF.Cos(yaw), MathF.Cos(pitch) * MathF.Sin(yaw), MathF.Sin(pitch));
         camera.Up = Vector3.UnitZ;
+        if (quake > 0f)
+        {
+            // Roll the view a little around its forward axis.
+            float roll = MathF.Sin(_quakeClock * 6f) * quake * MathHelper.ToRadians(2.5f);
+            camera.Up = Vector3.Transform(Vector3.UnitZ, Matrix.CreateFromAxisAngle(camera.Forward, roll));
+        }
+        camera.Position = eye;
+        if (ThirdPerson)
+        {
+            // Pull back behind the head, a little to the right; stop short of walls.
+            Vector3 right = new Vector3(MathF.Sin(yaw), -MathF.Cos(yaw), 0f);
+            Vector3 dir = -camera.Forward * ThirdPersonDistance + right * 0.5f;
+            float length = dir.Length();
+            dir /= length;
+            if (Raycast(eye, dir, length + 0.25f, out RaycastHit wall) && wall.GameObject != GameObject) length = Math.Max(0.4f, wall.Distance - 0.25f);
+            camera.Position = eye + dir * length;
+        }
     }
 
     ////////////////////////////////////////////////////////////////////////////////
@@ -278,7 +395,7 @@ public sealed class PunchPlayerScript : ScriptBehaviour
         if (_carried == null)
         {
             if (!GameInput.WasPressed(Keys.F)) return;
-            if (!Raycast(camera.Position, camera.Forward, CarryReach, out RaycastHit hit)) return;
+            if (!Raycast(_eye, camera.Forward, CarryReach, out RaycastHit hit)) return;
             BasicEntity target = hit.GameObject;
             if (target?.DynamicBody == null || target.Mass > CarryMaxMass || target == GameObject) return;
             if (FindScript<PunchEnemyScript>(target) != null || target.Name == "Fist" || target.Name == "Forearm") return;
@@ -287,7 +404,7 @@ public sealed class PunchPlayerScript : ScriptBehaviour
             return;
         }
         if (_carried.DynamicBody == null) { _carried = null; return; }
-        Vector3 hold = camera.Position + camera.Forward * CarryDistance + new Vector3(0f, 0f, -0.2f);
+        Vector3 hold = _eye + camera.Forward * CarryDistance + new Vector3(0f, 0f, -0.2f);
         Vector3 offset = hold - _carried.Position;
         if (offset.Length() > CarryBreakDistance) { _carried = null; return; }
         if (GameInput.WasPressed(Keys.Q)) { _carried = null; return; }
@@ -366,7 +483,7 @@ public sealed class PunchPlayerScript : ScriptBehaviour
     {
         Camera camera = MainCamera;
         if (camera == null) return;
-        Vector3 origin = camera.Position, forward = camera.Forward;
+        Vector3 origin = _eye, forward = camera.Forward;
         Vector3 right = Vector3.Normalize(Vector3.Cross(forward, Vector3.UnitZ));
         Vector3 up = Vector3.Normalize(Vector3.Cross(right, forward));
         Span<Vector3> offsets = stackalloc Vector3[] { Vector3.Zero, right * RayOffset, -right * RayOffset, up * RayOffset, -up * RayOffset };
@@ -394,7 +511,7 @@ public sealed class PunchPlayerScript : ScriptBehaviour
         else if (best.GameObject?.GetComponent<DestructibleComponent>() is { } structure)
         {
             // Walls give: a light punch chips plaster, a heavy one makes a hole in a brick wall (metal does not give).
-            structure.Damage(best, heavy ? 0.5f : 0.3f, heavy ? 4f : 2f, forward);
+            structure.Damage(best, heavy ? 0.5f : 0.3f, heavy ? StructureHeavyPower : StructureLightPower, forward);
             _kickPitch += heavy ? 1.5f : 0.6f;
         }
         else if (best.GameObject?.DynamicBody != null)
@@ -449,7 +566,7 @@ public sealed class PunchPlayerScript : ScriptBehaviour
                 float pull = Math.Min(1f, _attackHeld / 0.6f);
                 offset = rest + new Vector3(0.05f * fist.Side, -0.18f * pull, 0.04f * pull);
             }
-            Vector3 world = camera.Position + right * offset.X + forward * offset.Y + up * offset.Z;
+            Vector3 world = _eye + right * offset.X + forward * offset.Y + up * offset.Z;
             fist.Hand.Position = world;
             fist.Hand.RotationMatrix = rotation;
             if (fist.Arm != null)
@@ -512,6 +629,12 @@ public sealed class PunchPlayerScript : ScriptBehaviour
             _ui.SetText("#health-text", health.ToString());
             _ui.SetClass("#health", "low", health < 35);
         }
+        int speed = (int)MathF.Round(new Vector2(Velocity.X, Velocity.Y).Length() * 10f);
+        if (speed != _shownSpeed)
+        {
+            _shownSpeed = speed;
+            _ui.SetText("#speed", $"SPEED {speed / 10f:0.0} m/s");
+        }
         bool pulse = _pulse > 0f;
         if (pulse != _shownPulse)
         {
@@ -539,4 +662,5 @@ public sealed class PunchPlayerScript : ScriptBehaviour
     }
 
     private bool _shownMessageHidden;
+    private int _shownSpeed = -1;
 }

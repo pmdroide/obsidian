@@ -156,10 +156,13 @@ namespace Engine.Editor
         // BasicEntity with a skinned model only: its Armature and bones (Anvil shows them as its children); else null.
         public readonly IReadOnlyList<BoneSnapshot> Bones;
 
+        /// <summary>The map node this was generated from ("shop/walls"), or null.</summary>
+        public string MapNode { get; }
         public EditorObjectSnapshot(int id, string name, EditorObjectKind kind, Vector3 position, Matrix rotation, Vector3 scale, bool isEnabled, LightSnapshot? light, MaterialSnapshot? material, IReadOnlyList<ComponentRecord> components = null, GameObjectRole role = GameObjectRole.Default, bool isPersistent = false, string decalTexture = null,
             string prefabPath = null, IReadOnlyList<string> prefabOverrides = null, bool prefabMissing = false, IReadOnlyList<BoneSnapshot> bones = null,
-            string tag = "Untagged", string layer = "Default", string roleName = null, bool lightmapStatic = false, float lightmapScale = 1f)
+            string tag = "Untagged", string layer = "Default", string roleName = null, bool lightmapStatic = false, float lightmapScale = 1f, string mapNode = null)
         {
+            MapNode = mapNode;
             LightmapStatic = lightmapStatic;
             LightmapScale = lightmapScale;
             Tag = tag;
@@ -187,6 +190,28 @@ namespace Engine.Editor
 
     public interface IEditorBridge
     {
+        // ---------- maps (Engine.Maps) ----------
+
+        /// <summary>Content-relative .omap of the open scene, or null.</summary>
+        string CurrentMapPath { get; }
+        /// <summary>The open scene's map as last applied.</summary>
+        string CurrentMapText { get; }
+        /// <summary>Generated gameobjects moved or deleted in the viewport. Raised on the game thread.</summary>
+        event System.Action<System.Collections.Generic.IReadOnlyList<Maps.MapGizmoEdit>> MapObjectsMoved;
+        /// <summary>A new scene made from a map. Fails when the open scene is dirty, unless discarded.</summary>
+        void EnqueueCreateMap(string name, string mapJson, bool discardUnsaved, System.Action<Maps.MapReport> onCompleted);
+        /// <summary>Adds an existing .omap to the open scene.</summary>
+        void EnqueueAttachMap(string mapPath, System.Action<Maps.MapReport> onCompleted);
+        /// <summary>Compiles the map and changes the scene to match. Older queued revisions are skipped.</summary>
+        void EnqueueApplyMap(string mapJson, int revision, System.Action<Maps.MapReport> onCompleted);
+        void ResetMapRevision();
+        /// <summary>Turns a generated prop into an ordinary gameobject.</summary>
+        void EnqueueDetachMapObject(int id);
+        /// <summary>Sizes of "model:x", "prefab:x" and "structure:x" assets; a name alone is a model.</summary>
+        void EnqueueDescribeAssets(string[] assets, System.Action<Maps.AssetDescription[]> onCompleted);
+        /// <summary>A PNG of the real scene from a given view; the second argument is the error.</summary>
+        void EnqueueCaptureView(Maps.ViewCaptureRequest request, System.Action<byte[], string> onCompleted);
+
         /// <summary>Typed automation commands completed on the game thread, independent of UI snapshot throttling.</summary>
         System.Threading.Tasks.Task<EditorAutomationResult> ExecuteAutomationAsync(EditorAutomationRequest request,
             System.Threading.CancellationToken cancellationToken = default, Func<bool> allowWrite = null);
@@ -416,6 +441,39 @@ namespace Engine.Editor
         /// requested name when collision-deduped) or null on failure.
         /// </summary>
         void EnqueueImportModel(string sourceFilePath, Action<string> onCompleted);
+
+        // -------- Model Editor (Engine.Recources.ModelGeneration). Callbacks run on the game thread. --------
+
+        /// <summary>Parses and builds a spec and shows it in the model preview.</summary>
+        /// <param name="painting">Give every part a texture, so brush strokes can go anywhere.</param>
+        void EnqueueBuildModelPreview(string specJson, Action<Recources.ModelGeneration.ModelBuildReport> onCompleted,
+            IReadOnlyList<string> paintFolders = null, bool painting = false);
+        /// <summary>A brush stroke on the previewed model, from press through moves (preview pixels) to release.</summary>
+        void EnqueuePaintBegin(Recources.ModelGeneration.PaintStrokeSettings settings);
+        void EnqueuePaintMove(float x, float y);
+        /// <summary>The result is null when the stroke changed nothing.</summary>
+        void EnqueuePaintEnd(Action<Recources.ModelGeneration.PaintStrokeResult> onCompleted);
+        /// <summary>The painted colour under a preview pixel, or null.</summary>
+        Microsoft.Xna.Framework.Color? PickModelPreviewColor(float x, float y);
+        /// <summary>Shows any registered model in the preview (no parts in the report).</summary>
+        void EnqueuePreviewExistingModel(string modelKey, Action<Recources.ModelGeneration.ModelBuildReport> onCompleted);
+        void SetModelPreviewVisible(bool visible);
+        void SetModelPreviewCamera(float yawDeg, float pitchDeg, float distanceScale, Vector3 pan = default);
+        void SetModelPreviewOptions(Recources.ModelGeneration.ModelPreviewOptions options);
+        /// <summary>The part under a preview pixel, from the last build; null on the background.</summary>
+        string PickModelPreviewPart(float x, float y);
+        Microsoft.Xna.Framework.Matrix GetModelPreviewViewProjection();
+        /// <summary>Copies the preview frame (BGRA); false when unchanged since <paramref name="lastFrameId"/>.</summary>
+        bool TryGetModelPreviewFrame(ref int lastFrameId, byte[] buffer, out int width, out int height);
+        /// <summary>PNG views of a spec, a model key or (both null) the current preview.</summary>
+        void EnqueueCaptureModelPreview(string specJson, string modelKey, IReadOnlyList<string> views, int size,
+            IReadOnlyList<string> highlight, Action<IReadOnlyList<byte[]>, Recources.ModelGeneration.ModelBuildReport> onCompleted,
+            IReadOnlyList<string> paintFolders = null);
+        /// <summary>Imports or re-imports a spec as a model asset; placed instances follow.</summary>
+        void EnqueueImportGeneratedModel(string specJson, Action<Recources.ModelGeneration.ModelImportReport> onCompleted,
+            IReadOnlyList<string> paintFolders = null);
+        /// <summary>The .omodel text of a generated model, or null.</summary>
+        string GetGeneratedModelSpec(string modelKey);
 
         /// <summary>
         /// Queue a runtime import of texture files for an already-registered model. Copies

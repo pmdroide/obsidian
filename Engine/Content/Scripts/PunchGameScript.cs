@@ -1,3 +1,4 @@
+using Engine.Destruction;
 using Engine.Components;
 using Engine.Entities;
 using Engine.Logic;
@@ -18,10 +19,13 @@ public sealed class PunchGameScript : ScriptBehaviour
 {
     public const string ScriptId = "punch-game";
 
-    private const int MaxAlive = 7;
     private const float SpawnGap = 0.8f, WaveDelay = 3f, ComboWindow = 4f;
     private static readonly int[] WaveSizes = { 3, 5, 7 };
 
+    [Tooltip("Most enemies alive at once")]
+    public int MaxAlive = 7;
+    [Tooltip("Points for bringing a building down (a Destructible that collapses)")]
+    public int CollapseScore = 500;
     [Tooltip("Seconds before wave 1 starts when the warm-up dummies are left alone")]
     public float WarmupSeconds = 12f;
     [Tooltip("Name of the prefab the enemies are made from")]
@@ -38,6 +42,9 @@ public sealed class PunchGameScript : ScriptBehaviour
     private float _lastScoreTime = -100f;
     private int _limbs, _falls;
     private BasicEntity _player;
+    private DestructibleSystem _destructibles;
+    private float _lastCollapse = -100f;
+    private int _collapses;
 
     private static readonly string[] BigBurst = { "Audio/Punch/burst.wav" };
     private static readonly string[] Pops = { "Audio/Punch/pop1.wav", "Audio/Punch/pop2.wav", "Audio/Punch/pop3.wav" };
@@ -63,6 +70,12 @@ public sealed class PunchGameScript : ScriptBehaviour
         PunchEnemyScript.AnyDefeated += OnDefeated;
         PunchEnemyScript.AnyPartPopped += OnPartPopped;
         PunchEnemyScript.AnyFallBurst += OnFallBurst;
+        if (GameFlow.SceneLogic?.Destructibles is { } destructibles)
+        {
+            _destructibles = destructibles;
+            destructibles.Collapsing += OnCollapsing;
+        }
+        _lastCollapse = -100f;
         After(0.5f, () => PunchState.Show("AIM FOR THE LIMBS", 4f));
     }
 
@@ -71,6 +84,8 @@ public sealed class PunchGameScript : ScriptBehaviour
         PunchEnemyScript.AnyDefeated -= OnDefeated;
         PunchEnemyScript.AnyPartPopped -= OnPartPopped;
         PunchEnemyScript.AnyFallBurst -= OnFallBurst;
+        if (_destructibles != null) _destructibles.Collapsing -= OnCollapsing;
+        _destructibles = null;
         _aliveCount = 0;
     }
 
@@ -121,6 +136,12 @@ public sealed class PunchGameScript : ScriptBehaviour
         _waveWaiting = false;
         PunchState.Wave = wave;
         PunchState.EnemiesLeft = _toSpawn;
+        if (wave == 1)
+        {
+            // Enemies placed by hand ("Roof Enemy 1..8", e.g. on a building) belong to wave 1.
+            for (int i = 1; i <= 8; i++)
+                if (FindGameObject($"Roof Enemy {i}") != null) { _aliveCount++; PunchState.EnemiesLeft++; }
+        }
         PunchState.Version++;
         PunchState.Show($"WAVE {wave}", 2.5f);
         _started = true;
@@ -173,6 +194,16 @@ public sealed class PunchGameScript : ScriptBehaviour
         PlayRandomSoundAt(Pops, enemy.Position + Vector3.UnitZ, 0.9f);
         if (region == BodyRegion.Head) { Award(150); PunchState.Show("HEAD POPPED", 1.6f); }
         else Award(50);
+    }
+
+    private void OnCollapsing(Vector3 point, float mass)
+    {
+        // One building sends several events as it comes down: score it once.
+        if (Time - _lastCollapse < 8f) return;
+        _lastCollapse = Time;
+        _collapses++;
+        Award(CollapseScore);
+        PunchState.Show("BUILDING DOWN", 2.5f);
     }
 
     private void OnFallBurst(PunchEnemyScript enemy)

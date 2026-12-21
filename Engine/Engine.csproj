@@ -84,6 +84,16 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </None>
+    <!-- Maps (Engine.Maps): read and compiled when a scene that links one loads. -->
+    <None Update="Content\**\*.omap;Content\**\*.sculpt">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </None>
+    <!-- Model specs (Recources.ModelGeneration): the Model Editor's templates and AI examples. Source, not content. -->
+    <None Update="Content\**\*.omodel">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </None>
     <!-- Cutscenes (Logic.Cutscene): made in Anvil > Window > Cutscenes, played by Logic.Cutscenes. -->
     <None Update="Content\Cutscenes\**\*.cutscene">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

@@ -599,6 +599,7 @@ namespace Engine.Physics
         internal void RemoveOwnedStatic(BepuPhysics.StaticHandle handle)
         {
             _staticOwners.Remove(handle.Value);
+            StaticChanges++;
             try { _physics.RemoveStatic(handle); }
             catch (Exception ex) { EditorBridge.Log($"ScenePhysics: removing a glass collider threw: {ex.Message}"); }
         }
@@ -615,8 +616,18 @@ namespace Engine.Physics
         {
             BepuPhysics.StaticHandle handle = _physics.AddStaticCompound(boxes, position, orientation, out localCenter);
             _staticOwners[handle.Value] = owner;
+            StaticChanges++;
             return handle;
         }
+
+        /// <summary>Counts structure colliders added or removed, so navigation notices a changed building.</summary>
+        public int StaticChanges { get; private set; }
+
+        /// <summary>
+        /// Boxes (world min, max) of fallen structure pieces that lie still and are big enough to be rubble the navigation
+        /// should walk around. Set by the destructible system; null when there is none.
+        /// </summary>
+        internal Action<List<(Vector3 Min, Vector3 Max)>> NavBlockers;
 
         internal void MoveOwnedStatic(BepuPhysics.StaticHandle handle, Vector3 position, Quaternion orientation) =>
             _physics.SetStaticPose(handle, position, orientation);

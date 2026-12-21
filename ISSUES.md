@@ -1,5 +1,12 @@
 # Current Issues
 
+- Texture painting: layers reorder with buttons, not drag; the flat texture replaces the 3D view instead of sitting beside it; there is no brush outline under the mouse or pixel grid in the editor; unused brush files are never deleted; a painted material's `.mat` colour and textures are not used as the base; one large part takes about 50 ms to repaint (goal 30) on the game thread. See `Docs/Research/ModelGen/PROGRESS.md`.
+- `Tests/Components` MCP checks leave `checked.modelrecovery` files in `%LOCALAPPDATA%\Anvil\Recovery`, so **Recover unsaved** offers test models.
+- Model Editor: the part tree has no drag to reorder or group and no hide, clicking an issue does not focus its field, and the template picker has no pictures. The MCP tools have not been tried from a real assistant client while a person edits. See `Docs/Research/ModelGen/PROGRESS.md`.
+- Map Editor: no terrain brushes, typed dimensions, camera dragging, "Play from here" or drag from Assets; stairs, scatter, zones, save/reload and Play have not been tried by hand in Anvil. The map MCP tools have not been used from a separate assistant session. Adding one item to a 1 400-object map takes about 50 ms.
+- `Model_Editor.md` and `Map_Editor.md` are new; the screenshots in `Docs/Research/ModelGen/shots/` cover only models.
+- Destruction check "a million-cell grid ... is analysed in under 50 ms" is timing-based and can fail on a loaded machine (59 ms once).
+
 - Networking scripting currently uses one shared Steam lobby session per process. It has messages, RPCs and host-written variables, but no automatic network spawn/ownership, prediction/rollback, dedicated-server transport or host migration. A lobby owner change ends the scripting session; explicitly host/join again. Real Steam relay behavior still needs two-account/two-PC testing; the automated checks use an in-memory transport. See `Docs/markdown/Networking_Scripting.md`.
 
 - NPC targets/patrol points and particle sub-emitter targets still resolve by gameobject name. Their new drop slots preserve this format: duplicate names remain ambiguous, renaming requires dropping the target again, and patrol marker names cannot contain commas. Script gameobject fields use scene IDs and survive renames.
@@ -31,3 +38,5 @@ The final image is drawn twice per frame.
 
 - Destructible structures (`Docs/markdown/Destructible_Structures.md` > Limits): navigation ignores them, falling pieces do not hurt ragdolls or the player yet, `FromModel` ignores the entity's scale, and the F3 load view only requests the stress numbers (nothing colours the voxels). The runtime was checked headless (`--destruction --graphics`) but not played yet: collapse pacing, `StrengthScale` defaults and the structure files' look need a play-through.
 - Punch game (Part A) has known slight performance and graphics issues noted by the user after playing; to be investigated and fixed (`Docs/Research/PunchGame/PROGRESS.md`).
+- Anvil's Edit > Undo/Redo menu items do nothing (no command behind them), so scene edits can't be undone. Undo for models and maps is planned in `Docs/Research/ModelGen/PLAN.md` (task 1.6), not for ordinary scene edits.
+- `EditorLogic.Update` (found by reading, not reproduced): the loop that selects debug entities indexes `dirLights` instead of `debugEntities`, so it can select the wrong object or go out of range when there are more debug entities than directional lights. Deleting or duplicating with the viewport keys there also doesn't set `Scene.IsDirty`.

@@ -34,12 +34,15 @@ public partial class MainWindowViewModel : ViewModelBase
         new WorkspaceTabViewModel("Steam", "Steam"),
         new WorkspaceTabViewModel("Mcp", "MCP"),
         new WorkspaceTabViewModel("Classifications", "Layers, Tags & Roles"),
+        new WorkspaceTabViewModel("ModelEditor", "Model Editor"),
+        new WorkspaceTabViewModel("MapEditor", "Map Editor"),
     };
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsEngineWorkspaceSelected), nameof(IsWorkspaceEnvironmentView),
         nameof(IsWorkspaceWorldView), nameof(IsWorkspaceRenderPipelineView), nameof(IsWorkspacePostProcessingView),
-        nameof(IsWorkspaceLightingView), nameof(IsWorkspaceInputView), nameof(IsWorkspaceSteamView), nameof(IsWorkspaceClassificationsView), nameof(IsWorkspaceMcpView))]
+        nameof(IsWorkspaceLightingView), nameof(IsWorkspaceInputView), nameof(IsWorkspaceSteamView), nameof(IsWorkspaceClassificationsView), nameof(IsWorkspaceMcpView), nameof(IsWorkspaceModelEditorView),
+        nameof(IsWorkspaceMapEditorView), nameof(IsViewportShown))]
     private WorkspaceTabViewModel? _selectedWorkspaceTab;
 
     public bool IsEngineWorkspaceSelected => SelectedWorkspaceTab?.IsEngine == true;
@@ -55,8 +58,19 @@ public partial class MainWindowViewModel : ViewModelBase
     public bool IsWorkspaceClassificationsView => SelectedWorkspaceTab?.Kind == "Classifications";
     public ClassificationsViewModel Classifications { get; } = new();
 
+    public bool IsWorkspaceModelEditorView => SelectedWorkspaceTab?.Kind == "ModelEditor";
+    public bool IsWorkspaceMapEditorView => SelectedWorkspaceTab?.Kind == "MapEditor";
+    /// <summary>The 3D viewport: on its own, or beside the map plan.</summary>
+    public bool IsViewportShown => IsEngineWorkspaceSelected || IsWorkspaceMapEditorView;
+    public MapEditorViewModel MapEditor { get; } = new();
+    public ModelEditorViewModel ModelEditor { get; } = new();
+
     partial void OnSelectedWorkspaceTabChanged(WorkspaceTabViewModel? value)
     {
+        if (value != null) value.HasActivity = false;
+        // The engine draws the model preview only while the tab is on screen.
+        ModelEditor.SetVisible(value?.Kind == "ModelEditor");
+        MapEditor.SetVisible(value?.Kind == "MapEditor");
         if (value?.Kind == "RenderPipeline") RenderPipeline.Refresh();
     }
 
@@ -389,6 +403,35 @@ public partial class MainWindowViewModel : ViewModelBase
         Mcp.AttachBridge(bridge);
         InputDevices.AttachBridge(bridge);
         Classifications.AttachBridge(bridge);
+        MapEditor.AttachBridge(bridge, () => { });
+        // A map an assistant changes shows up the same way as its model work.
+        Anvil.Services.MapSession.Edited += revision => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            if (revision.Author == MapEditorViewModel.Author) return;
+            var tab = WorkspaceTabs.FirstOrDefault(t => t.Kind == "MapEditor");
+            if (tab == null)
+            {
+                tab = AvailableWorkspacePanels.First(t => t.Kind == "MapEditor");
+                WorkspaceTabs.Add(tab);
+            }
+            if (!ReferenceEquals(tab, SelectedWorkspaceTab)) tab.HasActivity = true;
+        });
+        // An assistant's model work shows up as a tab with a dot; it never takes over the screen.
+        ModelEditor.AssistantActivity += () =>
+        {
+            var tab = WorkspaceTabs.FirstOrDefault(t => t.Kind == "ModelEditor");
+            if (tab == null)
+            {
+                tab = AvailableWorkspacePanels.First(t => t.Kind == "ModelEditor");
+                WorkspaceTabs.Add(tab);
+            }
+            if (!ReferenceEquals(tab, SelectedWorkspaceTab)) tab.HasActivity = true;
+        };
+        ModelEditor.AttachBridge(bridge, key =>
+        {
+            OpenWorkspaceTab("Engine");
+            AddEntityFromAsset(key);
+        });
         RenderPipeline.LogRequested += (level, message) => AddConsoleEntry(level, message, "Anvil:RenderPipeline");
         RenderPipeline.AttachBridge(bridge, MoveToRecycleBin);
 
@@ -667,6 +710,12 @@ public partial class MainWindowViewModel : ViewModelBase
     /// Saves a gameobject (the selection when null) as a new prefab in a Content folder ("Prefabs" when null) and
     /// links it to the prefab. Hierarchy/Inspector/GameObject menu, or a Hierarchy drag onto the Assets panel.
     /// </summary>
+    [RelayCommand]
+    private void DetachFromMap(SceneObjectViewModel? obj)
+    {
+        if (obj?.EngineId is int id) _bridge?.EnqueueDetachMapObject(id);
+    }
+
     [RelayCommand]
     private void CreatePrefab(SceneObjectViewModel? obj) => CreatePrefabIn(obj ?? SelectedObject, null);
 

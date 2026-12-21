@@ -269,6 +269,8 @@ Most cross-system wiring goes through statics. Knowing them saves a lot of searc
 | `GameStats.*` | renderer, editor | Per-frame counters, `e_gizmoMode`, `e_EnableSelection`, `e_LocalTransformation` |
 | `GameFlow.SceneLogic`, `QuitHandler`, `Paused`, `EscapeQuits`, `CurrentLoad`/`LastLoad`, `LoadBudgetMs`, `LoadingScreenDocument` | `MainSceneLogic.Initialize`, `Engine` ctor, scripts | Script API for scenes, loads and pausing |
 | `LoadingScreen` (`_ui`, `_load`, fade) | `GameFlow.UpdateLoad` | The engine loading screen overlay of `LoadSceneAsync` |
+| `DestructibleSystem.Effects` (`Shaken`, `Thumped`) | `DestructibleStructure` collapse, warning and damage; piece landings | `PunchPlayerScript` camera shake / FOV kick, `Audio.PlaySound3D` |
+| `ScenePhysics.StaticChanges` / `NavBlockers` | structure colliders added/removed; `DestructibleSystem` (resting pieces) | `Navigation.For` (rebuild after 1 s quiet), `NavGrid.Cast` |
 | `ScenePhysics.Current` | `ScenePhysics` ctor | Script raycasts (also `RaycastWater`), navigation |
 | `Input.*` state, `Input.HostBridge` | `Input.Update`, `EditorBridge.Bind` | Raw keyboard/mouse, Anvil key merge |
 | `GameInput.*` (pad overrides for checks: `OverrideGamePad`) | `GameInput.Update` | Script input |
@@ -747,6 +749,46 @@ surfaces drawn after composition, and clipmaps.
 - **`GameInfo.ResolveContentFile`** prefers the *source* `Engine/Content` copy when it exists, which is the dev case, and falls back to `<exe>/Content`. That is why scenes, UI and audio edits show up without a rebuild during development.
 
 ---
+
+### Generated models (`.omodel`)
+
+```text
+.omodel text -> ModelSpecParser -> ModelBuilder (GenMesh per part) -> preview: GeneratedModelFactory (in-memory Model)
+                                                                  -> import: ObjWriter -> mgcb -> GameObjects/Models/{key}
+```
+
+- `Recources/SpecDocuments/`: `SpecDocument` (operations, revisions, conflicts, undo, recovery) with a `SpecAdapter` per format. Every editor change and every MCP change goes through `Apply`.
+- `Recources/ModelGeneration/`: parser, shapes, builder, OBJ writer, in-memory factory and importer. The spec is stored next to the built model, and its materials are applied by mesh name after each load (`Assets.MarkOwnMaterials`).
+- `Renderer/Helper/Editor/ModelPreviewRenderer.cs` draws the editor's picture and the captures, before the main frame (`ScreenManager`).
+- `Editor/EditorBridge.ModelGen.cs`: preview, capture, pick and import calls.
+- Anvil: `ModelEditorViewModel` + `Views/ModelEditorView` + `Controls/ModelViewport` (handles) and `ProfileCanvas`; `Services/SpecDocumentStore` shares open documents with `Mcp/Tools/ModelTools.cs`.
+
+Texture paint:
+
+```text
+paint layers -> PaintLayout (one atlas per model; UVs on the shape, so copies share them) -> ModelPainter.Bake
+  -> preview: textures in memory        -> import: {key}_BaseColor/_Roughness/_Metallic.png -> mgcb -> ApplyMaterials
+brush stroke: ModelViewport -> bridge -> ModelPreviewRenderer (hit -> face position) -> PaintStroke (PNG per face)
+  -> one "layer" operation on the document
+```
+
+- `ModelBuilder` gives painted parts texture UVs in place of metre UVs; unpainted models build as before.
+- Pixel textures are enlarged with nearest-neighbour when saved, because the G-buffer samplers filter.
+- Brush files (`PaintFiles`) are named by content hash and never overwritten, so undo only restores the spec.
+- Anvil: `ModelEditorViewModel.Paint.cs`, `Views/ModelEditorView.Paint.cs`.
+
+Maps (`Maps/`, `.omap`) reach the scene like this:
+
+```text
+.omap text -> MapSpecParser -> MapCompiler (meshes, lights, zones, spawns) -> MapScene.Sync -> gameobjects and lights
+                               MapCompiler result -> MapCheck (playability) and MapPlan (2D shapes) -> canvas, PlanPicture
+```
+
+- A scene stores `MapRecord { Path, Hash }` and a `MapNode` key on each generated object. `SceneBuilder` compiles the map on load; a missing or broken map sets `Scene.MapMissing`, and such a scene is not saved.
+- `MapScene.Sync` changes the scene in place by node key: gameobject IDs, names, tags, layers and hand-added components stay. Generated models are registered as `map:<name>/<content hash>` and are not listed as assets.
+- `Editor/EditorBridge.Maps.cs`: create, attach, apply (only the newest queued revision is built), viewport edits (`MapObjectsMoved`, level geometry is put back), asset sizes, scene pictures (`CaptureAfterDraw` borrows the editor camera for 45 frames).
+- Anvil: `Services/MapSession` is the one document of the open scene's map. The Map Editor, viewport edits and `Mcp/Tools/MapTools.cs` all change it through `SpecDocument.Apply`; it sends each change to the bridge and keeps the report.
+- The distance field passes skip models without a distance field (every in-memory model).
 
 ## 11. The editor seam (`EditorBridge`)
 

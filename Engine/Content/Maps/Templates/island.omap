@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "name": "Island",
+  "seed": 3,
+  "materials": {
+    "sand": { "color": "#C7B27F", "roughness": 0.95 },
+    "rock": { "color": "#6E6A62", "roughness": 0.9 },
+    "water": { "color": "#2E6C8A", "roughness": 0.1 },
+    "trunk": { "color": "#5A3F28", "roughness": 0.9 }
+  },
+  "nodes": [
+    { "id": "ground", "type": "terrain", "rect": [-32, -32, 32, 32], "cell": 1, "material": "sand",
+      "slopeMaterial": "rock", "slopeAngle": 32,
+      "features": [ { "kind": "valley", "at": [0, 0], "radius": 0.1, "height": 0 },
+                    { "kind": "hill", "at": [0, 0], "radius": 28, "height": 4 },
+                    { "kind": "hill", "at": [6, 8], "radius": 9, "height": 4 },
+                    { "kind": "noise", "scale": 9, "height": 0.25 } ] },
+    { "id": "sea", "type": "water", "rect": [-32, -32, 32, 32], "surface": 0.6, "depth": 2, "material": "water" },
+    { "id": "posts", "type": "scatter", "assets": ["cube"], "rect": [-12, -12, 12, 12], "count": 25, "minDistance": 2.5,
+      "scale": [0.6, 1.4], "avoid": ["start_pad"] },
+    { "id": "start_pad", "type": "floor", "rect": [-2, -13, 2, -9], "level": 3, "material": "trunk" },
+    { "id": "sun", "type": "light", "kind": "sun", "intensity": 90 },
+    { "id": "start", "type": "spawn", "at": [0, -15], "facing": "north" }
+  ]
+}

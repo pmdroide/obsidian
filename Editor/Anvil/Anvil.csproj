@@ -11,6 +11,9 @@
   <ItemGroup>
     <Folder Include="Models\" />
     <AvaloniaResource Include="Assets\**" />
+    <!-- models_get_schema and maps_get_schema serve these, so they ship with Anvil. -->
+    <EmbeddedResource Include="..\..\Docs\Agent\Model_Authoring.md" LogicalName="Model_Authoring.md" />
+    <EmbeddedResource Include="..\..\Docs\Agent\Map_Authoring.md" LogicalName="Map_Authoring.md" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "name": "Corner Shop",
+  "seed": 7,
+  "materials": {
+    "brick": { "color": "#9A5A44", "roughness": 0.85 },
+    "tiles": { "color": "#C9C2B4", "roughness": 0.4 },
+    "asphalt": { "color": "#3A3A3C", "roughness": 0.9 },
+    "grass": { "color": "#4F6B35", "roughness": 0.95 }
+  },
+  "defaults": { "wallHeight": 3, "wallThickness": 0.2, "wall": "brick", "floor": "tiles" },
+  "nodes": [
+    { "id": "ground", "type": "terrain", "rect": [-30, -30, 30, 30], "cell": 1, "material": "grass",
+      "features": [ { "kind": "hill", "at": [20, 18], "radius": 10, "height": 3 },
+                    { "kind": "flatten", "rect": [-30, -13, 30, 6], "height": -0.22, "falloff": 3 } ] },
+
+    { "id": "shop", "type": "room", "rect": [-6, -4, 2, 4] },
+    { "id": "storage", "type": "room", "rect": [2, -4, 6, 4] },
+
+    { "id": "front_door", "type": "door", "in": "shop", "wall": "south", "at": 0.5, "width": 1.2 },
+    { "id": "back_door", "type": "door", "between": ["shop", "storage"], "at": 0.3 },
+    { "id": "window", "type": "window", "in": "shop", "wall": "west", "at": 0.5, "width": 2, "sill": 0.9, "height": 1.2 },
+
+    { "id": "counter", "type": "place", "asset": "cube", "size": [2.4, 0.7, 1.05], "in": "shop", "against": "north", "at": 0.3 },
+    { "id": "shelves", "type": "place", "asset": "cube", "size": [2, 0.6, 1.8], "in": "storage", "against": "east" },
+    { "id": "lamp", "type": "light", "in": "shop", "kind": "point", "height": 2.6, "radius": 7, "intensity": 8 },
+    { "id": "back_lamp", "type": "light", "in": "storage", "intensity": 5 },
+    { "id": "sun", "type": "light", "kind": "sun", "intensity": 90 },
+    { "id": "street", "type": "path", "points": [[-30, -10], [30, -10]], "width": 5, "material": "asphalt" },
+    { "id": "start", "type": "spawn", "at": [0, -9], "facing": "north" }
+  ]
+}

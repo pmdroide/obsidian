@@ -372,7 +372,10 @@
       "ScriptId": "punch-player",
       "Enabled": true,
       "Fields": {
-       "RoofHeight": 0.0
+       "RoofHeight": 0.0,
+       "BunnyHop": true,
+       "ThirdPerson": false,
+       "AllowViewToggle": true
       }
      }
     },

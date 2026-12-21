@@ -33,9 +33,10 @@ Notes
 - [x] 7.1 Connectivity (worker thread, loose groups become pieces or debris)
 - [~] 7.2 Load check written + tested on the pillar building (0.82 intact, 1.08 with a pillar gone); more shapes (shelf, table, lamp) to test
 - [~] 7.3 Falling pieces and breaking on impact written (impact damage, repair, split, trim); only the collapse path is checked headless, landing/split need a play-through
-- [ ] 7.4 Crushing, landing on rubble, bodies through walls, navigation
+- [~] 7.4 Navigation: grid rebuilds after a building is quiet for 1 s and avoids resting rubble (full rebuild, no RebuildRegion). Crushing, landing on rubble, bodies through walls: NOT done
 - [~] 8.1 Punching structures done in PunchPlayerScript (light 0.3/2, heavy 0.5/4); sounds not done
 - [~] 8.2 DemolitionTest scene + E blast done (in the scene list); F3 only requests the stress numbers, no colouring yet
-- [ ] 8.3 PunchTest props + PunchDemolition level
+- [~] 8.3 PunchDemolition level generated and in the scene list (house, pillar building with roof enemies, water tower, 500 pts, FREED rescue); PunchTest props NOT done; not played
+- [~] 8.5 Effects built (DestructionEffects: shake + FOV kick on the punch player, creak warning 0.8-1.6 s with chips, big base dust cloud, landing thump/hop, 11 new sounds in Audio/Destruction, EffectsScale + QuakeScale). NOT done: slow-motion (the engine has no time scale), fog haze. Needs a play-through
 - [ ] 8.4 Performance targets measured
 - [ ] 9 Docs, CHANGELOG, versions, ISSUES

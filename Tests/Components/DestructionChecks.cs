@@ -29,6 +29,15 @@ internal static class DestructionChecks
         CheckStructureFiles();
         CheckAnalysis();
         CheckDemolitionScene();
+        CheckPunchDemolitionScene();
+        CheckEffectsMath();
+    }
+
+    private static void CheckEffectsMath()
+    {
+        Check(DestructionEffects.Falloff(1f, 5f, 40f) == 1f && DestructionEffects.Falloff(1f, 60f, 40f) == 0f &&
+              DestructionEffects.Falloff(1f, 30f, 40f) < DestructionEffects.Falloff(1f, 20f, 40f) && DestructionEffects.Falloff(1f, 20f, 40f) > 0f,
+            "shake is full close by, falls off with distance and is gone beyond the range");
     }
 
     private static void CheckMaterials()
@@ -233,6 +242,26 @@ internal static class DestructionChecks
               ScriptRegistry.Find("demolition-test") != null, "the demolition scene's script is registered");
     }
 
+    private static void CheckPunchDemolitionScene()
+    {
+        string content = new Engine.Editor.EditorBridge().ContentSourceRoot;
+        var assets = new Assets
+        {
+            Cube = new ModelDefinition(null, new BoundingBox(-Vector3.One, Vector3.One)),
+            Capsule = new ModelDefinition(null, new BoundingBox(new Vector3(-0.5f, -0.5f, -1), new Vector3(0.5f, 0.5f, 1))),
+        };
+        var scene = SceneSerialization.LoadFromFile(Path.Combine(content, "Scenes", "PunchDemolition.obsc"), assets);
+        var structures = scene.BasicEntities.Select(e => e.GetComponent<DestructibleComponent>()).Where(c => c != null).ToList();
+        Check(structures.Count >= 3 && structures.All(c => StructureFile.Find(content, c.Structure) != null),
+            $"the punch demolition scene has {structures.Count} destructibles, each with its structure file");
+        // Characters need the real model assets, so look at the file text instead of the loaded scene.
+        string text = File.ReadAllText(Path.Combine(content, "Scenes", "PunchDemolition.obsc"));
+        Check(text.Contains("\"Roof Enemy 1\"") && text.Contains("\"Enemy Spawn 1\"") && scene.BasicEntities.Any(e => e.Name == "Player"),
+            "the punch demolition scene has a player, spawn pads and roof enemies");
+        Check(File.ReadAllText(Path.Combine(content, "System", "SceneList.json")).Contains("Scenes/PunchDemolition.obsc"),
+            "the punch demolition scene is in the scene list");
+    }
+
     private static void CheckAnalysis()
     {
         VoxelGrid building = LoadStructure("pillar_building");
@@ -318,6 +347,19 @@ internal static class DestructionChecks
         Check(component.Error == null && whole > 10000, $"the structure builds while editing ({whole} voxels, error: {component.Error})");
         Check(component.Damage(new Vector3(2.6f, 2.6f, 1.5f), 0.5f, 6, Vector3.UnitX) == 0, "damage does nothing while editing");
         Frames(true, 5);
+        int shakes = 0;
+        system.Effects.Shaken += (_, _, _, _) => shakes++;
+        // Heavy punches (radius 0.5, power 6) must keep digging into a concrete pillar, not stop after a dent.
+        var punchPoint = new Vector3(2.2f, 2.6f, 2.0f);
+        int dug = 0, punches = 0;
+        for (int i = 0; i < 3; i++)
+        {
+            int n = component.Damage(punchPoint + new Vector3(0.1f * i, 0f, 0f), 0.5f, 6f, Vector3.UnitX);
+            if (n > 0) punches++;
+            dug += n;
+        }
+        Check(punches == 3 && dug > 60, $"three heavy punches in a row each dig into a concrete pillar ({dug} voxels)");
+        Frames(true, 3);
         Vector3 pillar = new Vector3(2.6f, 2.6f, 1.5f);
         int removed = component.Damage(pillar, 0.6f, 8, Vector3.UnitX);
         Check(removed > 0 && component.VoxelCount == whole - removed, $"a hit removes voxels ({removed}) and only those");
@@ -329,6 +371,7 @@ internal static class DestructionChecks
         Console.WriteLine($"  after pillar loss: integrity {component.Integrity:0.00}, pieces {component.PieceCount}, voxels {component.VoxelCount}/{whole}");
         Check(component.PieceCount > 0 || component.VoxelCount < whole - removed,
             $"losing a pillar breaks things off ({component.PieceCount} pieces, {component.VoxelCount} voxels left)");
+        Check(shakes > 0, $"the collapse and its warning shake the world ({shakes} shakes)");
         Frames(true, 60 * 6);
         Frames(false, 5);
         Check(component.VoxelCount == whole && component.PieceCount == 0, "Stop restores the building and removes the pieces");

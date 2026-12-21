@@ -7,6 +7,9 @@ thud1/2.wav     low body thump: a punch landing on a torso or a prop
 pop1/2/3.wav    wet pop: a limb bursting (noise burst plus a falling squelch tone)
 burst.wav       big burst: a whole body bursting after a fall
 grunt.wav       a short voiced grunt (enemy wind-up)
+
+Also writes the destruction sounds into Engine/Content/Audio/Destruction:
+crumble1-3.wav, wood_crack1-2.wav, creak1-2.wav, collapse_rumble.wav, rubble_thud1-3.wav
 """
 import os
 import wave
@@ -18,16 +21,17 @@ OUT = os.path.join(os.path.dirname(__file__), "..", "..", "Engine", "Content", "
 rng = np.random.default_rng(11)
 
 
-def write(name, data):
+def write(name, data, out=None):
+    out = out or OUT
     data = np.clip(data, -1, 1)
     pcm = (data * 32767).astype("<i2")
-    os.makedirs(OUT, exist_ok=True)
-    with wave.open(os.path.join(OUT, name), "wb") as w:
+    os.makedirs(out, exist_ok=True)
+    with wave.open(os.path.join(out, name), "wb") as w:
         w.setnchannels(1)
         w.setsampwidth(2)
         w.setframerate(RATE)
         w.writeframes(pcm.tobytes())
-    print("wrote", os.path.normpath(os.path.join(OUT, name)), f"{len(data) / RATE:.2f} s")
+    print("wrote", os.path.normpath(os.path.join(out, name)), f"{len(data) / RATE:.2f} s")
 
 
 def t(seconds):
@@ -95,3 +99,82 @@ write("pop2.wav", pop(210, 0.4))
 write("pop3.wav", pop(310, 0.33))
 write("burst.wav", big_burst(0.9))
 write("grunt.wav", grunt(0.4))
+
+
+# ---- destruction ----
+DEST = os.path.join(os.path.dirname(__file__), "..", "..", "Engine", "Content", "Audio", "Destruction")
+
+
+def crumble(seed, length):
+    r = np.random.default_rng(seed)
+    x = t(length)
+    n = len(x)
+    out = np.zeros(n)
+    # many small stone clicks that thin out, over a low grinding body
+    for _ in range(int(60 + length * 120)):
+        at = int(abs(r.normal(0, 0.3)) * n * 0.9)
+        if at >= n - 400:
+            continue
+        click = lowpass(r.normal(0, 1, 400), r.uniform(1500, 5000)) * np.exp(-np.arange(400) / r.uniform(25, 90))
+        out[at:at + 400] += click * r.uniform(0.2, 1.0)
+    body = lowpass(r.normal(0, 1, n), 400) * np.exp(-x * 4) * 0.8
+    return (out * 0.6 + body) * 0.9
+
+
+def wood_crack(seed, length):
+    r = np.random.default_rng(seed)
+    x = t(length)
+    snap = lowpass(r.normal(0, 1, len(x)), 4000) * np.exp(-x * 160)
+    knock = np.sin(2 * np.pi * (240 * np.exp(-x * 14)) * x) * np.exp(-x * 30) * 0.8
+    splinter = lowpass(r.normal(0, 1, len(x)), 2500) * np.exp(-x * 20) * (0.5 + 0.5 * np.sin(x * 160)) * 0.4
+    return (snap + knock + splinter) * 0.9
+
+
+def creak(seed, length):
+    r = np.random.default_rng(seed)
+    x = t(length)
+    n = len(x)
+    f = 90 + 40 * np.sin(2 * np.pi * 1.7 * x) + 60 * x / length + r.normal(0, 3, n).cumsum() * 0.02
+    phase = 2 * np.pi * np.cumsum(f) / RATE
+    saw = sum(np.sin(phase * k) / k for k in range(1, 9)) * (0.6 + 0.4 * np.sin(2 * np.pi * 11 * x))
+    grind = lowpass(r.normal(0, 1, n), 700) * 0.5
+    env = np.sin(np.pi * np.clip(x / length, 0, 1)) ** 0.7
+    return lowpass(saw + grind, 1400) * env * 0.8
+
+
+def collapse_rumble(length):
+    r = np.random.default_rng(99)
+    x = t(length)
+    n = len(x)
+    low = lowpass(r.normal(0, 1, n), 120) * 6
+    mid = lowpass(r.normal(0, 1, n), 700) * (0.5 + 0.5 * np.sin(2 * np.pi * 3.1 * x)) * 1.5
+    sub = np.sin(2 * np.pi * (38 + 6 * np.sin(x * 2)) * x) * 0.7
+    env = np.clip(x / 0.4, 0, 1) * np.exp(-np.maximum(x - 1.2, 0) * 0.9)
+    crashes = np.zeros(n)
+    for at in r.uniform(0.2, length * 0.7, 14):
+        i = int(at * RATE)
+        m = min(n - i, 6000)
+        crashes[i:i + m] += lowpass(r.normal(0, 1, m), r.uniform(800, 3000)) * np.exp(-np.arange(m) / r.uniform(500, 2000)) * r.uniform(0.3, 0.9)
+    return (low + mid + sub * 0.8 + crashes * 0.8) * env * 0.55
+
+
+def rubble_thud(freq, length, seed):
+    r = np.random.default_rng(seed)
+    x = t(length)
+    boom = np.sin(2 * np.pi * (freq * np.exp(-x * 5)) * x) * np.exp(-x * 7)
+    grit = lowpass(r.normal(0, 1, len(x)), 1800) * np.exp(-x * 25) * 0.6
+    tail = lowpass(r.normal(0, 1, len(x)), 300) * np.exp(-x * 6) * 0.5
+    return (boom + grit + tail) * 0.9
+
+
+write("crumble1.wav", crumble(21, 0.7), DEST)
+write("crumble2.wav", crumble(22, 0.9), DEST)
+write("crumble3.wav", crumble(23, 0.6), DEST)
+write("wood_crack1.wav", wood_crack(31, 0.3), DEST)
+write("wood_crack2.wav", wood_crack(32, 0.35), DEST)
+write("creak1.wav", creak(41, 1.4), DEST)
+write("creak2.wav", creak(42, 1.1), DEST)
+write("collapse_rumble.wav", collapse_rumble(4.5), DEST)
+write("rubble_thud1.wav", rubble_thud(55, 0.9, 51), DEST)
+write("rubble_thud2.wav", rubble_thud(65, 0.8, 52), DEST)
+write("rubble_thud3.wav", rubble_thud(48, 1.0, 53), DEST)

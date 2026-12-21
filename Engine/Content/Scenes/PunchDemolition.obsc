@@ -1,0 +1,1249 @@
+{
+ "Version": 2,
+ "Name": "PunchDemolition",
+ "Entities": [
+  {
+   "Id": 1,
+   "Name": "Street",
+   "ModelKey": "Cube",
+   "Position": [
+    0,
+    0,
+    -0.25
+   ],
+   "Scale": [
+    32,
+    32,
+    0.25
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "6befdc33-36c3-5e16-a5d7-4863803d2c4d",
+     "Data": {
+      "BodyType": "Static",
+      "Mass": 1.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "material",
+     "InstanceId": "55eec74c-e5c5-53d0-b2e5-015097011f95",
+     "Data": {
+      "MaterialType": 0,
+      "Red": 0.6,
+      "Green": 0.6,
+      "Blue": 0.58,
+      "Roughness": 0.9,
+      "Metallic": 0.0,
+      "EmissiveStrength": 0.0,
+      "CastShadows": true,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 2,
+   "Name": "House",
+   "ModelKey": "Cube",
+   "Position": [
+    -18.0,
+    4.0,
+    0.0
+   ],
+   "Scale": [
+    0.1,
+    0.1,
+    0.1
+   ],
+   "Components": [
+    {
+     "Type": "destructible",
+     "InstanceId": "808da663-36b6-5e76-ad0a-9474d76fb6d8",
+     "Data": {
+      "Source": "StructureFile",
+      "Structure": "house",
+      "Material": "Concrete",
+      "VoxelSize": 0.2,
+      "Anchor": "Bottom",
+      "Collapse": true,
+      "StrengthScale": 1.0,
+      "ToughnessScale": 1.0,
+      "DustAmount": 1.0,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 3,
+   "Name": "Pillar Building",
+   "ModelKey": "Cube",
+   "Position": [
+    8.0,
+    10.0,
+    0.0
+   ],
+   "Scale": [
+    0.1,
+    0.1,
+    0.1
+   ],
+   "Components": [
+    {
+     "Type": "destructible",
+     "InstanceId": "7c76fcc1-dfb6-58fa-9a3d-5d508a0c749b",
+     "Data": {
+      "Source": "StructureFile",
+      "Structure": "pillar_building",
+      "Material": "Concrete",
+      "VoxelSize": 0.2,
+      "Anchor": "Bottom",
+      "Collapse": true,
+      "StrengthScale": 1.0,
+      "ToughnessScale": 1.0,
+      "DustAmount": 1.0,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 4,
+   "Name": "Water Tower",
+   "ModelKey": "Cube",
+   "Position": [
+    -4.0,
+    -14.0,
+    0.0
+   ],
+   "Scale": [
+    0.1,
+    0.1,
+    0.1
+   ],
+   "Components": [
+    {
+     "Type": "destructible",
+     "InstanceId": "d9a3a7d5-1cb6-5bbc-bcec-0604336e35d8",
+     "Data": {
+      "Source": "StructureFile",
+      "Structure": "water_tower",
+      "Material": "Concrete",
+      "VoxelSize": 0.2,
+      "Anchor": "Bottom",
+      "Collapse": true,
+      "StrengthScale": 1.0,
+      "ToughnessScale": 1.0,
+      "DustAmount": 1.0,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 5,
+   "Name": "Car 1",
+   "ModelKey": "Cube",
+   "Position": [
+    -4,
+    18,
+    0.55
+   ],
+   "Scale": [
+    2.2,
+    0.95,
+    0.55
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "8070067b-9e84-5c64-b409-e02aef14c544",
+     "Data": {
+      "BodyType": "Static",
+      "Mass": 1.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "material",
+     "InstanceId": "93aa97ca-4607-5ecc-bb7d-8cfb3ed519e4",
+     "Data": {
+      "MaterialType": 0,
+      "Red": 0.55,
+      "Green": 0.15,
+      "Blue": 0.12,
+      "Roughness": 0.35,
+      "Metallic": 0.0,
+      "EmissiveStrength": 0.0,
+      "CastShadows": true,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 6,
+   "Name": "Car 2",
+   "ModelKey": "Cube",
+   "Position": [
+    22,
+    -6,
+    0.55
+   ],
+   "Scale": [
+    0.95,
+    2.2,
+    0.55
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "1bf80675-cfb1-5107-ae01-6e57d983de29",
+     "Data": {
+      "BodyType": "Static",
+      "Mass": 1.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "material",
+     "InstanceId": "825bb4be-7d84-556b-972b-1ec58bd3867c",
+     "Data": {
+      "MaterialType": 0,
+      "Red": 0.18,
+      "Green": 0.3,
+      "Blue": 0.5,
+      "Roughness": 0.35,
+      "Metallic": 0.0,
+      "EmissiveStrength": 0.0,
+      "CastShadows": true,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 7,
+   "Name": "Crate 1",
+   "ModelKey": "Cube",
+   "Position": [
+    -3.0,
+    -6.0,
+    0.3
+   ],
+   "Scale": [
+    0.3,
+    0.3,
+    0.3
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "4ac074b0-bdc2-5157-a3ae-d651bee40601",
+     "Data": {
+      "BodyType": "Dynamic",
+      "Mass": 12.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "material",
+     "InstanceId": "dee6c82b-5894-5a87-b805-2ac173d87412",
+     "Data": {
+      "MaterialType": 0,
+      "Red": 0.62,
+      "Green": 0.46,
+      "Blue": 0.28,
+      "Roughness": 0.8,
+      "Metallic": 0.0,
+      "EmissiveStrength": 0.0,
+      "CastShadows": true,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 8,
+   "Name": "Crate 2",
+   "ModelKey": "Cube",
+   "Position": [
+    3.0,
+    -6.0,
+    0.3
+   ],
+   "Scale": [
+    0.3,
+    0.3,
+    0.3
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "815624e2-b1f9-50f5-a3f3-5372ddc42c34",
+     "Data": {
+      "BodyType": "Dynamic",
+      "Mass": 12.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "material",
+     "InstanceId": "26957fdd-a332-5bde-ae05-b202351f7fcf",
+     "Data": {
+      "MaterialType": 0,
+      "Red": 0.62,
+      "Green": 0.46,
+      "Blue": 0.28,
+      "Roughness": 0.8,
+      "Metallic": 0.0,
+      "EmissiveStrength": 0.0,
+      "CastShadows": true,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 9,
+   "Name": "Crate 3",
+   "ModelKey": "Cube",
+   "Position": [
+    0.0,
+    -9.0,
+    0.3
+   ],
+   "Scale": [
+    0.3,
+    0.3,
+    0.3
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "f488de5b-8c2d-5d88-a3b4-8acadd3f34a6",
+     "Data": {
+      "BodyType": "Dynamic",
+      "Mass": 12.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "material",
+     "InstanceId": "0b30e05a-f8b6-5505-bccb-89cf6cca5aa3",
+     "Data": {
+      "MaterialType": 0,
+      "Red": 0.62,
+      "Green": 0.46,
+      "Blue": 0.28,
+      "Roughness": 0.8,
+      "Metallic": 0.0,
+      "EmissiveStrength": 0.0,
+      "CastShadows": true,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 10,
+   "Name": "Crate 4",
+   "ModelKey": "Cube",
+   "Position": [
+    -8.0,
+    2.0,
+    0.3
+   ],
+   "Scale": [
+    0.3,
+    0.3,
+    0.3
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "6e84e650-ac8c-5093-8946-baea6a06b591",
+     "Data": {
+      "BodyType": "Dynamic",
+      "Mass": 12.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "material",
+     "InstanceId": "e91c811d-1e51-5726-98dc-72adf5d463c4",
+     "Data": {
+      "MaterialType": 0,
+      "Red": 0.62,
+      "Green": 0.46,
+      "Blue": 0.28,
+      "Roughness": 0.8,
+      "Metallic": 0.0,
+      "EmissiveStrength": 0.0,
+      "CastShadows": true,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 11,
+   "Name": "Crate 5",
+   "ModelKey": "Cube",
+   "Position": [
+    4.0,
+    4.0,
+    0.3
+   ],
+   "Scale": [
+    0.3,
+    0.3,
+    0.3
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "a9167b29-1f42-5cd5-9b8e-24356abc1914",
+     "Data": {
+      "BodyType": "Dynamic",
+      "Mass": 12.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "material",
+     "InstanceId": "aaab530d-b9e7-530f-8fba-b23c1a076ecc",
+     "Data": {
+      "MaterialType": 0,
+      "Red": 0.62,
+      "Green": 0.46,
+      "Blue": 0.28,
+      "Roughness": 0.8,
+      "Metallic": 0.0,
+      "EmissiveStrength": 0.0,
+      "CastShadows": true,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 12,
+   "Name": "Crate 6",
+   "ModelKey": "Cube",
+   "Position": [
+    12.0,
+    3.0,
+    0.3
+   ],
+   "Scale": [
+    0.3,
+    0.3,
+    0.3
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "dceae4e6-5457-579e-8a64-4b32d3529e9e",
+     "Data": {
+      "BodyType": "Dynamic",
+      "Mass": 12.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "material",
+     "InstanceId": "9172a977-4a04-5af9-8474-e9190aff21da",
+     "Data": {
+      "MaterialType": 0,
+      "Red": 0.62,
+      "Green": 0.46,
+      "Blue": 0.28,
+      "Roughness": 0.8,
+      "Metallic": 0.0,
+      "EmissiveStrength": 0.0,
+      "CastShadows": true,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 13,
+   "Name": "Enemy Spawn 1",
+   "ModelKey": "Cube",
+   "Position": [
+    -26,
+    -20,
+    0.01
+   ],
+   "Scale": [
+    0.4,
+    0.4,
+    0.01
+   ],
+   "Components": [
+    {
+     "Type": "material",
+     "InstanceId": "df742390-c203-5949-81ab-0515f00661d5",
+     "Data": {
+      "MaterialType": 0,
+      "Red": 0.9,
+      "Green": 0.45,
+      "Blue": 0.15,
+      "Roughness": 0.6,
+      "Metallic": 0.0,
+      "EmissiveStrength": 0.0,
+      "CastShadows": true,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 14,
+   "Name": "Enemy Spawn 2",
+   "ModelKey": "Cube",
+   "Position": [
+    26,
+    -20,
+    0.01
+   ],
+   "Scale": [
+    0.4,
+    0.4,
+    0.01
+   ],
+   "Components": [
+    {
+     "Type": "material",
+     "InstanceId": "cc5210c5-2c7f-5c4c-b6ec-4d87fb713ee4",
+     "Data": {
+      "MaterialType": 0,
+      "Red": 0.9,
+      "Green": 0.45,
+      "Blue": 0.15,
+      "Roughness": 0.6,
+      "Metallic": 0.0,
+      "EmissiveStrength": 0.0,
+      "CastShadows": true,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 15,
+   "Name": "Enemy Spawn 3",
+   "ModelKey": "Cube",
+   "Position": [
+    -26,
+    22,
+    0.01
+   ],
+   "Scale": [
+    0.4,
+    0.4,
+    0.01
+   ],
+   "Components": [
+    {
+     "Type": "material",
+     "InstanceId": "f6ec5f4f-795b-5731-ba62-8bcf4ea990a3",
+     "Data": {
+      "MaterialType": 0,
+      "Red": 0.9,
+      "Green": 0.45,
+      "Blue": 0.15,
+      "Roughness": 0.6,
+      "Metallic": 0.0,
+      "EmissiveStrength": 0.0,
+      "CastShadows": true,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 16,
+   "Name": "Enemy Spawn 4",
+   "ModelKey": "Cube",
+   "Position": [
+    26,
+    22,
+    0.01
+   ],
+   "Scale": [
+    0.4,
+    0.4,
+    0.01
+   ],
+   "Components": [
+    {
+     "Type": "material",
+     "InstanceId": "7eb66951-c523-5c20-9cb0-6981859d8bb1",
+     "Data": {
+      "MaterialType": 0,
+      "Red": 0.9,
+      "Green": 0.45,
+      "Blue": 0.15,
+      "Roughness": 0.6,
+      "Metallic": 0.0,
+      "EmissiveStrength": 0.0,
+      "CastShadows": true,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 17,
+   "Name": "Roof Enemy 1",
+   "ModelKey": "PlayerYBot",
+   "Position": [
+    11.0,
+    14.0,
+    8.5
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "c634020e-00b4-567c-a4b1-b7d57217ac71",
+     "Data": {
+      "BodyType": "Dynamic",
+      "Mass": 80.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": true,
+      "Enabled": true,
+      "ColliderSizeX": 0.5,
+      "ColliderSizeY": 0.4,
+      "ColliderSizeZ": 1.8
+     }
+    },
+    {
+     "Type": "material",
+     "InstanceId": "5034732b-96d6-504f-8a66-2968ec8a45fe",
+     "Data": {
+      "MaterialType": 0,
+      "Red": 0.78,
+      "Green": 0.55,
+      "Blue": 0.48,
+      "Roughness": 0.7,
+      "Metallic": 0.0,
+      "EmissiveStrength": 0.0,
+      "CastShadows": true,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "animator",
+     "InstanceId": "0032a017-e0fe-5176-95ab-718622930cc1",
+     "Data": {
+      "ClipSource": "GameObjects/Player/Walking",
+      "ClipName": "",
+      "Speed": 0.25,
+      "Loop": true,
+      "InPlace": true,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "ragdoll",
+     "InstanceId": "60cb6332-5f1c-56c7-a454-4577cb2e3fa8",
+     "Data": {
+      "Mass": 70.0,
+      "ActiveOnStart": false,
+      "ImpactThreshold": 0.0,
+      "JointFriction": 0.2,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "npc",
+     "InstanceId": "eeaf471f-e5ba-5c93-9bf5-92bc4e91615e",
+     "Data": {
+      "WalkSpeed": 2.0,
+      "RunSpeed": 4.0,
+      "TurnSpeed": 360.0,
+      "Acceleration": 20.0,
+      "Radius": 0.0,
+      "Idle": "Stand",
+      "WanderRadius": 4.0,
+      "WaitTime": 1.0,
+      "PatrolPoints": "",
+      "Target": "Player",
+      "SightRange": 40.0,
+      "FieldOfView": 360.0,
+      "HearingRange": 40.0,
+      "EyeHeight": 1.6,
+      "ModelYaw": 180.0,
+      "ReactionTime": 0.3,
+      "MemoryTime": 30.0,
+      "Reaction": "Chase",
+      "AttackRange": 1.8,
+      "AttackCooldown": 1.4,
+      "AttackForce": 0.0,
+      "FollowDistance": 2.5,
+      "FleeDistance": 12.0,
+      "SearchTime": 4.0,
+      "ShowDebug": false,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "dismember",
+     "InstanceId": "a9f0e1f8-34c7-5b05-894b-6955d79cce85",
+     "Data": {
+      "PiecesPerPart": 4,
+      "BreakForce": 4.0,
+      "DebrisLifetime": 8.0,
+      "FallBurstSpeed": 11.0,
+      "ChainTime": 0.25,
+      "InteriorColor": [
+       110,
+       10,
+       12,
+       255
+      ],
+      "Effect": "Blood",
+      "EffectColor": [
+       120,
+       8,
+       10,
+       255
+      ],
+      "EffectAmount": 1.0,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "script-behaviour",
+     "InstanceId": "8bcf676c-f53a-589f-be01-048432de085e",
+     "Data": {
+      "ScriptId": "punch-enemy",
+      "Enabled": true,
+      "Fields": {}
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 18,
+   "Name": "Roof Enemy 2",
+   "ModelKey": "PlayerYBot",
+   "Position": [
+    15.0,
+    16.5,
+    8.5
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "dcecaff7-16ae-5411-85e8-e5848d349d56",
+     "Data": {
+      "BodyType": "Dynamic",
+      "Mass": 80.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": true,
+      "Enabled": true,
+      "ColliderSizeX": 0.5,
+      "ColliderSizeY": 0.4,
+      "ColliderSizeZ": 1.8
+     }
+    },
+    {
+     "Type": "material",
+     "InstanceId": "03caf2d4-9bdf-5bfb-a142-dabffbe76219",
+     "Data": {
+      "MaterialType": 0,
+      "Red": 0.78,
+      "Green": 0.55,
+      "Blue": 0.48,
+      "Roughness": 0.7,
+      "Metallic": 0.0,
+      "EmissiveStrength": 0.0,
+      "CastShadows": true,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "animator",
+     "InstanceId": "c9f25bb7-aca9-5034-868f-b22a5a1b858e",
+     "Data": {
+      "ClipSource": "GameObjects/Player/Walking",
+      "ClipName": "",
+      "Speed": 0.25,
+      "Loop": true,
+      "InPlace": true,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "ragdoll",
+     "InstanceId": "17d13c7c-6f6e-5d21-8b7f-1b6c06d5f4b5",
+     "Data": {
+      "Mass": 70.0,
+      "ActiveOnStart": false,
+      "ImpactThreshold": 0.0,
+      "JointFriction": 0.2,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "npc",
+     "InstanceId": "074b5870-2468-597b-8729-42491e8e8dbb",
+     "Data": {
+      "WalkSpeed": 2.0,
+      "RunSpeed": 4.0,
+      "TurnSpeed": 360.0,
+      "Acceleration": 20.0,
+      "Radius": 0.0,
+      "Idle": "Stand",
+      "WanderRadius": 4.0,
+      "WaitTime": 1.0,
+      "PatrolPoints": "",
+      "Target": "Player",
+      "SightRange": 40.0,
+      "FieldOfView": 360.0,
+      "HearingRange": 40.0,
+      "EyeHeight": 1.6,
+      "ModelYaw": 180.0,
+      "ReactionTime": 0.3,
+      "MemoryTime": 30.0,
+      "Reaction": "Chase",
+      "AttackRange": 1.8,
+      "AttackCooldown": 1.4,
+      "AttackForce": 0.0,
+      "FollowDistance": 2.5,
+      "FleeDistance": 12.0,
+      "SearchTime": 4.0,
+      "ShowDebug": false,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "dismember",
+     "InstanceId": "a15b54ae-4e8e-5381-9e26-564bbaa01dca",
+     "Data": {
+      "PiecesPerPart": 4,
+      "BreakForce": 4.0,
+      "DebrisLifetime": 8.0,
+      "FallBurstSpeed": 11.0,
+      "ChainTime": 0.25,
+      "InteriorColor": [
+       110,
+       10,
+       12,
+       255
+      ],
+      "Effect": "Blood",
+      "EffectColor": [
+       120,
+       8,
+       10,
+       255
+      ],
+      "EffectAmount": 1.0,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "script-behaviour",
+     "InstanceId": "7db2ab2f-1e07-5281-8686-f674bc81457d",
+     "Data": {
+      "ScriptId": "punch-enemy",
+      "Enabled": true,
+      "Fields": {}
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 19,
+   "Name": "Roof Enemy 3",
+   "ModelKey": "PlayerYBot",
+   "Position": [
+    13.0,
+    17.5,
+    8.5
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "f549708b-c808-57d9-97d9-1a0634c556f8",
+     "Data": {
+      "BodyType": "Dynamic",
+      "Mass": 80.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": true,
+      "Enabled": true,
+      "ColliderSizeX": 0.5,
+      "ColliderSizeY": 0.4,
+      "ColliderSizeZ": 1.8
+     }
+    },
+    {
+     "Type": "material",
+     "InstanceId": "c08283ec-e6c2-5216-a99a-89ad398d8ae4",
+     "Data": {
+      "MaterialType": 0,
+      "Red": 0.78,
+      "Green": 0.55,
+      "Blue": 0.48,
+      "Roughness": 0.7,
+      "Metallic": 0.0,
+      "EmissiveStrength": 0.0,
+      "CastShadows": true,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "animator",
+     "InstanceId": "f84a61f4-2814-5ea0-a589-8473539d6a12",
+     "Data": {
+      "ClipSource": "GameObjects/Player/Walking",
+      "ClipName": "",
+      "Speed": 0.25,
+      "Loop": true,
+      "InPlace": true,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "ragdoll",
+     "InstanceId": "ce6acb45-7d54-5539-a5b4-554cd28ba44c",
+     "Data": {
+      "Mass": 70.0,
+      "ActiveOnStart": false,
+      "ImpactThreshold": 0.0,
+      "JointFriction": 0.2,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "npc",
+     "InstanceId": "a07eed94-14c7-5dea-a82d-18386329b333",
+     "Data": {
+      "WalkSpeed": 2.0,
+      "RunSpeed": 4.0,
+      "TurnSpeed": 360.0,
+      "Acceleration": 20.0,
+      "Radius": 0.0,
+      "Idle": "Stand",
+      "WanderRadius": 4.0,
+      "WaitTime": 1.0,
+      "PatrolPoints": "",
+      "Target": "Player",
+      "SightRange": 40.0,
+      "FieldOfView": 360.0,
+      "HearingRange": 40.0,
+      "EyeHeight": 1.6,
+      "ModelYaw": 180.0,
+      "ReactionTime": 0.3,
+      "MemoryTime": 30.0,
+      "Reaction": "Chase",
+      "AttackRange": 1.8,
+      "AttackCooldown": 1.4,
+      "AttackForce": 0.0,
+      "FollowDistance": 2.5,
+      "FleeDistance": 12.0,
+      "SearchTime": 4.0,
+      "ShowDebug": false,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "dismember",
+     "InstanceId": "1aad0378-d37b-5d40-af50-4d973ebc6705",
+     "Data": {
+      "PiecesPerPart": 4,
+      "BreakForce": 4.0,
+      "DebrisLifetime": 8.0,
+      "FallBurstSpeed": 11.0,
+      "ChainTime": 0.25,
+      "InteriorColor": [
+       110,
+       10,
+       12,
+       255
+      ],
+      "Effect": "Blood",
+      "EffectColor": [
+       120,
+       8,
+       10,
+       255
+      ],
+      "EffectAmount": 1.0,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "script-behaviour",
+     "InstanceId": "d468bec5-30dd-5d3f-9f6e-fa395a4136d7",
+     "Data": {
+      "ScriptId": "punch-enemy",
+      "Enabled": true,
+      "Fields": {}
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 20,
+   "Name": "Player",
+   "ModelKey": "Capsule",
+   "Position": [
+    0.0,
+    -20.0,
+    1.0
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "24574801-b4f2-59b8-9470-f5245bc82292",
+     "Data": {
+      "BodyType": "Dynamic",
+      "Mass": 80.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": true,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "material",
+     "InstanceId": "afe8919b-de62-5eb9-ba34-9ad300bf7413",
+     "Data": {
+      "MaterialType": 0,
+      "Red": 0.31,
+      "Green": 0.64,
+      "Blue": 1.0,
+      "Roughness": 0.45,
+      "Metallic": 0.0,
+      "EmissiveStrength": 0.0,
+      "CastShadows": true,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "script-behaviour",
+     "InstanceId": "c61af2be-0874-5552-8f3b-c31fb3492d1c",
+     "Data": {
+      "ScriptId": "punch-player",
+      "Enabled": true,
+      "Fields": {
+       "RoofHeight": 0.0,
+       "BunnyHop": false
+      }
+     }
+    },
+    {
+     "Type": "script-behaviour",
+     "InstanceId": "6cf834ab-83c1-52ab-9eea-4fc5e296fd6a",
+     "Data": {
+      "ScriptId": "pause-menu",
+      "Enabled": true,
+      "Fields": {}
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 21,
+   "Name": "Game Manager",
+   "ModelKey": "Cube",
+   "Position": [
+    0,
+    0,
+    6.0
+   ],
+   "Scale": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "Components": [
+    {
+     "Type": "script-behaviour",
+     "InstanceId": "c70f4fd4-78e1-5afa-8105-286d5a14448c",
+     "Data": {
+      "ScriptId": "punch-game",
+      "Enabled": true,
+      "Fields": {
+       "MaxAlive": 5,
+       "CollapseScore": 500
+      }
+     }
+    },
+    {
+     "Type": "script-behaviour",
+     "InstanceId": "5dea1a8c-90bf-5107-840b-0d989710e47b",
+     "Data": {
+      "ScriptId": "demolition-test",
+      "Enabled": true,
+      "Fields": {}
+     }
+    }
+   ],
+   "IsEnabled": true
+  }
+ ],
+ "PointLights": [],
+ "DirectionalLights": [
+  {
+   "Id": 100,
+   "Name": "Sun",
+   "Direction": [
+    0.55,
+    0.35,
+    -0.38
+   ],
+   "Position": [
+    0,
+    0,
+    40
+   ],
+   "Color": [
+    255,
+    214,
+    170,
+    255
+   ],
+   "Intensity": 90,
+   "CastShadows": true,
+   "ShadowSize": 50,
+   "ShadowDepth": 90,
+   "ShadowResolution": 2048,
+   "ShadowFiltering": 1
+  }
+ ],
+ "Decals": [],
+ "EnvironmentSample": {
+  "Position": [
+   0,
+   0,
+   3
+  ],
+  "SpecularStrength": 1,
+  "DiffuseStrength": 0.4,
+  "AutoUpdate": true
+ },
+ "Environment": {
+  "DayNightCycle": false,
+  "TimeOfDay": 16
+ },
+ "MainCamera": {
+  "Position": [
+   0.0,
+   -20.0,
+   1.7
+  ],
+  "Forward": [
+   0,
+   1,
+   0
+  ],
+  "FieldOfView": 1.134,
+  "NearPlane": 0.1,
+  "Components": []
+ }
+}

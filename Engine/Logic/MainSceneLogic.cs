@@ -329,6 +329,16 @@ namespace Engine.Logic
                 }
             }
 
+            // The map file changed since this scene was saved: bring the gameobjects up to date.
+            if (newScene?.MapStale == true && newScene.Map != null && _assets != null && MeshMaterialLibrary != null)
+            {
+                newScene.MapStale = false;
+                bool dirty = newScene.IsDirty;
+                int changed = Maps.MapScene.Sync(this, _assets, newScene.Map);
+                if (changed == 0) newScene.IsDirty = dirty;
+                else EditorBridge.Log($"Map: '{newScene.MapPath}' changed since the scene was saved; {changed} gameobject(s) updated");
+            }
+
             // Anything left in Play state from the previous scene must be reverted —
             // a fresh scene has no scripts, no MainCamera that's safe to drive
             // gameplay, and physics gravity should not still be acting on the
@@ -768,6 +778,13 @@ namespace Engine.Logic
             for (int i = 0; i < BasicEntities.Count; i++)
                 if (BasicEntities[i].Id == id) return BasicEntities[i];
             return null;
+        }
+
+        /// <summary>Adds a gameobject built elsewhere (maps) to the live scene.</summary>
+        internal void EditorInsert(BasicEntity entity)
+        {
+            entity.RegisterInLibrary(MeshMaterialLibrary);
+            BasicEntities.Add(entity);
         }
 
         internal bool EditorDelete(int id)

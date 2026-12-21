@@ -1,0 +1,16 @@
+[
+  { "name": "Planks", "layer": { "id": "planks", "kind": "stripes", "width": 0.11, "along": "x", "colors": ["#7E5230", "#875A36", "#734A2B"], "gap": 0.006, "gapColor": "#2E1C10" },
+    "pixel": { "width": 0.125, "gap": 0.03125, "colors": ["#7E5230", "#A06C3E"], "gapColor": "#3B2415" } },
+  { "name": "Wood grain", "layer": { "id": "grain", "kind": "noise", "color": "#4F3119", "scale": 0.012, "stretch": [14, 1], "opacity": 0.55 },
+    "pixel": { "color": "#5C3A20", "scale": 0.05, "stretch": [3, 1] } },
+  { "name": "Rust", "layer": { "id": "rust", "kind": "noise", "color": "#7A3E1E", "scale": 0.05, "opacity": 0.8, "threshold": 0.58, "roughness": 0.9, "metallic": 0.0 } },
+  { "name": "Dirt", "layer": { "id": "dirt", "kind": "noise", "color": "#3A2A1C", "scale": 0.18, "opacity": 0.35, "roughness": 0.95 } },
+  { "name": "Ground dirt", "layer": { "id": "ground_dirt", "kind": "gradient", "from": "#24180F", "to": "#24180F00", "direction": "up", "rect": [0, 0, 1, 0.45] } },
+  { "name": "Worn edges", "layer": { "id": "worn_edges", "kind": "edges", "color": "#B98C5C", "width": 0.012, "opacity": 0.8, "breakup": 0.7 },
+    "pixel": { "width": 0.03125, "opacity": 1 } },
+  { "name": "Outline", "layer": { "id": "outline", "kind": "edges", "color": "#3B2415", "width": 0.01 },
+    "pixel": { "width": 0.03125 } },
+  { "name": "Fill", "layer": { "id": "fill", "kind": "fill", "color": "#808080" } },
+  { "name": "Line", "layer": { "id": "stroke", "kind": "stroke", "color": "#A32B22", "size": 0.05, "points": [[0.2, 0.5], [0.8, 0.5]] } },
+  { "name": "Hand painted", "layer": { "id": "brush", "kind": "brush", "files": {} } }
+]

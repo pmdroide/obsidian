@@ -64,8 +64,29 @@ namespace Engine.Destruction
             _library = library;
             _physics = physics;
             _bursts = bursts;
-            if (_physics != null) _physics.DestructionContact = OnContact;
+            Effects = new DestructionEffects(this);
+            if (_physics != null)
+            {
+                _physics.DestructionContact = OnContact;
+                _physics.NavBlockers = CollectNavBlockers;
+            }
         }
+
+        /// <summary>Resting pieces at least 0.5 m tall: navigation treats their footprint as blocked.</summary>
+        private void CollectNavBlockers(List<(Vector3 Min, Vector3 Max)> into)
+        {
+            foreach (FallingPiece piece in _pieceByBody.Values)
+            {
+                if (piece.IsDisposed || !piece.IsAsleep || piece.Extent < 0.5f) continue;
+                Vector3 half = new Vector3(piece.Extent * 0.5f);
+                into.Add((piece.Position - half, piece.Position + half));
+            }
+        }
+
+        /// <summary>Shake, sounds and dust clouds of destruction (cosmetic only).</summary>
+        public DestructionEffects Effects { get; }
+
+        private float _lastRumble = -100f;
 
         internal GraphicsDevice Graphics => _graphics;
         internal MeshMaterialLibrary Library => _library;
@@ -75,7 +96,20 @@ namespace Engine.Destruction
         public bool Playing { get; private set; }
         /// <summary>Raised when anything gives way: where (world) and the mass that falls, in kg (camera shake, sound).</summary>
         public event Action<Vector3, float> Collapsing;
-        internal void RaiseCollapsing(DestructibleStructure structure, Vector3 point, float mass) => Collapsing?.Invoke(point, mass);
+        internal void RaiseCollapsing(DestructibleStructure structure, Vector3 point, float mass)
+        {
+            Collapsing?.Invoke(point, mass);
+            float scale = structure.Component.ClampedEffectsScale;
+            // A building sends many failures as it comes down: shake every time (the camera keeps the strongest),
+            // rumble and the big cloud at most every 3 s.
+            Effects.Shake(point, Math.Clamp(mass / 200000f, 0.2f, 1f), 2.5f, 40f, scale);
+            Effects.Thump(point, Math.Clamp(mass / 400000f, 0.2f, 1f), scale);
+            if (Effects.Now - _lastRumble < 3f) return;
+            _lastRumble = Effects.Now;
+            Effects.Sound(DestructionEffects.Rumble, point, 0.9f, scale, 80f);
+            Vector3 baseCentre = new Vector3(point.X, point.Y, structure.Entity.Position.Z + 0.3f);
+            Effects.Cloud(baseCentre, Math.Clamp(structure.Footprint * 0.25f, 0.8f, 3f), new Color(176, 170, 160), 2f, 9f, scale);
+        }
 
         /// <summary>The built structure of a gameobject, or null.</summary>
         internal DestructibleStructure Find(BasicEntity entity) =>
@@ -116,6 +150,7 @@ namespace Engine.Destruction
                 foreach (DestructibleStructure s in _structures.Values) s.OnPlayStopped();
             }
             _frame++;
+            Effects.Update(dt);
             if (scene != null)
                 foreach (BasicEntity entity in scene.BasicEntities)
                 {
@@ -157,6 +192,7 @@ namespace Engine.Destruction
             _pieceByBody.Clear();
             _impacts.Clear();
             _repairs.Clear();
+            Effects.Reset();
         }
 
         public void Dispose()
@@ -171,6 +207,7 @@ namespace Engine.Destruction
             _materials?.Dispose();
             _materials = null;
             if (_physics != null && _physics.DestructionContact == (Action<PhysicsContact, BasicEntity, BasicEntity>)OnContact) _physics.DestructionContact = null;
+            if (_physics != null) _physics.NavBlockers = null;
         }
 
         ////////////////////////////////////////////////////////////////////////////////
@@ -232,7 +269,31 @@ namespace Engine.Destruction
                 float radius = Math.Clamp(0.25f * MathF.Cbrt(energy / 1000f), 0.2f, 1.5f);
                 float power = Math.Clamp(impact.Speed * 0.8f, 1f, 10f);
                 DamageAll(impact.Point, radius, power, impact.Direction);
+                LandingEffects(piece, impact, energy);
                 if (!piece.IsDisposed && piece.Extent > 1.5f && piece.Splits < 2) Split(piece, impact.Point);
+            }
+        }
+
+        // A big piece landing: a thump, a short shake, a cloud, and loose props nearby hop.
+        private void LandingEffects(FallingPiece piece, Impact impact, float energy)
+        {
+            if (energy < 3000f || piece.IsDisposed) return;
+            DestructibleStructure owner = _structures.Values.FirstOrDefault(s => s.Pieces.Contains(piece));
+            float scale = owner?.Component.ClampedEffectsScale ?? 1f;
+            if (scale <= 0f) return;
+            float mass = piece.Mass;
+            Effects.Shake(impact.Point, Math.Clamp(mass / 50000f, 0.1f, 0.6f), 0.4f, 15f, scale);
+            Effects.Sound(DestructionEffects.Thud, impact.Point, Math.Clamp(mass / 3000f, 0.3f, 1f), scale, 60f,
+                Math.Clamp(1.25f - mass / 20000f, 0.6f, 1.2f));
+            Effects.Cloud(impact.Point, Math.Clamp(piece.Extent * 0.3f, 0.5f, 2f), new Color(170, 165, 156), 1f, 5f, scale);
+            if (_scene == null || _physics == null) return;
+            foreach (BasicEntity e in _scene.BasicEntities)
+            {
+                if (e.DynamicBody == null || !e.IsEnabled) continue;
+                float d = Vector3.Distance(e.Position, impact.Point);
+                if (d > 6f) continue;
+                float hop = Math.Min(1.5f, 2.5f * (1f - d / 6f) * scale);
+                if (hop > 0.05f) _physics.ApplyImpulse(e, Vector3.UnitZ * e.Mass * hop);
             }
         }
 

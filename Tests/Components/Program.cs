@@ -30,6 +30,15 @@ if (args.Contains("--destruction"))
     if (args.Contains("--graphics")) MaterialGraphicsChecks.Run(destructionOnly: true);
     return;
 }
+if (args.Contains("--modelgen"))
+{
+    ModelGenChecks.Run();
+    PaintChecks.Run();
+    SpecDocumentChecks.Run(); MapChecks.Run();
+    if (args.Contains("--graphics")) MaterialGraphicsChecks.Run(modelGenOnly: true);
+    Console.WriteLine("ModelGen checks passed.");
+    return;
+}
 if (args.Contains("--mcp"))
 {
     McpChecks.Run();
@@ -122,7 +131,7 @@ mainVm.OpenWorkspaceTabCommand.Execute("Environment");
 Check(mainVm.IsWorkspaceEnvironmentView && ReferenceEquals(mainVm.Environment, environmentEditor),
     "reopening a closed panel preserves its editor state");
 mainVm.CloseWorkspaceTabCommand.Execute(mainVm.SelectedWorkspaceTab);
-Check(mainVm.IsWorkspaceClassificationsView, "closing the last selected tab selects its left neighbor");
+Check(mainVm.IsWorkspaceMapEditorView, "closing the last selected tab selects its left neighbor");
 mainVm.OpenWorkspaceTabCommand.Execute("Engine");
 var nextTab = mainVm.WorkspaceTabs[1];
 mainVm.CloseWorkspaceTabCommand.Execute(engineTab);
@@ -625,6 +634,9 @@ if (args.Contains("--audio"))
     }
 }
 
+ModelGenChecks.Run();
+PaintChecks.Run();
+SpecDocumentChecks.Run(); MapChecks.Run();
 ScriptBehaviourChecks.Run();
 ScriptTimingChecks.Run();
 NetworkingChecks.Run();

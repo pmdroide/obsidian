@@ -1,0 +1,130 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Anvil.ViewModels"
+             xmlns:controls="using:Anvil.Controls"
+             x:Class="Anvil.Views.ModelEditorView"
+             x:DataType="vm:ModelEditorViewModel">
+    <Grid ColumnDefinitions="210,4,*,4,300" RowDefinitions="Auto,*,Auto">
+
+        <!-- Top: open, view and history -->
+        <WrapPanel Grid.ColumnSpan="5" Margin="8,6">
+            <ComboBox x:Name="TemplatePicker" PlaceholderText="New model..." Width="140" Margin="0,0,8,0" />
+            <Button Content="Recover unsaved" Command="{Binding RecoverCommand}" IsVisible="{Binding HasRecovery}" Margin="0,0,8,0" />
+            <Button Content="Undo" Command="{Binding UndoCommand}" ToolTip.Tip="Ctrl+Z" />
+            <Button Content="Redo" Command="{Binding RedoCommand}" ToolTip.Tip="Ctrl+Y" Margin="4,0,12,0" />
+            <ToggleButton Content="Move" Command="{Binding PickHandleToolCommand}" CommandParameter="Move"
+                    IsChecked="{Binding IsMoveTool, Mode=OneWay}" IsVisible="{Binding !PaintMode}" ToolTip.Tip="Move the selected part (W)" />
+            <ToggleButton Content="Rotate" Command="{Binding PickHandleToolCommand}" CommandParameter="Rotate"
+                    IsChecked="{Binding IsRotateTool, Mode=OneWay}" IsVisible="{Binding !PaintMode}" ToolTip.Tip="Turn the selected part (E)" Margin="2,0,0,0" />
+            <ToggleButton Content="Size" Command="{Binding PickHandleToolCommand}" CommandParameter="Size"
+                    IsChecked="{Binding IsSizeTool, Mode=OneWay}" IsVisible="{Binding !PaintMode}" ToolTip.Tip="Resize the selected part (R)" Margin="2,0,12,0" />
+            <Button Content="Front" Command="{Binding ViewFromCommand}" CommandParameter="Front" />
+            <Button Content="Side" Command="{Binding ViewFromCommand}" CommandParameter="Side" Margin="2,0,0,0" />
+            <Button Content="Top" Command="{Binding ViewFromCommand}" CommandParameter="Top" Margin="2,0,0,0" />
+            <Button Content="Iso" Command="{Binding ViewFromCommand}" CommandParameter="Iso" Margin="2,0,12,0" />
+            <CheckBox Content="Grid" IsChecked="{Binding Grid}" Margin="0,0,8,0" />
+            <CheckBox Content="Pivot" IsChecked="{Binding Pivot}" Margin="0,0,8,0" />
+            <CheckBox Content="Bounds" IsChecked="{Binding Bounds}" Margin="0,0,8,0" />
+            <CheckBox Content="Wire" IsChecked="{Binding Wireframe}" Margin="0,0,8,0" />
+            <CheckBox Content="Normals" IsChecked="{Binding Normals}" Margin="0,0,8,0" />
+            <CheckBox Content="1.75 m figure" IsChecked="{Binding ScaleFigure}" Margin="0,0,12,0" />
+            <ComboBox SelectedIndex="{Binding SnapIndex}" ToolTip.Tip="Snap step" Margin="0,0,4,0">
+                <ComboBoxItem Content="1 cm" />
+                <ComboBoxItem Content="5 cm" />
+                <ComboBoxItem Content="10 cm" />
+                <ComboBoxItem Content="50 cm" />
+            </ComboBox>
+            <ComboBox SelectedIndex="{Binding AngleSnapIndex}" ToolTip.Tip="Angle snap" Margin="0,0,12,0">
+                <ComboBoxItem Content="5 deg" />
+                <ComboBoxItem Content="15 deg" />
+                <ComboBoxItem Content="45 deg" />
+            </ComboBox>
+            <ToggleButton Content="Paint" IsChecked="{Binding PaintMode}" IsEnabled="{Binding HasDocument}" Margin="0,0,4,0"
+                    ToolTip.Tip="Paint the model: layers and brush" />
+            <ToggleButton Content="{}{ }" IsChecked="{Binding ShowJson}" ToolTip.Tip="JSON" />
+        </WrapPanel>
+
+        <!-- Left: shapes and part tree, or the paint layers -->
+        <ScrollViewer Grid.Row="1" Margin="8,0,0,0" IsVisible="{Binding PaintMode}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel x:Name="LayerPanel" Spacing="4" />
+        </ScrollViewer>
+        <DockPanel Grid.Row="1" Margin="8,0,0,0" IsVisible="{Binding !PaintMode}">
+            <WrapPanel x:Name="Palette" DockPanel.Dock="Top" Margin="0,0,0,6" IsEnabled="{Binding HasDocument}" />
+            <TreeView x:Name="PartTree" ItemsSource="{Binding Parts}" SelectionMode="Multiple">
+                <TreeView.ItemTemplate>
+                    <TreeDataTemplate DataType="vm:ModelPartNode" ItemsSource="{Binding Children}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Border Width="10" Height="10" CornerRadius="2" Background="{Binding Swatch}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Name}" FontSize="11.5" Foreground="{Binding NameBrush}" />
+                            <TextBlock Text="{Binding Shape}" FontSize="10" Classes="subtle" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </TreeDataTemplate>
+                </TreeView.ItemTemplate>
+                <TreeView.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="Duplicate" Command="{Binding DuplicateCommand}" />
+                        <MenuItem Header="Mirror X" Command="{Binding MirrorCommand}" CommandParameter="x" />
+                        <MenuItem Header="Mirror Y" Command="{Binding MirrorCommand}" CommandParameter="y" />
+                        <MenuItem Header="Array" Command="{Binding MakeArrayCommand}" />
+                        <MenuItem Header="Group" Command="{Binding GroupCommand}" />
+                        <MenuItem Header="Delete" Command="{Binding DeleteCommand}" />
+                    </ContextMenu>
+                </TreeView.ContextMenu>
+            </TreeView>
+        </DockPanel>
+
+        <GridSplitter Grid.Row="1" Grid.Column="1" ResizeDirection="Columns" />
+
+        <!-- Centre: preview (and the JSON pane under it) -->
+        <Grid Grid.Row="1" Grid.Column="2" RowDefinitions="*,Auto">
+            <controls:ModelViewport x:Name="Viewport" />
+            <DockPanel Grid.Row="1" Height="220" IsVisible="{Binding ShowJson}">
+                <TextBlock DockPanel.Dock="Top" Margin="6,4" FontSize="10.5" Classes="muted" TextWrapping="Wrap"
+                           Text="Comments are lost on the first edit made outside this pane." />
+                <TextBlock DockPanel.Dock="Bottom" Text="{Binding JsonError}" Foreground="#E0524E" TextWrapping="Wrap" Margin="6,2" />
+                <TextBox x:Name="JsonBox" Text="{Binding JsonText}" AcceptsReturn="True" FontFamily="Consolas, monospace" FontSize="11.5" />
+            </DockPanel>
+        </Grid>
+
+        <GridSplitter Grid.Row="1" Grid.Column="3" ResizeDirection="Columns" />
+
+        <!-- Right: properties -->
+        <ScrollViewer Grid.Row="1" Grid.Column="4" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel x:Name="Properties" Margin="8,0,10,12" Spacing="6" />
+        </ScrollViewer>
+
+        <!-- Bottom: issues, status and import -->
+        <Grid Grid.Row="2" Grid.ColumnSpan="5" ColumnDefinitions="*,220,Auto" Margin="8,4">
+            <StackPanel Spacing="2">
+                <TextBlock Text="{Binding Stats}" FontSize="11" />
+                <TextBlock Text="{Binding Status}" FontSize="11" TextWrapping="Wrap" Foreground="#E0C34E" />
+                <ListBox x:Name="IssueList" ItemsSource="{Binding Issues}" MaxHeight="80">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="vm:ModelIssueRow">
+                            <TextBlock Text="{Binding Text}" FontSize="11" TextWrapping="Wrap" />
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </StackPanel>
+            <DockPanel Grid.Column="1" Margin="8,0">
+                <TextBlock DockPanel.Dock="Top" Text="{Binding LastChange}" FontSize="11" Classes="muted" TextTrimming="CharacterEllipsis" />
+                <ListBox x:Name="HistoryList" ItemsSource="{Binding History}" MaxHeight="96"
+                         ToolTip.Tip="Double-click a revision to go back to it">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBlock Text="{ReflectionBinding Revision}" FontSize="10.5" Classes="subtle" />
+                                <TextBlock Text="{ReflectionBinding Author}" FontSize="10.5" />
+                                <TextBlock Text="{ReflectionBinding Label}" FontSize="10.5" Classes="muted" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+            <StackPanel Grid.Column="2" Spacing="6" VerticalAlignment="Bottom">
+                <Button Content="Import as Asset" Command="{Binding ImportCommand}" IsEnabled="{Binding HasDocument}" HorizontalAlignment="Stretch" />
+                <Button Content="Place in Scene" Command="{Binding PlaceInSceneCommand}" IsEnabled="{Binding HasDocument}" HorizontalAlignment="Stretch" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "name": "Arena",
+  "materials": {
+    "concrete": { "color": "#8E8C86", "roughness": 0.85 },
+    "cover": { "color": "#5C6470", "roughness": 0.7 }
+  },
+  "defaults": { "wallHeight": 4, "wall": "concrete", "floor": "concrete" },
+  "nodes": [
+    { "id": "yard", "type": "room", "rect": [-14, -14, 14, 14], "ceiling": false, "walls": ["north", "east", "south", "west"] },
+    { "id": "cover_row", "type": "group", "at": [0, -5], "children": [
+      { "id": "left", "type": "block", "size": [3, 0.4, 1.1], "at": [-6, 0], "material": "cover" },
+      { "id": "right", "type": "block", "size": [3, 0.4, 1.1], "at": [6, 0], "material": "cover" }
+    ] },
+    { "id": "far_row", "type": "group", "use": "cover_row", "at": [0, 5] },
+    { "id": "pillar", "type": "block", "size": [2, 2, 3], "at": [0, 0], "material": "cover" },
+    { "id": "platform", "type": "floor", "rect": [8, -4, 13.9, 4], "level": 1.5 },
+    { "id": "ramp", "type": "ramp", "from": [3.5, 0, 0], "to": [8, 0, 1.5], "width": 2 },
+    { "id": "sun", "type": "light", "kind": "sun", "intensity": 90 },
+    { "id": "start", "type": "spawn", "at": [0, -11], "facing": "north" },
+    { "id": "enemy", "type": "spawn", "kind": "enemy", "at": [0, 11], "facing": "south" }
+  ]
+}

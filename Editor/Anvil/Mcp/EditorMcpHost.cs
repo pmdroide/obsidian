@@ -61,7 +61,7 @@ public sealed class EditorMcpHost(EditorAutomationService editor) : IAsyncDispos
             builder.Logging.ClearProviders(); // Never log HTTP authorization or untrusted request arguments.
             builder.Services.AddSingleton(editor);
             builder.Services.AddMcpServer().WithHttpTransport(options => options.SessionMode = HttpServerSessionMode.Stateless)
-                .WithTools<EditorReadTools>().WithTools<EditorWriteTools>()
+                .WithTools<EditorReadTools>().WithTools<EditorWriteTools>().WithTools<ModelTools>().WithTools<MapTools>()
                 .WithRequestFilters(filters => filters.AddCallToolFilter(next => async (request, cancellationToken) =>
                 {
                     var result = await next(request, cancellationToken);

@@ -217,8 +217,8 @@ internal static class McpChecks
             try
             {
                 var tools = client.ListToolsAsync().GetAwaiter().GetResult();
-                Check(tools.Count == 13 && tools.Any(t => t.Name == "materials_generate") && tools.Any(t => t.Name == "scene_set_transform") && tools.Any(t => t.Name == "editor_get_operation"),
-                    "official SDK client discovers the thirteen tools over Streamable HTTP");
+                Check(tools.Count == 31 && tools.Any(t => t.Name == "maps_edit") && tools.Any(t => t.Name == "scene_capture") && tools.Any(t => t.Name == "models_edit") && tools.Any(t => t.Name == "materials_generate") && tools.Any(t => t.Name == "scene_set_transform") && tools.Any(t => t.Name == "editor_get_operation"),
+                    "official SDK client discovers the thirty-one tools over Streamable HTTP");
                 var status = complete(client.CallToolAsync("editor_get_status"));
                 Check(status.IsError != true && Text(status).Contains(generation), "real MCP status call returns the current scene generation");
                 Check(EditorBridge.GetLogEntries(beforeStart).Count(e => e.Message.Contains("Client activity received")) == 1,
@@ -237,6 +237,24 @@ internal static class McpChecks
                 Check(badPage.IsError == true, "out-of-range MCP pagination is rejected");
                 var badTarget = complete(client.CallToolAsync("scene_get_object", new Dictionary<string, object?> { ["objectId"] = int.MaxValue }));
                 Check(badTarget.IsError == true && Text(badTarget).Contains("OBJECT_NOT_FOUND"), "MCP missing objects return actionable tool errors");
+                var opened = complete(client.CallToolAsync("models_open", new Dictionary<string, object?> { ["requestId"] = "open-1", ["newName"] = "probe" }));
+                var docId = System.Text.Json.JsonDocument.Parse(Body(opened)).RootElement.GetProperty("docId").GetString();
+                var add = new Dictionary<string, object?> { ["requestId"] = "edit-1", ["docId"] = docId, ["baseRevision"] = 1, ["label"] = "add a box",
+                    ["ops"] = new object[] { new { op = "add", item = new { name = "block", shape = "box", size = new[] { 1, 1, 1 } } } } };
+                var added = complete(client.CallToolAsync("models_edit", add));
+                var repeat = complete(client.CallToolAsync("models_edit", add));
+                Check(added.IsError != true && Body(added).Contains("\"triangles\":12") && Body(repeat) == Body(added),
+                    "models_edit builds the change and answers an identical retry without applying it twice");
+                var broken = complete(client.CallToolAsync("models_edit", new Dictionary<string, object?> { ["requestId"] = "edit-2", ["docId"] = docId,
+                    ["baseRevision"] = 2, ["label"] = "break it", ["ops"] = new object[] { new { op = "set", id = "block", fields = new { size = new[] { -1, 1, 1 } } } } }));
+                Check(broken.IsError == true && Text(broken).Contains("size") && Text(broken).Contains("revision 2"),
+                    "a broken model edit names the field and changes nothing");
+                Check(complete(client.CallToolAsync("models_get_schema", new Dictionary<string, object?> { ["topic"] = "shapes" })).IsError != true,
+                    "models_get_schema serves the embedded authoring document");
+                service.ReadOnly = true;
+                Check(Text(complete(client.CallToolAsync("documents_undo", new Dictionary<string, object?> { ["requestId"] = "undo-1", ["docId"] = docId }))).Contains("READ_ONLY"),
+                    "model document writes are refused while read-only");
+                service.ReadOnly = false;
                 string name = entity.Name;
                 try
                 {
@@ -307,6 +325,7 @@ internal static class McpChecks
     }
 
     private static string Text(CallToolResult result) => JsonSerializer.Serialize(result);
+    private static string Body(CallToolResult result) => string.Concat(result.Content.OfType<TextContentBlock>().Select(c => c.Text));
     public sealed class McpBlockingComponent : Engine.Components.GameComponent { }
     private static void Expect<T>(Action action, string code) where T : Exception
     {

@@ -214,6 +214,9 @@ namespace Engine.Logic
                 return;
             }
 
+            // The Model Editor's picture: drawn first, since switching render targets discards the back buffer.
+            _bridge?.RenderModelPreview();
+
             //Our renderer gives us information on what id is currently hovered over so we can update / manipulate objects in the logic functions
             _editorReceivedDataBuffer = _renderer.Draw(_sceneLogic.Camera,
                 _sceneLogic.MeshMaterialLibrary,
@@ -236,6 +239,9 @@ namespace Engine.Logic
 
             // Engine debug stats (GameSettings.u_showdisplayinfo; Anvil's viewport Stats toggle) on top.
             _debug.Draw(gameTime);
+
+            // A picture of the scene asked for by the editor (maps).
+            _bridge?.CaptureAfterDraw(_graphicsDevice);
 
             if (LookDevCapture.AfterDraw(_graphicsDevice, _renderer))
                 GameFlow.QuitHandler?.Invoke();

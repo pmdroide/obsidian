@@ -40,6 +40,7 @@ public partial class DestructibleComponentViewModel : ComponentViewModel
     [ObservableProperty] private double _strengthScale = 1;
     [ObservableProperty] private double _toughnessScale = 1;
     [ObservableProperty] private double _dustAmount = 1;
+    [ObservableProperty] private double _effectsScale = 1;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
     private string _errorText = "";
@@ -59,6 +60,7 @@ public partial class DestructibleComponentViewModel : ComponentViewModel
     partial void OnStrengthScaleChanged(double value) => PushNumber(value, 0.05, 100, (d, v) => d.StrengthScale = v);
     partial void OnToughnessScaleChanged(double value) => PushNumber(value, 0, 100, (d, v) => d.ToughnessScale = v);
     partial void OnDustAmountChanged(double value) => PushNumber(value, 0, 5, (d, v) => d.DustAmount = v);
+    partial void OnEffectsScaleChanged(double value) => PushNumber(value, 0, 2, (d, v) => d.EffectsScale = v);
 
     public override void Apply(GameComponent component, bool freezeFields)
     {
@@ -77,6 +79,7 @@ public partial class DestructibleComponentViewModel : ComponentViewModel
         if (Differs(StrengthScale, d.StrengthScale)) StrengthScale = d.StrengthScale;
         if (Differs(ToughnessScale, d.ToughnessScale)) ToughnessScale = d.ToughnessScale;
         if (Differs(DustAmount, d.DustAmount)) DustAmount = d.DustAmount;
+        if (Differs(EffectsScale, d.EffectsScale)) EffectsScale = d.EffectsScale;
     }
 
     private void PushNumber(double value, double min, double max, Action<DestructibleComponent, float> set)

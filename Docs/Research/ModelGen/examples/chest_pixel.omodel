@@ -1,0 +1,47 @@
+// Painted example 2: the pixel style (few big pixels, fixed palette). Same shapes as chest_default.omodel.
+{
+  "version": 1,
+  "name": "Pixel Chest",
+  "key": "pixel_chest",
+  "texture": { "style": "pixel", "density": 32, "seed": 4, "dither": 0.35,
+    "palette": ["#1B120C", "#3B2415", "#5C3A20", "#7E5230", "#A06C3E", "#C08A52",
+                "#3A3D45", "#5D626C", "#8A909B", "#C3C8CF", "#8C2F24", "#C24A36", "#8E6A22", "#C99B35", "#F2D27A"] },
+  "materials": {
+    "wood": { "color": "#7E5230", "roughness": 0.85, "paint": [
+      { "id": "planks", "kind": "stripes", "width": 0.125, "along": "x", "colors": ["#7E5230", "#A06C3E"], "gap": 0.03125, "gapColor": "#3B2415" },
+      { "id": "grain", "kind": "noise", "color": "#5C3A20", "scale": 0.05, "stretch": [3, 1], "opacity": 0.6 },
+      { "id": "outline", "kind": "edges", "color": "#3B2415", "width": 0.03125 }
+    ] },
+    "iron": { "color": "#5D626C", "roughness": 0.5, "metallic": 0.6, "paint": [
+      { "id": "outline", "kind": "edges", "color": "#8A909B", "width": 0.03125 }
+    ] },
+    "brass": { "color": "#C99B35", "roughness": 0.4, "metallic": 0.6 }
+  },
+  "parts": [
+    { "name": "body", "shape": "box", "size": [1.0, 0.6, 0.45], "material": "wood", "paint": [
+      { "id": "shade", "kind": "fill", "color": "#3B2415", "rect": [0, 0, 1, 0.14] }
+    ] },
+    { "name": "lid", "shape": "box", "size": [1.04, 0.64, 0.2], "material": "wood", "on": "body.top", "paint": [
+      { "id": "skull", "kind": "pixels", "face": "top", "at": [0.5, 0.5], "colors": { "o": "#1B120C", "r": "#C24A36", "d": "#8C2F24" }, "rows": [
+        "..rrrrrr..",
+        ".rrrrrrrr.",
+        "rrrrrrrrrr",
+        "roorrrroor",
+        "roorrrroor",
+        "rrrroorrrr",
+        ".drrrrrrd.",
+        "..rororr..",
+        "..dododd.." ] }
+    ] },
+    { "name": "band", "shape": "box", "size": [0.08, 0.66, 0.67], "position": [-0.32, 0, 0.1], "material": "iron",
+      "array": { "count": 2, "offset": [0.64, 0, 0] } },
+    { "name": "lock", "shape": "box", "size": [0.14, 0.05, 0.18], "position": [0, -0.335, 0.2], "material": "brass", "paint": [
+      { "id": "keyhole", "kind": "pixels", "face": "front", "at": [0.5, 0.5], "colors": { "y": "#F2D27A", "g": "#C99B35", "b": "#8E6A22", "o": "#1B120C" }, "rows": [
+        "yyyy",
+        "yoog",
+        "yoog",
+        "goob",
+        "gbbb" ] }
+    ] }
+  ]
+}

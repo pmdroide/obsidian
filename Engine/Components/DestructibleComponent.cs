@@ -57,10 +57,13 @@ public sealed class DestructibleComponent : GameComponent
     public float ToughnessScale { get; set; } = 1f;
     /// <summary>Scales the dust thrown when voxels break (0..5).</summary>
     public float DustAmount { get; set; } = 1f;
+    /// <summary>Scales the shake, sounds and big dust clouds of this structure (0 = none, 1 = normal). Never changes what falls.</summary>
+    public float EffectsScale { get; set; } = 1f;
 
     public float ClampedVoxelSize => float.IsFinite(VoxelSize) ? Math.Clamp(VoxelSize, VoxelGrid.MinVoxelSize, VoxelGrid.MaxVoxelSize) : 0.2f;
     public float ClampedStrengthScale => float.IsFinite(StrengthScale) ? Math.Clamp(StrengthScale, 0.05f, 100f) : 1f;
     public float ClampedToughnessScale => float.IsFinite(ToughnessScale) ? Math.Clamp(ToughnessScale, 0f, 100f) : 1f;
+    public float ClampedEffectsScale => float.IsFinite(EffectsScale) ? Math.Clamp(EffectsScale, 0f, 2f) : 1f;
     public float ClampedDustAmount => float.IsFinite(DustAmount) ? Math.Clamp(DustAmount, 0f, 5f) : 1f;
 
     /// <summary>Voxels were removed: where (world) and how much material, in cubic metres.</summary>

@@ -27,7 +27,7 @@ public sealed class EditorWriteTools(EditorAutomationService editor)
             ObjectId = objectId, Position = position?.ToEngine(), Rotation = rotation?.ToEngine(), Scale = scale?.ToEngine() }, cancellationToken);
 
     [McpServerTool(Name = "scene_create_object", Destructive = false, OpenWorld = false, UseStructuredContent = true)]
-    [Description("Create one gameobject in Edit mode using a modelKey from assets_list_models. Defaults to origin and unit scale. Returns the created ID, marks the scene dirty, and does not save. Use a unique requestId; identical retries return the retained result.")]
+    [Description("Create one gameobject in Edit mode using a modelKey from assets_list_models. The model Cube is 2 m wide at scale 1 (check sizes with assets_describe). Defaults to origin and unit scale. Returns the created ID, marks the scene dirty, and does not save. Use a unique requestId; identical retries return the retained result.")]
     public Task<EditorWriteResult> Create(string requestId, string sceneGeneration, string modelKey, CancellationToken cancellationToken,
         string? name = null, EditorVector? position = null, EditorRotation? rotation = null, EditorVector? scale = null) =>
         editor.WriteAsync(requestId, new() { Command = EditorAutomationCommand.CreateObject, SceneGeneration = sceneGeneration,

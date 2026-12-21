@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "name": "Small House",
+  "levels": { "ground": 0, "upper": 3.2 },
+  "materials": {
+    "brick": { "color": "#9A5A44", "roughness": 0.85 },
+    "plaster": { "color": "#D8D2C4", "roughness": 0.8 },
+    "boards": { "color": "#8A6440", "roughness": 0.6 },
+    "grass": { "color": "#4F6B35", "roughness": 0.95 }
+  },
+  "defaults": { "wallHeight": 3, "wallThickness": 0.2, "wall": "plaster", "floor": "boards" },
+  "nodes": [
+    { "id": "ground", "type": "terrain", "rect": [-20, -20, 20, 20], "cell": 1, "material": "grass",
+      "features": [ { "kind": "flatten", "rect": [-6, -5, 6, 5], "height": -0.25, "falloff": 3 } ] },
+
+    { "id": "hall", "type": "room", "rect": [-5, -4, 1, 4], "wall": "brick" },
+    { "id": "kitchen", "type": "room", "rect": [1, -4, 5, 4], "wall": "brick" },
+    { "id": "bedroom", "type": "room", "rect": [-5, -4, 5, 4], "level": "upper" },
+
+    { "id": "front_door", "type": "door", "in": "hall", "wall": "south", "at": 0.7, "width": 1.1 },
+    { "id": "kitchen_door", "type": "door", "between": ["hall", "kitchen"], "at": 0.25 },
+    { "id": "hall_window", "type": "window", "in": "hall", "wall": "south", "at": 0.1 },
+    { "id": "kitchen_window", "type": "window", "in": "kitchen", "wall": "east", "at": 0.5, "width": 1.6 },
+    { "id": "bedroom_window", "type": "window", "in": "bedroom", "wall": "south", "at": 0.5, "width": 2 },
+    { "id": "bedroom_door", "type": "door", "in": "bedroom", "wall": "north", "at": 0.5 },
+
+    { "id": "stairs", "type": "stairs", "from": [-4.3, -2.6], "to": [-4.3, 2], "rise": ["ground", "upper"], "width": 1.1 },
+    { "id": "balcony", "type": "floor", "rect": [-1.5, 4, 1.5, 5.4], "level": "upper" },
+    { "id": "rail", "type": "wall", "points": [[-1.5, 4.1], [-1.5, 5.4], [1.5, 5.4], [1.5, 4.1]], "level": "upper", "height": 1.1, "thickness": 0.1 },
+
+    { "id": "table", "type": "place", "asset": "cube", "size": [1.6, 0.9, 0.75], "in": "kitchen", "at": [3, 0] },
+    { "id": "bed", "type": "place", "asset": "cube", "size": [1.6, 2.1, 0.5], "in": "bedroom", "against": "east" },
+
+    { "id": "hall_lamp", "type": "light", "in": "hall", "intensity": 6 },
+    { "id": "kitchen_lamp", "type": "light", "in": "kitchen", "intensity": 6 },
+    { "id": "bedroom_lamp", "type": "light", "in": "bedroom", "intensity": 6 },
+    { "id": "sun", "type": "light", "kind": "sun", "intensity": 90 },
+    { "id": "start", "type": "spawn", "at": [-0.3, -8], "facing": "north" }
+  ]
+}

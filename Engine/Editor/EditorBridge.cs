@@ -270,7 +270,8 @@ namespace Engine.Editor
             {
                 if (_modelKeys.ContainsKey(kvp.Key)) continue;
                 _modelKeys[kvp.Key] = kvp.Value;
-                _modelKeyList.Add(kvp.Key);
+                // Map geometry is not an asset anyone places by hand.
+                if (!kvp.Key.StartsWith(Maps.MapScene.ModelPrefix, StringComparison.Ordinal)) _modelKeyList.Add(kvp.Key);
             }
 
             var paths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -605,6 +606,7 @@ namespace Engine.Editor
             if (md == _assets.ErrorModel)
                 material = (_assets.ErrorModelMaterial ?? _assets.ErrorMaterial)?.Clone();
             else if (_assets.TryGetDynamicMaterial(modelKey, out MaterialEffect bound)) material = bound.Clone();
+            else if (_assets.HasOwnMaterials(modelKey)) material = null; // Generated models: per-part materials.
             else if (_assets.DynamicModels.ContainsKey(modelKey)) material = (_assets.ErrorMaterial ?? _assets.BaseMaterial)?.Clone();
             else material = null; // Built-ins retain their embedded per-mesh-part materials.
             BasicEntity entity = _scene.EditorAddBasicEntity(md, material, position);
@@ -1189,6 +1191,9 @@ namespace Engine.Editor
 
             DrainAutomation();
 
+            try { WatchMapEdits(); }
+            catch (Exception ex) { Log("WatchMapEdits threw: " + ex); }
+
             // 2. Cache spawn point for "Add at camera focus".
             if (_scene.Camera != null)
             {
@@ -1285,7 +1290,7 @@ namespace Engine.Editor
                     prefabPath: be.PrefabPath,
                     prefabOverrides: overrides,
                     prefabMissing: prefabMissing,
-                    bones: BuildBones(be), tag: be.Tag, layer: be.Layer, roleName: be.RoleName));
+                    bones: BuildBones(be), tag: be.Tag, layer: be.Layer, roleName: be.RoleName, mapNode: be.MapNode));
             }
 
             for (int i = 0; i < _scene.PointLights.Count; i++)

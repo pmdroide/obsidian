@@ -1,0 +1,13 @@
+// A table: one leg placed once, mirrored to the four corners.
+{
+  "version": 1,
+  "name": "Table",
+  "params": { "width": 1.4, "depth": 0.8, "height": 0.75, "leg": 0.07 },
+  "materials": { "oak": { "color": "#9C7248", "roughness": 0.65 } },
+  "parts": [
+    { "name": "leg", "shape": "box", "size": ["=leg", "=leg", "=height-0.04"], "material": "oak", "bevel": 0.005,
+      "position": ["=width/2-leg", "=depth/2-leg", "=(height-0.04)/2"], "mirror": ["x", "y"] },
+    { "name": "top", "shape": "box", "size": ["=width", "=depth", 0.04], "material": "oak", "bevel": 0.01,
+      "position": [0, 0, "=height-0.02"] }
+  ]
+}

@@ -79,6 +79,8 @@ namespace Engine.Destruction
         public bool WantStress { get; set; }
         public Matrix World => Matrix.CreateFromQuaternion(_rotation) * Matrix.CreateTranslation(_position);
         public float VoxelSize => _vs;
+        /// <summary>Longest side of the standing grid in metres.</summary>
+        public float Footprint => Math.Max(_sx, _sy) * _vs;
 
         public int VoxelCount
         {
@@ -389,6 +391,7 @@ namespace Engine.Destruction
         private void SpawnDebris(List<(Vector3 World, VoxelBlock Block)> removed, Vector3 point, Vector3 direction)
         {
             if (removed.Count == 0) return;
+            DebrisSound(removed, point);
             Vector3 along = direction.LengthSquared() > 1e-8f ? Vector3.Normalize(direction) : Vector3.Zero;
             // Dust in the colour of what broke.
             VoxelBlock dominant = removed[removed.Count / 2].Block;
@@ -402,6 +405,48 @@ namespace Engine.Destruction
                 Vector3 velocity = along * (2 + (float)_random.NextDouble() * 3) + RandomUnit() * 2f + Vector3.UnitZ * 1.5f;
                 DebrisPieces.Piece piece = _system.SpawnCube(position, block, _vs, velocity, Entity.Id);
                 if (piece != null) DebrisPieces.Add(piece, _debris);
+            }
+        }
+
+        private float _nextDebrisSound;
+
+        // Crumble for stone, brick and plaster, a crack for wood; at most ten per second per structure.
+        private void DebrisSound(List<(Vector3 World, VoxelBlock Block)> removed, Vector3 point)
+        {
+            DestructionEffects fx = _system.Effects;
+            if (fx.Now < _nextDebrisSound) return;
+            _nextDebrisSound = fx.Now + 0.1f;
+            VoxelBlock dominant = removed[removed.Count / 2].Block;
+            string[] clips = dominant is VoxelBlock.Wood or VoxelBlock.Planks ? DestructionEffects.WoodCrack : DestructionEffects.Crumble;
+            fx.Sound(clips, point, Math.Clamp(removed.Count / 40f, 0.3f, 1f), Component.ClampedEffectsScale, 50f);
+        }
+
+        private float _nextCreakSound;
+
+        // The warning: a creak, a light shake, a few chunks falling from the overloaded place.
+        private void Warn(PendingFailure pending)
+        {
+            DestructionEffects fx = _system.Effects;
+            float scale = Component.ClampedEffectsScale;
+            Vector3 where = Vector3.Transform(pending.Failure.Point, World);
+            fx.Shake(where, 0.1f, 0.5f, 25f, scale);
+            if (fx.Now >= _nextCreakSound)
+            {
+                _nextCreakSound = fx.Now + 1.2f;
+                fx.Sound(DestructionEffects.Creak, where, 0.8f, scale, 50f);
+            }
+            int[] cells = pending.Failure.Cells;
+            if (cells == null || cells.Length == 0 || _random.NextDouble() > 0.6) return;
+            int count = 1 + _random.Next(2);
+            for (int i = 0; i < count; i++)
+            {
+                int index = cells[_random.Next(cells.Length)];
+                if (!CellSolid(index)) continue;
+                int layer = _sx * _sy;
+                int z = index / layer, rem = index - z * layer, y = rem / _sx, x = rem - y * _sx;
+                DebrisPieces.Piece chip = _system.SpawnCube(Vector3.Transform(_grid.CellCenter(x, y, z), World), (VoxelBlock)_grid.Cells[index], _vs,
+                    RandomUnit() * 0.6f, Entity.Id);
+                if (chip != null) AddDebris(chip);
             }
         }
 
@@ -486,7 +531,7 @@ namespace Engine.Destruction
                     continue;
                 }
                 float overload = Math.Clamp((failure.Ratio - 1f) * 2f, 0f, 1f);
-                float delay = MathHelper.Lerp(1.0f, 0.3f, overload) * (0.8f + 0.4f * (float)_random.NextDouble());
+                float delay = MathHelper.Lerp(1.6f, 0.8f, overload) * (0.8f + 0.4f * (float)_random.NextDouble());
                 _pending[key] = new PendingFailure { Failure = failure, Delay = delay, NextCreak = 0 };
             }
             foreach (var key in _pending.Keys.Where(k => !seen.Contains(k)).ToList()) _pending.Remove(key);
@@ -504,6 +549,7 @@ namespace Engine.Destruction
                     pending.NextCreak = pending.Age + 0.25f;
                     _system.Dust(Vector3.Transform(pending.Failure.Point, World), Vector3.Zero, 0.25f, new Color(180, 176, 168),
                         0.3f * Component.ClampedDustAmount);
+                    Warn(pending);
                 }
                 if (pending.Age >= pending.Delay) (due ??= new()).Add(key);
             }

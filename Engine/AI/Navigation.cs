@@ -24,7 +24,13 @@ public static class Navigation
         public int CheckedFrame = int.MinValue;
         public int BuiltFrame = int.MinValue;
         public bool Built;
+        public int StaticChanges;
+        public int ChangedFrame;
+        public bool Dirty;
     }
+
+    /// <summary>Frames a building has to be quiet (no collider added or removed) before the grid is rebuilt: 1 s at 60 fps.</summary>
+    public const int QuietFrames = 60;
 
     private static readonly ConditionalWeakTable<ScenePhysics, Dictionary<NavGridSettings, Entry>> Grids = new();
 
@@ -42,15 +48,25 @@ public static class Navigation
         if (entry.CheckedFrame == physics.Frame && entry.Built) return entry.Grid;
         entry.CheckedFrame = physics.Frame;
         int signature = Signature(entities);
-        bool changed = !entry.Built || signature != entry.Signature;
+        if (entry.Built && physics.StaticChanges != entry.StaticChanges)
+        {
+            // A structure lost or gained colliders: rebuild once it has been quiet for a while, not on every punch.
+            entry.StaticChanges = physics.StaticChanges;
+            entry.ChangedFrame = physics.Frame;
+            entry.Dirty = true;
+        }
+        bool changed = !entry.Built || entry.Dirty || signature != entry.Signature;
         // Bodies attach on the first physics update: build again as soon as they appear.
         bool due = entry.Grid == null || physics.Frame - entry.BuiltFrame >= RebuildFrames || physics.Frame < entry.BuiltFrame;
+        if (entry.Dirty && entry.Grid != null && physics.Frame - entry.ChangedFrame < QuietFrames && physics.Frame >= entry.ChangedFrame) due = false;
         if (changed && due)
         {
             entry.Grid = NavGrid.Build(physics, entities, settings, focus);
             entry.Signature = signature;
             entry.BuiltFrame = physics.Frame;
             entry.Built = true;
+            entry.Dirty = false;
+            entry.StaticChanges = physics.StaticChanges;
         }
         return entry.Grid;
     }
