@@ -3615,6 +3615,156 @@
                                                 </StackPanel>
                                             </Expander>
                                         </DataTemplate>
+                                        <DataTemplate DataType="m:DismemberComponentViewModel" x:DataType="m:DismemberComponentViewModel">
+                                            <Expander Theme="{StaticResource InspectorComponent}" IsExpanded="True">
+                                                <Expander.Header>
+                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                        <controls:LucideIcon Icon="Sparkles" />
+                                                        <TextBlock Text="{Binding DisplayName}" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                        <controls:HelpButton Description="Lets the limbs of a skinned character with a Ragdoll component burst into pieces during Play. The character's own mesh is cut by ragdoll part and each part is fractured when Play starts. A script's GetComponent&lt;DismemberComponent&gt;().BurstPart(...) pops a part and everything under it (the bones shrink away), BurstAll pops the whole body in a quick chain, and a limp body that lands faster than Fall Burst Speed after a real drop bursts by itself. Stop restores the character." />
+                                                    </StackPanel>
+                                                </Expander.Header>
+                                                <StackPanel Spacing="8" Margin="12,8,12,12">
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="Pieces each ragdoll part breaks into (2..12)">
+                                                        <TextBlock Grid.Column="0" Text="Pieces Per Part" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding PiecesPerPart, Mode=TwoWay}"
+                                                                       Minimum="2" Maximum="12" Increment="1" FormatString="0" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="Speed (m/s) the pieces fly apart with">
+                                                        <TextBlock Grid.Column="0" Text="Break Force" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding BreakForce, Mode=TwoWay}"
+                                                                       Minimum="0" Maximum="40" Increment="0.5" FormatString="0.##" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="Seconds the pieces last before they shrink away (at most 200 in the scene)">
+                                                        <TextBlock Grid.Column="0" Text="Debris Lifetime" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding DebrisLifetime, Mode=TwoWay}"
+                                                                       Minimum="0.1" Maximum="600" Increment="1" FormatString="0.#" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="Landing speed (m/s) that bursts a limp body completely after a real drop; 0 = off">
+                                                        <TextBlock Grid.Column="0" Text="Fall Burst Speed" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding FallBurstSpeed, Mode=TwoWay}"
+                                                                       Minimum="0" Maximum="200" Increment="0.5" FormatString="0.##" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="Seconds a whole-body burst takes to spread over the parts">
+                                                        <TextBlock Grid.Column="0" Text="Chain Time" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding ChainTime, Mode=TwoWay}"
+                                                                       Minimum="0" Maximum="5" Increment="0.05" FormatString="0.##" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="Colour of the faces the cuts make">
+                                                        <TextBlock Grid.Column="0" Text="Interior" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <Button Grid.Column="1" Background="Transparent" BorderThickness="0" Padding="0" HorizontalAlignment="Left">
+                                                            <Border Width="44" Height="18" CornerRadius="3"
+                                                                    Background="{Binding InteriorColor, Converter={StaticResource ColorToBrush}}"
+                                                                    BorderBrush="{StaticResource AnvilBorderBrush}" BorderThickness="1" />
+                                                            <Button.Flyout>
+                                                                <Flyout Opening="OwnedFlyout_Opening">
+                                                                    <ColorPicker x:DataType="m:DismemberComponentViewModel" Color="{Binding InteriorColor, Mode=TwoWay}" />
+                                                                </Flyout>
+                                                            </Button.Flyout>
+                                                        </Button>
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="What it throws out besides the pieces">
+                                                        <TextBlock Grid.Column="0" Text="Effect" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <ComboBox Grid.Column="1" Classes="field" HorizontalAlignment="Stretch"
+                                                                  ItemsSource="{x:Static m:DismemberComponentViewModel.Effects}"
+                                                                  SelectedItem="{Binding Effect, Mode=TwoWay}" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="Colour of the blood or dust" IsVisible="{Binding HasEffect}">
+                                                        <TextBlock Grid.Column="0" Text="Effect Color" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <Button Grid.Column="1" Background="Transparent" BorderThickness="0" Padding="0" HorizontalAlignment="Left">
+                                                            <Border Width="44" Height="18" CornerRadius="3"
+                                                                    Background="{Binding EffectColor, Converter={StaticResource ColorToBrush}}"
+                                                                    BorderBrush="{StaticResource AnvilBorderBrush}" BorderThickness="1" />
+                                                            <Button.Flyout>
+                                                                <Flyout Opening="OwnedFlyout_Opening">
+                                                                    <ColorPicker x:DataType="m:DismemberComponentViewModel" Color="{Binding EffectColor, Mode=TwoWay}" />
+                                                                </Flyout>
+                                                            </Button.Flyout>
+                                                        </Button>
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="Scales how many particles the effect throws" IsVisible="{Binding HasEffect}">
+                                                        <TextBlock Grid.Column="0" Text="Amount" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding EffectAmount, Mode=TwoWay}"
+                                                                       Minimum="0" Maximum="5" Increment="0.1" FormatString="0.##" />
+                                                    </Grid>
+                                                </StackPanel>
+                                            </Expander>
+                                        </DataTemplate>
+                                        <DataTemplate DataType="m:DismemberComponentViewModel" x:DataType="m:DismemberComponentViewModel">
+                                            <Expander Theme="{StaticResource InspectorComponent}" IsExpanded="True">
+                                                <Expander.Header>
+                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                        <controls:LucideIcon Icon="Sparkles" />
+                                                        <TextBlock Text="{Binding DisplayName}" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                        <controls:HelpButton Description="Lets the limbs of a skinned character with a Ragdoll component burst into pieces during Play. The character's own mesh is cut by ragdoll part and each part is fractured when Play starts. A script's BurstPart pops a part and everything under it (the bones shrink away), BurstAll pops the whole body in a quick chain, and a limp body that lands faster than Fall Burst Speed after a real drop bursts by itself. Stop restores the character." />
+                                                    </StackPanel>
+                                                </Expander.Header>
+                                                <StackPanel Spacing="8" Margin="12,8,12,12">
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="Pieces each ragdoll part breaks into (2..12)">
+                                                        <TextBlock Grid.Column="0" Text="Pieces Per Part" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding PiecesPerPart, Mode=TwoWay}"
+                                                                       Minimum="2" Maximum="12" Increment="1" FormatString="0" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="Speed (m/s) the pieces fly apart with">
+                                                        <TextBlock Grid.Column="0" Text="Break Force" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding BreakForce, Mode=TwoWay}"
+                                                                       Minimum="0" Maximum="40" Increment="0.5" FormatString="0.##" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="Seconds the pieces last before they shrink away (at most 200 in the scene)">
+                                                        <TextBlock Grid.Column="0" Text="Debris Lifetime" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding DebrisLifetime, Mode=TwoWay}"
+                                                                       Minimum="0.1" Maximum="600" Increment="1" FormatString="0.#" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="Landing speed (m/s) that bursts a limp body completely after a real drop; 0 = off">
+                                                        <TextBlock Grid.Column="0" Text="Fall Burst Speed" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding FallBurstSpeed, Mode=TwoWay}"
+                                                                       Minimum="0" Maximum="200" Increment="0.5" FormatString="0.##" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="Seconds a whole-body burst takes to spread over the parts">
+                                                        <TextBlock Grid.Column="0" Text="Chain Time" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding ChainTime, Mode=TwoWay}"
+                                                                       Minimum="0" Maximum="5" Increment="0.05" FormatString="0.##" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="Colour of the faces the cuts make">
+                                                        <TextBlock Grid.Column="0" Text="Interior" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <Button Grid.Column="1" Background="Transparent" BorderThickness="0" Padding="0" HorizontalAlignment="Left">
+                                                            <Border Width="44" Height="18" CornerRadius="3"
+                                                                    Background="{Binding InteriorColor, Converter={StaticResource ColorToBrush}}"
+                                                                    BorderBrush="{StaticResource AnvilBorderBrush}" BorderThickness="1" />
+                                                            <Button.Flyout>
+                                                                <Flyout Opening="OwnedFlyout_Opening">
+                                                                    <ColorPicker x:DataType="m:DismemberComponentViewModel" Color="{Binding InteriorColor, Mode=TwoWay}" />
+                                                                </Flyout>
+                                                            </Button.Flyout>
+                                                        </Button>
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="What it throws out besides the pieces">
+                                                        <TextBlock Grid.Column="0" Text="Effect" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <ComboBox Grid.Column="1" Classes="field" HorizontalAlignment="Stretch"
+                                                                  ItemsSource="{x:Static m:DismemberComponentViewModel.Effects}"
+                                                                  SelectedItem="{Binding Effect, Mode=TwoWay}" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="Colour of the blood or dust" IsVisible="{Binding HasEffect}">
+                                                        <TextBlock Grid.Column="0" Text="Effect Color" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <Button Grid.Column="1" Background="Transparent" BorderThickness="0" Padding="0" HorizontalAlignment="Left">
+                                                            <Border Width="44" Height="18" CornerRadius="3"
+                                                                    Background="{Binding EffectColor, Converter={StaticResource ColorToBrush}}"
+                                                                    BorderBrush="{StaticResource AnvilBorderBrush}" BorderThickness="1" />
+                                                            <Button.Flyout>
+                                                                <Flyout Opening="OwnedFlyout_Opening">
+                                                                    <ColorPicker x:DataType="m:DismemberComponentViewModel" Color="{Binding EffectColor, Mode=TwoWay}" />
+                                                                </Flyout>
+                                                            </Button.Flyout>
+                                                        </Button>
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="Scales how many particles the effect throws" IsVisible="{Binding HasEffect}">
+                                                        <TextBlock Grid.Column="0" Text="Amount" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding EffectAmount, Mode=TwoWay}"
+                                                                       Minimum="0" Maximum="5" Increment="0.1" FormatString="0.##" />
+                                                    </Grid>
+                                                </StackPanel>
+                                            </Expander>
+                                        </DataTemplate>
                                         <DataTemplate DataType="m:AoProxyComponentViewModel" x:DataType="m:AoProxyComponentViewModel">
                                             <Expander Theme="{StaticResource InspectorComponent}" IsExpanded="True">
                                                 <Expander.Header>
@@ -3819,6 +3969,11 @@
                                                         <TextBlock Grid.Column="0" Text="Eye Height" Classes="muted" FontSize="11" VerticalAlignment="Center" />
                                                         <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding EyeHeight, Mode=TwoWay}"
                                                                        Minimum="-100" Maximum="100" Increment="0.05" FormatString="0.##" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="92,*" ColumnSpacing="8" ToolTip.Tip="Degrees from the gameobject's +Y to the way the model faces (180 for a model that faces -Y).">
+                                                        <TextBlock Grid.Column="0" Text="Model Yaw" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding ModelYaw, Mode=TwoWay}"
+                                                                       Minimum="-360" Maximum="360" Increment="15" FormatString="0.##" />
                                                     </Grid>
                                                     <Grid ColumnDefinitions="92,*" ColumnSpacing="8" ToolTip.Tip="Seconds between noticing the target and reacting.">
                                                         <TextBlock Grid.Column="0" Text="Reaction Time" Classes="muted" FontSize="11" VerticalAlignment="Center" />

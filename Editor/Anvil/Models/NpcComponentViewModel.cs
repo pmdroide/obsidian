@@ -16,6 +16,8 @@ public partial class NpcComponentViewModel : ComponentViewModel
     [ObservableProperty] private double _acceleration = 20;
     [ObservableProperty] private double _radius;
 
+    [ObservableProperty] private double _modelYaw;
+
     // Idle
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsWander), nameof(IsPatrol))]
@@ -93,6 +95,7 @@ public partial class NpcComponentViewModel : ComponentViewModel
     partial void OnFieldOfViewChanged(double value) => PushNumber(value, 0, 360, (n, v) => n.FieldOfView = v);
     partial void OnHearingRangeChanged(double value) => PushNumber(value, 0, 500, (n, v) => n.HearingRange = v);
     partial void OnEyeHeightChanged(double value) => PushNumber(value, -100, 100, (n, v) => n.EyeHeight = v);
+    partial void OnModelYawChanged(double value) => PushNumber(value, -360, 360, (n, v) => n.ModelYaw = v);
     partial void OnReactionTimeChanged(double value) => PushNumber(value, 0, 10, (n, v) => n.ReactionTime = v);
     partial void OnMemoryTimeChanged(double value) => PushNumber(value, 0, 60, (n, v) => n.MemoryTime = v);
 
@@ -131,6 +134,7 @@ public partial class NpcComponentViewModel : ComponentViewModel
         if (Differs(FieldOfView, npc.FieldOfView)) FieldOfView = npc.FieldOfView;
         if (Differs(HearingRange, npc.HearingRange)) HearingRange = npc.HearingRange;
         if (Differs(EyeHeight, npc.EyeHeight)) EyeHeight = npc.EyeHeight;
+        if (Differs(ModelYaw, npc.ModelYaw)) ModelYaw = npc.ModelYaw;
         if (Differs(ReactionTime, npc.ReactionTime)) ReactionTime = npc.ReactionTime;
         if (Differs(MemoryTime, npc.MemoryTime)) MemoryTime = npc.MemoryTime;
         Reaction = npc.Reaction;

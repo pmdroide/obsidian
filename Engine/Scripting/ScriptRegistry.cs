@@ -44,6 +44,9 @@ public static class ScriptRegistry
         Register<AudioTestSceneScript>(AudioTestSceneScript.ScriptId, "Audio Test");
         Register<SceneLoadingTestScript>(SceneLoadingTestScript.ScriptId, "Scene Loading Test");
         Register<CutsceneTriggerScript>(CutsceneTriggerScript.ScriptId, "Cutscene Trigger");
+        Register<PunchPlayerScript>(PunchPlayerScript.ScriptId, "Punch Player");
+        Register<PunchEnemyScript>(PunchEnemyScript.ScriptId, "Punch Enemy");
+        Register<PunchGameScript>(PunchGameScript.ScriptId, "Punch Game");
     }
 
     public static IReadOnlyCollection<ScriptDefinition> All => Definitions.Values;

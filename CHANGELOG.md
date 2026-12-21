@@ -1,5 +1,44 @@
 # Changelog
 
+## Added: demolition phases in the punching game plan (2026-12-21)
+
+- `Docs/Research/PunchGame/PLAN.md` Part B (phases 6-9), with its tasks in `PROGRESS.md`: Teardown-like destructible buildings.
+  - Voxel structures with a new **Destructible** component: holes where you hit, cut-off parts fall as rigid pieces and break on landing.
+  - A load check (crush, span, balance), so knocking out one pillar can bring down a building.
+  - A `DemolitionTest` scene and a second level, `PunchDemolition`, where enemies fall with the building.
+- Plan only; no code changed, so there is no version bump.
+- Claude
+
+## Added: first-person punching game "Loose Limbs" and the Dismemberment component (2026-12-21)
+
+- **Dismemberment** component (`dismember`, `DismemberComponent`): bursts single ragdoll parts into Voronoi pieces with blood; falls bursts a limp character. Docs: `Docs/markdown/Dismemberment.md`.
+  - `Ragdoll.RemovePart`, `IsPartAlive`, `Contact`/`Pending`/`BodyRemoved` hooks; `RagdollComponent.RemovePart`.
+  - New `BodyPartMesh` (cuts a skinned mesh per part and caps it) and shared `DebrisPieces` (`FractureShatter` now uses it).
+  - Inspector page in Anvil.
+- First-person groundwork: per-camera `Camera.NearPlane` (saved in scenes), mouse capture (`GameInput.MouseCaptured`, `MouseLookDelta`), `ScenePhysics.RaycastBodyParts` + `RaycastHit.RagdollPart/BodyPart`, `NpcComponent.ModelYaw` (+ Anvil field), NPCs stop steering while limp.
+- New game content: `Scenes/PunchTest.obsc` (in the scene list), `Prefabs/PunchEnemy.prefab`, scripts `punch-player`, `punch-enemy`, `punch-game`, HUD `UI/PunchGame.xml/.css`, `Audio/Punch/*.wav`, generators `Tools/Scripts/generate_punch_scene.py` and `generate_punch_sounds.py`.
+- New component checks (`DismemberChecks`). Skipped from the plan: the custom fist model (fists are IsoSphere + Cube) and the haze light. The play-through and tuning are still open (see ISSUES.md).
+- Versions: Obsidian 1.13.0, Editor 1.12.0.
+- Claude
+
+## Added: implementation plan for a first-person punching game with exploding limbs (2026-12-21)
+
+- New `Docs/Research/PunchGame/PLAN.md`: a phased plan for an implementing agent (Sonnet) for the scene `PunchTest.obsc`.
+  - Punched heads, arms and legs burst into pieces, torso punches launch the enemy as a ragdoll, and a high fall bursts every body part.
+  - Engine work it needs first: a near plane per camera, mouse capture, raycasts that report the ragdoll part, NPC model facing, removable ragdoll parts, and a reusable **Dismemberment** component.
+- Plan only; no code changed, so there is no version bump.
+- Claude
+
+## Added: implementation plan for AI model generation and the Model Viewer (2026-12-20)
+
+- New `Docs/Research/ModelGen/PLAN.md`: a phased plan for an implementing agent (Sonnet).
+  - AIs and people write `.omodel` JSON specs (primitives, lathe, extrude, sweep, raw mesh, materials). An engine-side builder (`Engine/Recources/ModelGeneration/`) turns them into meshes.
+  - An offscreen preview renderer feeds a new Anvil **Model Viewer** workspace tab and returns preview images over MCP.
+  - Import writes OBJ/MTL + the source spec to `GameObjects/Models/<key>/` through the existing `AssetImporter`.
+  - New MCP tools: `models_get_spec_schema`, `models_validate_spec`, `models_preview`, `models_preview_existing`, `models_import`, `models_get_spec`, `models_list_generated`.
+- Plan only; no code changed, so there is no version bump.
+- Claude
+
 ## Added: Player and Implementer agents (2026-10-23)
 
 - New `.claude/agents/player.md` (**Player**, Sonnet) plays scenes and the standalone game like a player or beta tester would, using the `run-obsidian` driver plus small scratchpad input helpers for held keys and mouse look.

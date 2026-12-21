@@ -1156,7 +1156,7 @@ namespace Engine.Renderer
                 _lightAccumulationModule.PointLightRenderModule.deferredPointLightParameter_InverseView.SetValue(_inverseView);
 
                 _projection = Matrix.CreatePerspectiveFieldOfView(camera.FieldOfView,
-                    GameSettings.g_screenwidth / (float)GameSettings.g_screenheight, 1, GameSettings.g_farplane);
+                    GameSettings.g_screenwidth / (float)GameSettings.g_screenheight, camera.NearPlane, GameSettings.g_farplane);
                 
                 _gBufferRenderModule.Camera = camera.Position;
 

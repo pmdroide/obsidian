@@ -647,6 +647,7 @@ CollisionChecks.Run();
 ClothChecks.Run();
 GlassChecks.Run();
 BreakableChecks.Run();
+DismemberChecks.Run();
 NpcChecks.Run();
 LodChecks.Run();
 FoliageChecks.Run();

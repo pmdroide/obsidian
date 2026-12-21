@@ -67,6 +67,7 @@ public static class ComponentEditorRegistry
         Register(AoProxyComponent.TypeId, owner => new AoProxyComponentViewModel(owner));
         Register(BreakableGlassComponent.TypeId, owner => new BreakableGlassComponentViewModel(owner));
         Register(BreakableComponent.TypeId, owner => new BreakableComponentViewModel(owner));
+        Register(DismemberComponent.TypeId, owner => new DismemberComponentViewModel(owner));
     }
 
     public static void Register(string typeId, Func<SceneObjectViewModel, ComponentViewModel> factory) =>

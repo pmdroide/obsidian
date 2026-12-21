@@ -20,6 +20,10 @@ namespace Engine.Physics
         public Vector3 Normal;
         /// <summary>Distance from the ray origin to <see cref="Point"/>.</summary>
         public float Distance;
+        /// <summary>The ragdoll part that was hit, or null when the hit is not a ragdoll part.</summary>
+        public int? RagdollPart;
+        /// <summary>The hit part's bone name, or null when the hit is not a ragdoll part.</summary>
+        public string BodyPart;
     }
 
     /// <summary>A contact passed to a script's OnCollisionEnter/Stay/Exit, seen from the script's gameobject.</summary>
@@ -61,6 +65,8 @@ namespace Engine.Physics
         private const float MaxStep = 1f / 20f;
 
         private readonly PhysicsSystem _physics;
+        /// <summary>The rigid-body world (Dismemberment spawns its pieces here).</summary>
+        internal PhysicsSystem System => _physics;
         private readonly List<BasicEntity> _attached = new List<BasicEntity>();
         private readonly List<WaterVolume> _water = new List<WaterVolume>();
         // Reverse lookup from BEPU handles for raycasts.
@@ -201,8 +207,49 @@ namespace Engine.Physics
                 Normal = normal,
                 Distance = distance,
             };
+            FillPart(ref hit, body);
             return true;
         }
+
+        /// <summary>Sets the ragdoll part fields of a hit on a ragdoll's body.</summary>
+        private static void FillPart(ref RaycastHit hit, BepuPhysics.BodyHandle? body)
+        {
+            Ragdoll ragdoll = hit.GameObject?.Ragdoll;
+            if (body == null || ragdoll == null || ragdoll.IsDisposed) return;
+            int part = ragdoll.PartOf(body.Value);
+            if (part < 0) return;
+            hit.RagdollPart = part;
+            hit.BodyPart = ragdoll.Rig.Skeleton.BoneNames[ragdoll.Rig.Parts[part].Bone];
+        }
+
+        /// <summary>
+        /// Like <see cref="Raycast"/>, but the gameobject's own collider (the capsule or box of a character that has a
+        /// live ragdoll) is see-through, so the ray reaches the limbs and head. Walls and other bodies still block it.
+        /// The hit reports <see cref="RaycastHit.RagdollPart"/> when it lands on a part.
+        /// </summary>
+        public bool RaycastBodyParts(Vector3 origin, Vector3 direction, float maxDistance, out RaycastHit hit, BasicEntity ignore = null,
+            bool includeTriggers = false)
+        {
+            hit = default;
+            _skipBodies.Clear();
+            foreach (Ragdoll ragdoll in _ragdolls)
+                if (!ragdoll.IsDisposed && ragdoll.Owner.DynamicBody is { } own) _skipBodies.Add(own.Value);
+            if (!_physics.RayCast(origin, direction, maxDistance, ignore?.DynamicBody, ignore?.StaticBody,
+                    out float distance, out Vector3 normal, out var body, out var staticHandle, includeTriggers, ignore?.CollisionGroup ?? 0,
+                    skipBodies: _skipBodies))
+                return false;
+            hit = new RaycastHit
+            {
+                GameObject = OwnerOf(body, staticHandle),
+                Point = origin + Vector3.Normalize(direction) * distance,
+                Normal = normal,
+                Distance = distance,
+            };
+            FillPart(ref hit, body);
+            return true;
+        }
+
+        private readonly HashSet<int> _skipBodies = new HashSet<int>();
 
         /// <summary>
         /// Closest static collider along a ray: dynamic bodies, ragdoll parts and triggers are see-through.
@@ -343,6 +390,7 @@ namespace Engine.Physics
 
             UpdateTouches();
             // Hits from this step's contacts break the panes now, before the events reach the scripts.
+            for (int i = 0; i < _ragdolls.Count; i++) _ragdolls[i].ApplyPending();
             for (int i = 0; i < _glass.Count; i++) _glass[i].ApplyPending();
             for (int i = 0; i < _fractures.Count; i++) _fractures[i].ApplyPending();
             DispatchContactEvents();
@@ -423,10 +471,15 @@ namespace Engine.Physics
         private static void NotifyRagdoll(Ragdoll ragdoll, BepuPhysics.BodyHandle? body, PhysicsContact seenFromRagdoll, BasicEntity other,
             BepuPhysics.BodyHandle? otherBody)
         {
-            if (ragdoll.Hit == null || body == null) return;
+            if ((ragdoll.Hit == null && ragdoll.Contact == null) || body == null) return;
             int part = ragdoll.PartOf(body.Value);
             if (part < 0) return;
-            try { ragdoll.Hit(part, seenFromRagdoll, other, MassOf(other, otherBody)); }
+            try
+            {
+                float otherMass = MassOf(other, otherBody);
+                ragdoll.Hit?.Invoke(part, seenFromRagdoll, other, otherMass);
+                ragdoll.Contact?.Invoke(part, seenFromRagdoll, other, otherMass);
+            }
             catch (Exception ex) { EditorBridge.Log($"Ragdoll of '{ragdoll.Owner.Name}' threw on contact: {ex.Message}"); }
         }
 
@@ -469,6 +522,7 @@ namespace Engine.Physics
             if (owner.CollisionGroup == 0) owner.CollisionGroup = ++_lastCollisionGroup;
             var ragdoll = new Ragdoll(_physics, owner, rig, pose, mass, jointFriction, owner.CollisionGroup);
             for (int p = 0; p < ragdoll.PartCount; p++) _bodyOwners[ragdoll.BodyOf(p).Value] = owner;
+            ragdoll.BodyRemoved = handle => _bodyOwners.Remove(handle.Value);
             // The gameobject's own collider never collides with its parts.
             if (owner.DynamicBody != null) _physics.SetCollisionGroup(owner.DynamicBody.Value, owner.CollisionGroup);
             owner.Ragdoll = ragdoll;
@@ -481,7 +535,8 @@ namespace Engine.Physics
         internal void RemoveRagdoll(Ragdoll ragdoll)
         {
             if (ragdoll == null || !_ragdolls.Remove(ragdoll)) return;
-            for (int p = 0; p < ragdoll.PartCount; p++) _bodyOwners.Remove(ragdoll.BodyOf(p).Value);
+            for (int p = 0; p < ragdoll.PartCount; p++)
+                if (ragdoll.IsPartAlive(p)) _bodyOwners.Remove(ragdoll.BodyOf(p).Value);
             ragdoll.Dispose();
             if (ragdoll.Owner.Ragdoll == ragdoll) ragdoll.Owner.Ragdoll = null;
         }
@@ -637,7 +692,8 @@ namespace Engine.Physics
             // A limp ragdoll's parts stand in for the gameobject's own collider.
             bool limp = e.Ragdoll is { IsActive: true, IsDisposed: false };
             // So do the shards of a cracked pane and the pieces of a broken Breakable.
-            bool shattered = e.Glass is { IsBroken: true, IsDisposed: false } || e.Fracture is { IsBroken: true, IsDisposed: false };
+            bool shattered = e.Glass is { IsBroken: true, IsDisposed: false } || e.Fracture is { IsBroken: true, IsDisposed: false }
+                || e.Ragdoll is { IsDisposed: false, IsEmpty: true };
             PhysicsBodyType desired = !hasGeometry || e.Role == GameObjectRole.Water || limp || shattered ? PhysicsBodyType.None : e.PhysicsType;
             float mass = e.Mass;
             bool trigger = desired != PhysicsBodyType.None && e.Physics?.IsTrigger == true;

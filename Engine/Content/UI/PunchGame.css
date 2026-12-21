@@ -1,0 +1,169 @@
+/*
+  PunchTest HUD. Design canvas: 1080 units high (GameUI scales it to the window).
+  Palette
+    text   #F1ECE4
+    blood  #C8302E
+    muted  rgba(241, 236, 228, 0.62)
+*/
+
+#root {
+    width: 100%;
+    height: 100%;
+    color: #F1ECE4;
+    font-family: body;
+    pointer-events: none;
+}
+
+#fade {
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: #300506;
+    opacity: 0;
+}
+
+/* ---------------------------------------------------------------- crosshair */
+
+#crosshair {
+    left: 50%;
+    top: 50%;
+    width: 18px;
+    height: 18px;
+    margin-left: -9px;
+    margin-top: -9px;
+}
+
+#crosshair.pulse { border: 2px solid #C8302E; }
+
+#dot {
+    left: 7px;
+    top: 7px;
+    width: 4px;
+    height: 4px;
+    background-color: rgba(241, 236, 228, 0.9);
+}
+
+/* ---------------------------------------------------------------- centre message */
+
+#message {
+    left: 50%;
+    top: 22%;
+    width: 1400px;
+    height: 70px;
+    margin-left: -700px;
+    text-align: center;
+    vertical-align: middle;
+    font-family: heading;
+    font-size: 46px;
+    letter-spacing: 3px;
+    color: #F1ECE4;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+#message.visible { opacity: 1; }
+
+/* ---------------------------------------------------------------- health */
+
+#health {
+    left: 40px;
+    bottom: 40px;
+    width: 340px;
+    height: 44px;
+}
+
+#health-back {
+    left: 0;
+    top: 12px;
+    width: 300px;
+    height: 16px;
+    background-color: rgba(8, 10, 14, 0.7);
+    border: 1px solid rgba(241, 236, 228, 0.3);
+}
+
+#health-fill {
+    left: 0;
+    top: 0;
+    width: 300px;
+    height: 16px;
+    background-color: #D9D2C5;
+}
+
+#health.low #health-fill { background-color: #C8302E; }
+
+#health-text {
+    left: 308px;
+    top: 4px;
+    width: 40px;
+    height: 32px;
+    font-family: heading;
+    font-size: 24px;
+}
+
+/* ---------------------------------------------------------------- wave and score */
+
+#wave-panel {
+    right: 40px;
+    top: 36px;
+    width: 340px;
+    height: 80px;
+    text-align: right;
+}
+
+#wave {
+    left: 0;
+    top: 0;
+    width: 340px;
+    height: 40px;
+    font-family: heading;
+    font-size: 30px;
+    letter-spacing: 2px;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+
+#enemies {
+    left: 0;
+    top: 42px;
+    width: 340px;
+    height: 28px;
+    color: rgba(241, 236, 228, 0.62);
+}
+
+#score-panel {
+    left: 40px;
+    top: 36px;
+    width: 340px;
+    height: 80px;
+}
+
+#score {
+    left: 0;
+    top: 0;
+    width: 240px;
+    height: 48px;
+    font-family: heading;
+    font-size: 40px;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+
+#multiplier {
+    left: 240px;
+    top: 6px;
+    width: 90px;
+    height: 40px;
+    font-family: heading;
+    font-size: 32px;
+    color: #C8302E;
+}
+
+#keys {
+    left: 40px;
+    bottom: 100px;
+    width: 1200px;
+    height: 28px;
+    white-space: nowrap;
+    color: rgba(241, 236, 228, 0.55);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}

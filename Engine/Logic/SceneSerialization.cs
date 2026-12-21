@@ -345,6 +345,7 @@ namespace Engine.Logic
                 {
                     scene.MainCamera = new Camera(doc.MainCamera.Position, doc.MainCamera.Position + doc.MainCamera.Forward);
                     scene.MainCamera.FieldOfView = doc.MainCamera.FieldOfView;
+                    scene.MainCamera.NearPlane = doc.MainCamera.NearPlane;
                     foreach (var record in doc.MainCamera.Components ?? new())
                     {
                         var component = ComponentRegistry.Restore(record);
@@ -647,6 +648,7 @@ namespace Engine.Logic
                     Position = scene.MainCamera.Position,
                     Forward = scene.MainCamera.Forward,
                     FieldOfView = scene.MainCamera.FieldOfView,
+                    NearPlane = scene.MainCamera.NearPlane,
                     Components = scene.MainCamera.Components.Select(ComponentRegistry.Capture).ToList(),
                 };
             }
@@ -903,6 +905,7 @@ namespace Engine.Logic
             public Vector3 Position { get; set; }
             public Vector3 Forward { get; set; } = Vector3.UnitX;
             public float FieldOfView { get; set; } = (float)(System.Math.PI / 4);
+            public float NearPlane { get; set; } = 1f;
             // Script Behaviours on the main camera. Missing in older scenes.
             public List<ComponentRecord> Components { get; set; } = new();
         }

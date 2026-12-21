@@ -31,6 +31,10 @@ namespace Engine.Physics
         public bool IsActive { get; private set; }
         public bool IsDisposed { get; private set; }
         public int PartCount => _bodies.Length;
+        /// <summary>The body of part <paramref name="part"/> still exists (it was not removed by <see cref="RemovePart"/>).</summary>
+        public bool IsPartAlive(int part) => part >= 0 && part < _alive.Length && _alive[part] && !IsDisposed;
+        /// <summary>Number of parts that were not removed.</summary>
+        public int AlivePartCount { get { int n = 0; foreach (bool a in _alive) if (a) n++; return n; } }
         /// <summary>Total mass in kilograms.</summary>
         public float Mass { get; }
 
@@ -45,6 +49,10 @@ namespace Engine.Physics
         internal Action Posed;
         /// <summary>A part touched another gameobject: part, contact seen from the part, the other gameobject, its mass (0 when immovable).</summary>
         internal Action<int, PhysicsContact, BasicEntity, float> Hit;
+        /// <summary>A second contact listener (Dismemberment): same arguments as <see cref="Hit"/>.</summary>
+        internal Action<int, PhysicsContact, BasicEntity, float> Contact;
+        /// <summary>A part's body is about to be removed (the scene forgets who owned the handle).</summary>
+        internal Action<BodyHandle> BodyRemoved;
 
         internal readonly int Group;
         private readonly PhysicsSystem _physics;
@@ -56,6 +64,10 @@ namespace Engine.Physics
         private readonly Vector3[] _scale;
         private readonly float _jointFriction;
         private readonly List<ConstraintHandle> _constraints = new List<ConstraintHandle>();
+        // The child part each constraint belongs to (parallel to _constraints), so a part's joints can go with it.
+        private readonly List<int> _constraintPart = new List<int>();
+        private readonly bool[] _alive;
+        private readonly float[] _fallSpeed;
         // Bones without a part keep their pose relative to their parent, as it was when the ragdoll went limp.
         private readonly Matrix[] _frozenLocal;
         // The kinematic targets of the last step.
@@ -76,6 +88,9 @@ namespace Engine.Physics
 
             int parts = rig.Parts.Length, bones = rig.Skeleton.BoneCount;
             _bodies = new BodyHandle[parts];
+            _alive = new bool[parts];
+            _fallSpeed = new float[parts];
+            for (int i = 0; i < parts; i++) _alive[i] = true;
             _inertia = new BodyInertia[parts];
             _partMass = new float[parts];
             _center = new Vector3[parts];
@@ -124,7 +139,7 @@ namespace Engine.Physics
         public int PartOf(BodyHandle body)
         {
             for (int p = 0; p < _bodies.Length; p++)
-                if (_bodies[p].Value == body.Value) return p;
+                if (_alive[p] && _bodies[p].Value == body.Value) return p;
             return -1;
         }
 
@@ -134,6 +149,7 @@ namespace Engine.Physics
         /// <summary>World-space centre of a part's collider.</summary>
         public Vector3 PartPosition(int part)
         {
+            if (!IsPartAlive(part)) return Owner.Position;
             _physics.GetBodyPose(_bodies[part], out Vector3 position, out _);
             return position;
         }
@@ -153,8 +169,8 @@ namespace Engine.Physics
         {
             get
             {
-                foreach (BodyHandle body in _bodies)
-                    if (_physics.IsAwake(body)) return false;
+                for (int p = 0; p < _bodies.Length; p++)
+                    if (_alive[p] && _physics.IsAwake(_bodies[p])) return false;
                 return true;
             }
         }
@@ -179,12 +195,13 @@ namespace Engine.Physics
 
             for (int p = 0; p < _bodies.Length; p++)
             {
+                if (!_alive[p]) continue;
                 BodyReference body = _physics.Simulation.Bodies[_bodies[p]];
                 body.SetLocalInertia(_inertia[p]);
                 body.Awake = true;
             }
             for (int p = 0; p < _bodies.Length; p++)
-                if (Rig.Parts[p].Parent >= 0) AddJoint(p);
+                if (_alive[p] && Rig.Parts[p].Parent >= 0) AddJoint(p);
         }
 
         /// <summary>Stops being limp: the joints go and the parts follow <see cref="DrivePose"/> again.</summary>
@@ -193,9 +210,10 @@ namespace Engine.Physics
             if (!IsActive || IsDisposed) return;
             IsActive = false;
             RemoveJoints();
-            foreach (BodyHandle handle in _bodies)
+            for (int p = 0; p < _bodies.Length; p++)
             {
-                BodyReference body = _physics.Simulation.Bodies[handle];
+                if (!_alive[p]) continue;
+                BodyReference body = _physics.Simulation.Bodies[_bodies[p]];
                 body.BecomeKinematic();
                 body.Velocity = default;
             }
@@ -207,7 +225,7 @@ namespace Engine.Physics
         /// <summary>Instant change of momentum (kg*m/s) on a part, at a world-space point or its centre. Only while active.</summary>
         public void ApplyImpulse(int part, Vector3 impulse, Vector3? worldPoint = null)
         {
-            if (!IsActive || IsDisposed || part < 0 || part >= _bodies.Length) return;
+            if (!IsActive || !IsPartAlive(part)) return;
             Vector3 offset = Vector3.Zero;
             if (worldPoint.HasValue) offset = worldPoint.Value - PartPosition(part);
             _physics.ApplyImpulse(_bodies[part], impulse, offset);
@@ -220,6 +238,7 @@ namespace Engine.Physics
             float bestDistance = float.MaxValue;
             for (int p = 0; p < _bodies.Length; p++)
             {
+                if (!_alive[p]) continue;
                 float distance = Vector3.DistanceSquared(PartPosition(p), worldPoint);
                 if (distance < bestDistance)
                 {
@@ -233,10 +252,17 @@ namespace Engine.Physics
         /// <summary>Before a step: kinematic parts get the velocity that carries them to this frame's animated pose.</summary>
         internal void BeforeStep(float dt)
         {
-            if (IsActive || IsDisposed || !(dt > 0)) return;
+            if (IsDisposed || !(dt > 0)) return;
+            if (IsActive)
+            {
+                // Remember how fast the root was falling before the step (Dismemberment's fall rule).
+                if (_alive[0]) _fallSpeed[0] = -_physics.Simulation.Bodies.GetBodyReference(_bodies[0]).Velocity.Linear.Z;
+                return;
+            }
             Matrix world = EntityWorld(Owner, Owner.Position);
             for (int p = 0; p < _bodies.Length; p++)
             {
+                if (!_alive[p]) continue;
                 (DrivePose[Rig.Parts[p].Bone] * world).Decompose(out _, out Quaternion rotation, out Vector3 translation);
                 rotation.Normalize();
                 Vector3 position = translation + Vector3.Transform(_center[p], rotation);
@@ -278,10 +304,12 @@ namespace Engine.Physics
         /// <summary>Recomputes <see cref="BoneModel"/>/<see cref="SkinTransforms"/> from the bodies.</summary>
         internal void UpdatePose()
         {
+            if (!_alive[0]) return;
             int parts = _bodies.Length;
             var partWorld = new Matrix[parts];
             for (int p = 0; p < parts; p++)
             {
+                if (!_alive[p]) continue;
                 _physics.GetBodyPose(_bodies[p], out Vector3 position, out Quaternion orientation);
                 partWorld[p] = Matrix.CreateScale(_scale[p]) * Matrix.CreateFromQuaternion(orientation) *
                                Matrix.CreateTranslation(position - Vector3.Transform(_center[p], orientation));
@@ -297,7 +325,7 @@ namespace Engine.Physics
             for (int i = 0; i < BoneModel.Length; i++)
             {
                 int part = Rig.PartOfBone[i];
-                if (part >= 0 && Rig.Parts[part].Bone == i)
+                if (part >= 0 && _alive[part] && Rig.Parts[part].Bone == i)
                     BoneModel[i] = partWorld[part] * toModel;
                 else
                 {
@@ -314,7 +342,95 @@ namespace Engine.Physics
             IsDisposed = true;
             IsActive = false;
             RemoveJoints();
-            foreach (BodyHandle body in _bodies) _physics.RemoveDynamic(body);
+            for (int p = 0; p < _bodies.Length; p++)
+                if (_alive[p]) { _alive[p] = false; _physics.RemoveDynamic(_bodies[p]); }
+        }
+
+        /// <summary>Every part was removed (a whole-body burst): no body is left.</summary>
+        public bool IsEmpty => AlivePartCount == 0;
+
+        /// <summary>Work queued from contacts (Dismemberment), run after the step's contacts were read.</summary>
+        internal Action Pending;
+        internal void ApplyPending()
+        {
+            Action pending = Pending;
+            Pending = null;
+            pending?.Invoke();
+        }
+
+        /// <summary>World-space linear velocity of a part's body (zero for a removed part).</summary>
+        public Vector3 PartVelocity(int part)
+        {
+            if (!IsPartAlive(part)) return Vector3.Zero;
+            _physics.GetBodyState(_bodies[part], out _, out _, out Vector3 linear, out _);
+            return linear;
+        }
+
+        /// <summary>World-space angular velocity (rad/s) of a part's body (zero for a removed part).</summary>
+        public Vector3 PartAngularVelocity(int part)
+        {
+            if (!IsPartAlive(part)) return Vector3.Zero;
+            _physics.GetBodyState(_bodies[part], out _, out _, out _, out Vector3 angular);
+            return angular;
+        }
+
+        /// <summary>How fast the root part was falling (m/s, positive down) at the start of the last step.</summary>
+        public float RootFallSpeed => _fallSpeed[0];
+
+        /// <summary>
+        /// Removes <paramref name="part"/> and all its descendants: joints first, then the bodies. Returns the parts
+        /// that went (empty when it was already gone). The root part can't be removed on its own. Bones of the removed
+        /// parts follow their parent from then on.
+        /// </summary>
+        public List<int> RemovePart(int part, bool withDescendants = true, bool allowRoot = false)
+        {
+            var removed = new List<int>();
+            if (IsDisposed || part < 0 || part >= _bodies.Length || !_alive[part] || (part == 0 && !allowRoot)) return removed;
+            if (!withDescendants) removed.Add(part);
+            else
+                for (int p = 0; p < _bodies.Length; p++)
+                {
+                    int walk = p;
+                    while (walk >= 0 && walk != part) walk = Rig.Parts[walk].Parent;
+                    if (walk == part && _alive[p]) removed.Add(p);
+                }
+
+            // Bones that lose their body keep the pose they have now, relative to their parent.
+            if (IsActive)
+                for (int i = 0; i < _frozenLocal.Length; i++)
+                {
+                    int owner = Rig.PartOfBone[i];
+                    if (owner < 0 || !removed.Contains(owner)) continue;
+                    int parent = Rig.Skeleton.ParentIndices[i];
+                    Matrix parentModel = parent >= 0 ? BoneModel[parent] : Rig.Skeleton.RootTransform;
+                    _frozenLocal[i] = BoneModel[i] * Matrix.Invert(parentModel);
+                }
+
+            for (int c = _constraints.Count - 1; c >= 0; c--)
+            {
+                // A part's joint goes with it, and so do the joints of children it leaves behind.
+                if (!removed.Contains(_constraintPart[c]) && !removed.Contains(Rig.Parts[_constraintPart[c]].Parent)) continue;
+                if (_physics.Simulation.Solver.ConstraintExists(_constraints[c])) _physics.Simulation.Solver.Remove(_constraints[c]);
+                _constraints.RemoveAt(c);
+                _constraintPart.RemoveAt(c);
+            }
+            foreach (int p in removed)
+            {
+                BodyRemoved?.Invoke(_bodies[p]);
+                _alive[p] = false;
+                _physics.RemoveDynamic(_bodies[p]);
+            }
+
+            // Wake what is left and show the loss at once, even on a sleeping body.
+            _posedAsleep = false;
+            if (IsActive && _alive[0])
+            {
+                for (int p = 0; p < _bodies.Length; p++)
+                    if (_alive[p]) { BodyReference wake = _physics.Simulation.Bodies[_bodies[p]]; wake.Awake = true; }
+                UpdatePose();
+                Posed?.Invoke();
+            }
+            return removed;
         }
 
         private void AddJoint(int p)
@@ -395,8 +511,11 @@ namespace Engine.Physics
                     Settings = new MotorSettings(_jointFriction * _partMass[p], 0.0001f),
                 });
 
-            void Add<T>(T description) where T : unmanaged, ITwoBodyConstraintDescription<T> =>
+            void Add<T>(T description) where T : unmanaged, ITwoBodyConstraintDescription<T>
+            {
                 _constraints.Add(_physics.Simulation.Solver.Add(a, b, description));
+                _constraintPart.Add(p);
+            }
         }
 
         private void RemoveJoints()
@@ -404,6 +523,7 @@ namespace Engine.Physics
             foreach (ConstraintHandle constraint in _constraints)
                 if (_physics.Simulation.Solver.ConstraintExists(constraint)) _physics.Simulation.Solver.Remove(constraint);
             _constraints.Clear();
+            _constraintPart.Clear();
         }
 
         private Quaternion BindRotation(int bone)

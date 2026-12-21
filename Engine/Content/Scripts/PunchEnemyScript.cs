@@ -1,0 +1,323 @@
+using Engine.Components;
+using Engine.Entities;
+using Engine.Physics;
+using Microsoft.Xna.Framework;
+
+namespace Engine.Scripting;
+
+/// <summary>
+/// One enemy of the PunchTest scene ("Loose Limbs"): a Y Bot with Physics, Animator, Ragdoll, NPC and Dismemberment
+/// components. The gameplay rules live here, not in the engine:
+///   head                      pops; the enemy goes limp and is defeated
+///   arm (upper arm to hand)   that part and everything under it pops; it keeps fighting (one arm hits half as hard,
+///                             no arms and it flees)
+///   leg (thigh to foot)       that part and everything under it pops; limp and defeated
+///   torso, light punch        staggers back about 2.5 m/s; the third hit within 4 s makes it limp
+///   torso, heavy punch        limp at once, launched at about 9 m/s along the punch and 2.5 m/s up
+///   already limp              the same part rules, so bodies on the floor can still be popped (the torso gets an impulse)
+///   limp and lands hard       Dismemberment bursts every part (fall burst)
+///   no ground for 0.35 s      goes limp (walking or being shoved off an edge counts as a fall)
+/// A limp enemy never gets back up. <see cref="PunchGameScript"/> listens to the static events.
+/// </summary>
+public sealed class PunchEnemyScript : ScriptBehaviour
+{
+    public const string ScriptId = "punch-enemy";
+
+    /// <summary>A warm-up dummy: never chases, doesn't count for a wave.</summary>
+    [Tooltip("A warm-up dummy: it stands still and doesn't count for a wave")]
+    public bool Dummy;
+    [Tooltip("Speed (m/s) a light torso punch pushes it back")]
+    public float StaggerSpeed = 2.5f;
+    [Tooltip("Speed (m/s) a heavy torso punch launches it, along the punch")]
+    public float LaunchSpeed = 9f;
+    [Tooltip("Upward speed (m/s) added to a heavy launch")]
+    public float LaunchLift = 2.5f;
+    [Tooltip("Seconds of wind-up before a lunge")]
+    public float WindUp = 0.35f;
+    [Tooltip("Damage of one hit with both arms")]
+    public float Damage = 12f;
+
+    public enum EnemyState { Fighting, Staggered, Defeated }
+
+    /// <summary>An enemy was defeated: the script and why ("head", "leg", "knockout", "fall"). Raised once per enemy.</summary>
+    public static event Action<PunchEnemyScript, string> AnyDefeated;
+    /// <summary>A limb popped (arm, leg or head): the script and the region.</summary>
+    public static event Action<PunchEnemyScript, BodyRegion> AnyPartPopped;
+    /// <summary>The whole body burst after a fall.</summary>
+    public static event Action<PunchEnemyScript> AnyFallBurst;
+
+    public EnemyState State { get; private set; } = EnemyState.Fighting;
+    public string DefeatReason { get; private set; }
+    public int ArmsLeft { get; private set; } = 2;
+    /// <summary>Seconds before the game removes the gameobject.</summary>
+    public float CleanupDelay => State == EnemyState.Defeated && _dismember is { IsFullyBurst: true } ? _dismember.ClampedDebrisLifetime + 1f : 10f;
+
+    private NpcComponent _npc;
+    private RagdollComponent _ragdoll;
+    private DismemberComponent _dismember;
+    private AnimatorComponent _animator;
+    private float _staggerTimer, _noGroundTimer, _windUpTimer, _lungeTimer;
+    private readonly float[] _torsoHits = new float[3];
+    private int _torsoHitCount;
+    private bool _attacking;
+    private Vector3 _lungeDirection;
+    private bool _leftArmGone, _rightArmGone;
+    private Vector3 _lastPosition;
+    private float _movedSpeed;
+
+    private static readonly string[] Grunt = { "Audio/Punch/grunt.wav" };
+
+    public override void Start()
+    {
+        State = EnemyState.Fighting;
+        DefeatReason = null;
+        ArmsLeft = 2;
+        _leftArmGone = _rightArmGone = false;
+        _npc = GetComponent<NpcComponent>();
+        _ragdoll = GetComponent<RagdollComponent>();
+        _dismember = GetComponent<DismemberComponent>();
+        _animator = Animator;
+        _lastPosition = Position;
+        if (_dismember != null) _dismember.FullyBurst += OnFullyBurst;
+        if (Dummy && _npc != null) _npc.Enabled = false;
+    }
+
+    public override void Stop()
+    {
+        if (_dismember != null) _dismember.FullyBurst -= OnFullyBurst;
+        _attacking = false;
+    }
+
+    public override void Update()
+    {
+        if (State == EnemyState.Defeated) return;
+        float dt = DeltaTime;
+
+        // Walking speed drives the Walking clip; it never stands in a T-pose.
+        Vector3 delta = Position - _lastPosition;
+        _lastPosition = Position;
+        float speed = dt > 0 ? new Vector2(delta.X, delta.Y).Length() / dt : 0f;
+        _movedSpeed = MathHelper.Lerp(_movedSpeed, speed, Math.Min(1f, dt * 8f));
+        if (_animator != null) _animator.Speed = _attacking ? 0.25f : Math.Max(0.25f, _movedSpeed / 1.6f);
+
+        if (!Dummy) CheckFooting(dt);
+        if (State == EnemyState.Defeated) return;
+
+        if (State == EnemyState.Staggered)
+        {
+            _staggerTimer -= dt;
+            if (_staggerTimer <= 0f)
+            {
+                State = EnemyState.Fighting;
+                if (_npc != null && !Dummy) _npc.Enabled = true;
+            }
+            return;
+        }
+        if (_attacking) UpdateAttack(dt);
+    }
+
+    ////////////////////////////////////////////////////////////////////////////////
+    //  BEING PUNCHED
+    ////////////////////////////////////////////////////////////////////////////////
+
+    /// <summary>The player's fist landed on this enemy. <paramref name="hit"/> comes from RaycastBodyParts.</summary>
+    public bool TakePunch(RaycastHit hit, Vector3 direction, bool heavy)
+    {
+        if (_dismember == null || _ragdoll == null) return false;
+        Ragdoll body = _ragdoll.Ragdoll;
+        if (body == null) return false;
+        if (direction.LengthSquared() < 1e-6f) direction = Forward;
+        direction.Normalize();
+        int part = hit.RagdollPart ?? body.NearestPart(hit.Point);
+        if (!body.IsPartAlive(part)) return false;
+        BodyRegion region = _dismember.RegionOf(part);
+        bool limp = body.IsActive;
+        if (!limp && !Dummy) AlertPlayer();
+
+        switch (region)
+        {
+            case BodyRegion.Head:
+                Pop(part, hit.Point, direction, region);
+                Defeat("head");
+                return true;
+            case BodyRegion.LeftArm:
+            case BodyRegion.RightArm:
+                Pop(part, hit.Point, direction, region);
+                if (region == BodyRegion.LeftArm) _leftArmGone = true; else _rightArmGone = true;
+                ArmsLeft = (_leftArmGone ? 0 : 1) + (_rightArmGone ? 0 : 1);
+                if (ArmsLeft == 0 && State != EnemyState.Defeated && _npc != null && !Dummy)
+                {
+                    _npc.Reaction = NpcReaction.Flee;
+                    AlertPlayer();
+                }
+                return true;
+            case BodyRegion.LeftLeg:
+            case BodyRegion.RightLeg:
+                Pop(part, hit.Point, direction, region);
+                GoLimp();
+                Defeat("leg");
+                return true;
+            default:
+                TorsoPunch(body, part, hit.Point, direction, heavy, limp);
+                return true;
+        }
+    }
+
+    private void TorsoPunch(Ragdoll body, int part, Vector3 point, Vector3 direction, bool heavy, bool limp)
+    {
+        Vector3 flat = new Vector3(direction.X, direction.Y, 0f);
+        if (flat.LengthSquared() > 1e-6f) flat.Normalize();
+        if (limp)
+        {
+            // Bodies on the floor still get shoved.
+            float speed = heavy ? LaunchSpeed * 0.6f : StaggerSpeed;
+            _ragdoll.AddImpulse(flat * body.Mass * speed + Vector3.UnitZ * body.Mass * (heavy ? LaunchLift * 0.5f : 0.3f), point);
+            return;
+        }
+        if (heavy)
+        {
+            GoLimp();
+            Launch(body, flat);
+            Defeat("knockout");
+            return;
+        }
+
+        // Light punch: staggered back; the third hit within 4 s makes it limp.
+        float now = Time;
+        _torsoHits[_torsoHitCount++ % _torsoHits.Length] = now;
+        int recent = 0;
+        foreach (float t in _torsoHits)
+            if (now - t <= 4f && t > 0f) recent++;
+        if (recent >= 3)
+        {
+            GoLimp();
+            _ragdoll.AddImpulse(flat * body.Mass * StaggerSpeed * 1.5f, point);
+            Defeat("knockout");
+            return;
+        }
+        State = EnemyState.Staggered;
+        _staggerTimer = 0.35f;
+        _attacking = false;
+        if (_npc != null && !Dummy) _npc.Enabled = false;
+        Vector3 v = Velocity;
+        Velocity = new Vector3(flat.X * StaggerSpeed, flat.Y * StaggerSpeed, v.Z);
+    }
+
+    private void Launch(Ragdoll body, Vector3 flat)
+    {
+        Vector3 velocity = flat * LaunchSpeed + Vector3.UnitZ * LaunchLift;
+        Vector3 impulse = velocity * body.Mass;
+        // Spread over the hips and the chest, so the body flies instead of folding around one part.
+        Vector3 hips = body.PartPosition(0);
+        _ragdoll.AddImpulse(impulse * 0.5f, hips);
+        _ragdoll.AddImpulse(impulse * 0.5f, hips + Vector3.UnitZ * 0.45f);
+    }
+
+    private void Pop(int part, Vector3 point, Vector3 direction, BodyRegion region)
+    {
+        if (_dismember.BurstPart(part, point, direction))
+            AnyPartPopped?.Invoke(this, region);
+    }
+
+    private void AlertPlayer()
+    {
+        BasicEntity player = FindGameObject("Player");
+        if (player != null && _npc != null && _npc.Enabled) _npc.Alert(player);
+    }
+
+    ////////////////////////////////////////////////////////////////////////////////
+    //  LIMP, FALLING, DEFEAT
+    ////////////////////////////////////////////////////////////////////////////////
+
+    private void GoLimp()
+    {
+        _attacking = false;
+        if (_npc != null) _npc.Enabled = false;
+        _ragdoll?.Activate();
+    }
+
+    private void Defeat(string reason)
+    {
+        if (State == EnemyState.Defeated) return;
+        State = EnemyState.Defeated;
+        DefeatReason = reason;
+        _attacking = false;
+        if (_npc != null) _npc.Enabled = false;
+        // A body that lost its head or legs while standing still goes limp too.
+        if (_ragdoll != null && !_ragdoll.IsActive) _ragdoll.Activate();
+        AnyDefeated?.Invoke(this, reason);
+    }
+
+    private void OnFullyBurst(Vector3 point)
+    {
+        AnyFallBurst?.Invoke(this);
+        if (State != EnemyState.Defeated) Defeat("fall");
+    }
+
+    // Loses the ground under it for 0.35 s: goes limp, so being shoved off an edge counts as a fall.
+    private void CheckFooting(float dt)
+    {
+        if (_ragdoll == null || _ragdoll.IsActive) return;
+        bool ground = Raycast(Position + new Vector3(0f, 0f, 0.3f), -Vector3.UnitZ, 0.9f, out _);
+        _noGroundTimer = ground ? 0f : _noGroundTimer + dt;
+        if (_noGroundTimer < 0.35f) return;
+        GoLimp();
+        Defeat("fall");
+    }
+
+    ////////////////////////////////////////////////////////////////////////////////
+    //  ATTACK: wind-up, then a lunge that only hurts when the player is still in front
+    ////////////////////////////////////////////////////////////////////////////////
+
+    public override void OnNpcAttack(BasicEntity target)
+    {
+        if (State != EnemyState.Fighting || _attacking || ArmsLeft == 0 || target == null) return;
+        _attacking = true;
+        _windUpTimer = WindUp;
+        _lungeTimer = 0f;
+        _lungeDirection = _npc != null ? _npc.Facing : Forward;
+        if (_npc != null) _npc.Enabled = false;
+        Velocity = new Vector3(0f, 0f, Velocity.Z);
+        PlayRandomSoundAt(Grunt, Position + Vector3.UnitZ, 0.8f);
+    }
+
+    private void UpdateAttack(float dt)
+    {
+        BasicEntity player = FindGameObject("Player");
+        if (_windUpTimer > 0f)
+        {
+            _windUpTimer -= dt;
+            Velocity = new Vector3(0f, 0f, Velocity.Z);
+            if (player != null)
+            {
+                Vector3 toPlayer = player.Position - Position;
+                toPlayer.Z = 0f;
+                if (toPlayer.LengthSquared() > 1e-4f) _lungeDirection = Vector3.Normalize(toPlayer);
+            }
+            if (_windUpTimer > 0f) return;
+            // Lunge 0.6 m: 0.15 s at 4 m/s. It hurts now if the player is still close and in front.
+            _lungeTimer = 0.15f;
+            if (player != null)
+            {
+                Vector3 toPlayer = player.Position - Position;
+                toPlayer.Z = 0f;
+                float distance = toPlayer.Length();
+                bool inFront = distance < 1e-3f || Vector3.Dot(Vector3.Normalize(toPlayer), _lungeDirection) > 0.3f;
+                if (distance <= 1.9f && inFront)
+                {
+                    var script = FindScript<PunchPlayerScript>(player);
+                    script?.Hurt(ArmsLeft >= 2 ? Damage : Damage * 0.5f, Position);
+                }
+            }
+            return;
+        }
+        if (_lungeTimer > 0f)
+        {
+            _lungeTimer -= dt;
+            Velocity = new Vector3(_lungeDirection.X * 4f, _lungeDirection.Y * 4f, Velocity.Z);
+            if (_lungeTimer > 0f) return;
+        }
+        _attacking = false;
+        if (_npc != null && State == EnemyState.Fighting) _npc.Enabled = true;
+    }
+}

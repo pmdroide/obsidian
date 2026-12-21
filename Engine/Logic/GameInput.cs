@@ -143,6 +143,31 @@ namespace Engine.Logic
         /// over an editor panel, unless a drag that started in the viewport is still held.
         /// </summary>
         public static Vector2 MouseDelta { get; private set; }
+
+        /// <summary>
+        /// First-person mouse look. While true (and the window has focus, the game isn't paused, the debug console is
+        /// closed and, in Anvil, the pointer is over the viewport) the cursor is hidden and put back at the centre of
+        /// the game view every frame, so <see cref="MouseDelta"/> never runs out of screen. It ends by itself on pause,
+        /// focus loss, the console, Play stop and scene changes (<see cref="ReleaseMouse"/>). Look keeps its project
+        /// binding (right button held); a player script adds <c>MouseDelta * 0.15</c> while <see cref="IsMouseCaptureActive"/>.
+        /// </summary>
+        public static bool MouseCaptured { get; set; }
+        /// <summary>True while the cursor is really held at the centre this frame.</summary>
+        public static bool IsMouseCaptureActive { get; private set; }
+        /// <summary>Set by the engine: is the game window focused (standalone). Null = always.</summary>
+        internal static Func<bool> WindowActive;
+        /// <summary>Set by the engine: shows or hides the OS cursor.</summary>
+        internal static Action<bool> SetCursorVisible;
+        private static bool _captureWasActive;
+
+        /// <summary>Ends mouse capture and gives the cursor back (pause, Play stop, scene change).</summary>
+        public static void ReleaseMouse()
+        {
+            MouseCaptured = false;
+            if (_captureWasActive || IsMouseCaptureActive) { SetCursorVisible?.Invoke(true); }
+            _captureWasActive = false;
+            IsMouseCaptureActive = false;
+        }
         /// <summary>Scroll wheel notches this frame (positive = up).</summary>
         public static int MouseScroll => Input.HostBridge != null && Input.HostBridge.IsHostedByEditor && !Input.HostBridge.IsHostPointerOverViewport
             ? 0 : (Input.mouseState.ScrollWheelValue - Input.mouseLastState.ScrollWheelValue) / 120;
@@ -174,6 +199,7 @@ namespace Engine.Logic
             MouseDelta = MouseInViewport(m)
                 ? new Vector2(m.X - lm.X, m.Y - lm.Y)
                 : Vector2.Zero;
+            UpdateMouseCapture(m);
 
             if (AnyKeyPressed) LastDevice = InputDevice.Keyboard;
             else if (AnyGamePadButtonPressed || LeftStick.LengthSquared() > StickPress * StickPress ||
@@ -186,6 +212,36 @@ namespace Engine.Logic
 
         /// <summary>Uses <paramref name="state"/> for pad <paramref name="index"/> instead of the hardware; null to read it again (checks).</summary>
         internal static void OverrideGamePad(int index, GamePadState? state) => PadOverrides[index] = state;
+
+        private static void UpdateMouseCapture(MouseState m)
+        {
+            bool hosted = Input.HostBridge != null && Input.HostBridge.IsHostedByEditor;
+            bool want = MouseCaptured && !GameFlow.Paused && !DebugScreen.ConsoleOpen &&
+                        (WindowActive == null || WindowActive()) &&
+                        (!hosted || Input.HostBridge.IsHostPointerOverViewport);
+            if (!want)
+            {
+                if (_captureWasActive) SetCursorVisible?.Invoke(true);
+                _captureWasActive = false;
+                IsMouseCaptureActive = false;
+                return;
+            }
+
+            var centre = new Point(Recources.GameSettings.g_screenwidth / 2, Recources.GameSettings.g_screenheight / 2);
+            if (!_captureWasActive)
+            {
+                // First frame: hide the cursor and centre it without turning the jump into a delta.
+                SetCursorVisible?.Invoke(false);
+                _captureWasActive = true;
+                MouseDelta = Vector2.Zero;
+            }
+            else
+            {
+                MouseDelta = new Vector2(m.X - centre.X, m.Y - centre.Y);
+            }
+            IsMouseCaptureActive = true;
+            Mouse.SetPosition(centre.X, centre.Y);
+        }
 
         // Standalone: always. In Anvil the cursor must be over the viewport, or dragging from it
         // (Input.FilterHostMouse already released the buttons of a press that began over a panel).

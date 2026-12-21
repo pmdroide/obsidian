@@ -23,30 +23,16 @@ namespace Engine.Physics
     /// </summary>
     public sealed class FractureShatter : IDisposable
     {
-        /// <summary>Pieces alive in the whole scene before the oldest are removed.</summary>
-        public static int MaxPieces = 200;
+        /// <summary>Pieces alive in the whole scene before the oldest are removed (shared with Dismemberment).</summary>
+        public static int MaxPieces { get => DebrisPieces.MaxPieces; set => DebrisPieces.MaxPieces = value; }
         /// <summary>Models with more triangles than this aren't fractured (the break just hides them).</summary>
         public const int MaxSourceTriangles = 40000;
-        private const float FadeTime = 0.5f;
-        private const float MaxPieceSpeed = 80f;
+        private const float FadeTime = DebrisPieces.FadeTime;
+        private const float MaxPieceSpeed = DebrisPieces.MaxPieceSpeed;
         // Collider points per piece (the hull of a few hundred cap vertices is the same shape).
         private const int MaxColliderPoints = 64;
         // Pieces thinner than this (m) get a box collider of this size instead of a flat hull.
         private const float MinColliderSize = 0.01f;
-
-        private sealed class Piece
-        {
-            public FractureShatter Owner;
-            public BodyHandle Body;
-            public Vector3 LocalCenter;
-            public readonly List<(ModelMeshPart Part, VertexBuffer Vertices, IndexBuffer Indices)> Parts = new();
-            public TransformMatrix Transform;
-            public float Radius;
-            public float Age;
-        }
-
-        // Pieces of every breakable, oldest first (for MaxPieces).
-        private static readonly List<Piece> AllPieces = new();
 
         private readonly ScenePhysics _scene;
         private readonly PhysicsSystem _physics;
@@ -58,7 +44,7 @@ namespace Engine.Physics
         private readonly List<MaterialEffect> _partMaterials = new();
         private MaterialEffect _interior;
         private bool _ownsInterior;
-        private readonly List<Piece> _pieces = new();
+        private readonly List<DebrisPieces.Piece> _pieces = new();
         private Task<List<FracturePiece>> _fracture;
         private int _preparedCount;
         private Vector3 _preparedScale;
@@ -234,7 +220,7 @@ namespace Engine.Physics
             if (linear.LengthSquared() > MaxPieceSpeed * MaxPieceSpeed) linear = Vector3.Normalize(linear) * MaxPieceSpeed;
             _physics.SetBodyVelocity(body, linear, angular);
 
-            var piece = new Piece { Owner = this, Body = body, LocalCenter = localCenter };
+            var piece = new DebrisPieces.Piece { Physics = _physics, Library = _library, Body = body, LocalCenter = localCenter };
             foreach (FractureVertex v in mesh.Vertices) piece.Radius = Math.Max(piece.Radius, (v.Position - source.Center).Length());
             if (_device != null && _library != null)
             {
@@ -251,72 +237,19 @@ namespace Engine.Physics
                     _library.Register(material, part, piece.Transform, new BoundingSphere(Vector3.Zero, piece.Radius));
                 }
             }
-            _pieces.Add(piece);
-            AllPieces.Add(piece);
-            while (AllPieces.Count > Math.Max(MaxPieces, 0)) AllPieces[0].Owner.RemovePiece(AllPieces[0]);
+            DebrisPieces.Add(piece, _pieces);
             return true;
         }
 
         /// <summary>Moves the pieces to their bodies, ages and removes them. Called by ScenePhysics after each step.</summary>
-        internal void AfterStep(float dt)
-        {
-            float lifetime = Math.Max(DebrisLifetime, 0.1f);
-            for (int i = _pieces.Count - 1; i >= 0; i--)
-            {
-                Piece piece = _pieces[i];
-                piece.Age += dt;
-                if (piece.Age >= lifetime)
-                {
-                    RemovePiece(piece);
-                    continue;
-                }
-                // A body the solver lost (non-finite or flung away) would poison the broad phase next step.
-                _physics.GetBodyState(piece.Body, out Vector3 position, out Quaternion orientation, out Vector3 velocity, out _);
-                if (!IsFinite(position) || !float.IsFinite(orientation.W) || !IsFinite(velocity)
-                    || velocity.LengthSquared() > MaxPieceSpeed * MaxPieceSpeed * 4)
-                {
-                    RemovePiece(piece);
-                    continue;
-                }
-                if (piece.Transform == null) continue;
-                float scale = Math.Clamp((lifetime - piece.Age) / FadeTime, 0, 1);
-                Matrix world = PieceWorld(piece, scale);
-                if (world == piece.Transform.World) continue;
-                piece.Transform.World = world;
-                piece.Transform.InverseWorld = Matrix.Invert(world);
-                piece.Transform.Scale = new Vector3(Math.Max(scale, 1e-3f));
-                piece.Transform.HasChanged = true;
-            }
-        }
+        internal void AfterStep(float dt) => DebrisPieces.Step(_pieces, dt, DebrisLifetime);
 
         /// <summary>Clears last frame's moved flags (the renderer has drawn them).</summary>
-        internal void BeginFrame()
-        {
-            foreach (Piece piece in _pieces)
-                if (piece.Transform != null) piece.Transform.HasChanged = false;
-        }
+        internal void BeginFrame() => DebrisPieces.BeginFrame(_pieces);
 
-        private Matrix PieceWorld(Piece piece, float scale)
-        {
-            _physics.GetBodyPose(piece.Body, out Vector3 position, out Quaternion orientation);
-            return Matrix.CreateTranslation(-piece.LocalCenter) * Matrix.CreateScale(scale) * Matrix.CreateFromQuaternion(orientation)
-                * Matrix.CreateTranslation(position);
-        }
+        private Matrix PieceWorld(DebrisPieces.Piece piece, float scale) => DebrisPieces.World(piece, scale);
 
-        private void RemovePiece(Piece piece)
-        {
-            if (!_pieces.Remove(piece)) return;
-            AllPieces.Remove(piece);
-            try { _physics.RemoveDynamic(piece.Body); }
-            catch (Exception ex) { EditorBridge.Log($"Breakable: removing a piece body threw: {ex.Message}"); }
-            foreach (var (part, vertices, indices) in piece.Parts)
-            {
-                _library?.Unregister(part, piece.Transform);
-                vertices.Dispose();
-                indices.Dispose();
-            }
-            piece.Parts.Clear();
-        }
+        private void RemovePiece(DebrisPieces.Piece piece) => DebrisPieces.Remove(piece);
 
         private MaterialEffect MaterialOf(int group)
         {
@@ -337,7 +270,11 @@ namespace Engine.Physics
             return _interior;
         }
 
-        private ModelMeshPart Upload(FractureMesh mesh, int group, Vector3 offset, out VertexBuffer vertexBuffer, out IndexBuffer indexBuffer)
+        private ModelMeshPart Upload(FractureMesh mesh, int group, Vector3 offset, out VertexBuffer vertexBuffer, out IndexBuffer indexBuffer) =>
+            Upload(_device, mesh, group, offset, out vertexBuffer, out indexBuffer);
+
+        /// <summary>The triangles of one group as GPU buffers (positions relative to <paramref name="offset"/>); null when it has none.</summary>
+        internal static ModelMeshPart Upload(GraphicsDevice device, FractureMesh mesh, int group, Vector3 offset, out VertexBuffer vertexBuffer, out IndexBuffer indexBuffer)
         {
             vertexBuffer = null;
             indexBuffer = null;
@@ -370,9 +307,9 @@ namespace Engine.Physics
                 }
             }
             if (indices.Count < 3) return null;
-            vertexBuffer = new VertexBuffer(_device, VoxelVertex.Declaration, vertices.Count, BufferUsage.WriteOnly);
+            vertexBuffer = new VertexBuffer(device, VoxelVertex.Declaration, vertices.Count, BufferUsage.WriteOnly);
             vertexBuffer.SetData(vertices.ToArray());
-            indexBuffer = new IndexBuffer(_device, IndexElementSize.ThirtyTwoBits, indices.Count, BufferUsage.WriteOnly);
+            indexBuffer = new IndexBuffer(device, IndexElementSize.ThirtyTwoBits, indices.Count, BufferUsage.WriteOnly);
             indexBuffer.SetData(indices.ToArray());
             // MonoGame marks this constructor obsolete, but it is the only way to make a part outside the content pipeline.
 #pragma warning disable CS0618
@@ -388,7 +325,7 @@ namespace Engine.Physics
         }
 
         /// <summary>Up to <see cref="MaxColliderPoints"/> of the piece's corners around its centre; a sliver gets a small box.</summary>
-        private static Vector3[] ColliderPoints(FractureMesh mesh, Vector3 center)
+        internal static Vector3[] ColliderPoints(FractureMesh mesh, Vector3 center)
         {
             var unique = new List<Vector3>();
             var seen = new HashSet<(int, int, int)>();

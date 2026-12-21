@@ -1,0 +1,30 @@
+<!--
+  PunchTest HUD (Vista). Driven by Engine/Content/Scripts/PunchPlayerScript.cs (state from PunchState, filled by
+  PunchGameScript): #health-fill width, #health-text, #wave, #enemies, #score, #multiplier, #message (.visible),
+  #crosshair (.pulse) and #fade (death). Designed on a 1080-high canvas. Every element needs an explicit closing tag.
+-->
+<div id="root">
+
+    <div id="fade"></div>
+
+    <div id="crosshair"><div id="dot"></div></div>
+    <div id="message"></div>
+
+    <div id="health">
+        <div id="health-back"><div id="health-fill"></div></div>
+        <div id="health-text">100</div>
+    </div>
+
+    <div id="wave-panel">
+        <div id="wave">WARM-UP</div>
+        <div id="enemies"></div>
+    </div>
+
+    <div id="score-panel">
+        <div id="score">0</div>
+        <div id="multiplier"></div>
+    </div>
+
+    <div id="keys">WASD move  ·  Shift run  ·  Space jump  ·  Click punch  ·  Hold click for a heavy punch  ·  R restart</div>
+
+</div>

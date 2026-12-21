@@ -282,6 +282,18 @@ public abstract partial class ScriptBehaviour
         return scene != null && scene.Raycast(origin, direction, maxDistance, out hit, GameObject, includeTriggers);
     }
 
+    /// <summary>
+    /// Like <see cref="Raycast(Vector3, Vector3, float, out RaycastHit, bool)"/> but characters with a live Ragdoll are
+    /// hit part by part (<see cref="RaycastHit.RagdollPart"/> / <see cref="RaycastHit.BodyPart"/>): their own capsule
+    /// is see-through. Walls still block the ray.
+    /// </summary>
+    public bool RaycastBodyParts(Vector3 origin, Vector3 direction, float maxDistance, out RaycastHit hit, bool includeTriggers = false)
+    {
+        hit = default;
+        var scene = PhysicsScene;
+        return scene != null && scene.RaycastBodyParts(origin, direction, maxDistance, out hit, GameObject, includeTriggers);
+    }
+
     /// <summary>Raycast without hit details.</summary>
     public bool Raycast(Vector3 origin, Vector3 direction, float maxDistance) =>
         Raycast(origin, direction, maxDistance, out _);
@@ -395,7 +407,7 @@ public abstract partial class ScriptBehaviour
         int width = Math.Max(1, GameSettings.g_screenwidth), height = Math.Max(1, GameSettings.g_screenheight);
         // The renderer's projection (Renderer.UpdateViewProjection): near plane 1, far plane g_farplane.
         Matrix view = Matrix.CreateLookAt(camera.Position, camera.Lookat, camera.Up);
-        Matrix projection = Matrix.CreatePerspectiveFieldOfView(camera.FieldOfView, width / (float)height, 1f,
+        Matrix projection = Matrix.CreatePerspectiveFieldOfView(camera.FieldOfView, width / (float)height, camera.NearPlane,
             Math.Max(GameSettings.g_farplane, 2f));
         var viewport = new Microsoft.Xna.Framework.Graphics.Viewport(0, 0, width, height);
         Vector3 near = viewport.Unproject(new Vector3(pixel.X, pixel.Y, 0f), projection, view, Matrix.Identity);
@@ -429,6 +441,18 @@ public abstract partial class ScriptBehaviour
         var entities = Logic.GameFlow.SceneLogic?.BasicEntities;
         NavGrid grid = entities == null ? null : Navigation.For(PhysicsScene, entities, new NavGridSettings(agentRadius), from);
         return grid != null && grid.FindPath(from, to, path, out _);
+    }
+
+    /// <summary>
+    /// The running script of type <typeparamref name="T"/> on <paramref name="entity"/>, or null when it has none (or it
+    /// has not started yet). Lets one gameobject's script call another's: <c>FindScript&lt;EnemyScript&gt;(hit.GameObject)?.Hurt(5)</c>.
+    /// </summary>
+    public static T FindScript<T>(BasicEntity entity) where T : ScriptBehaviour
+    {
+        if (entity == null) return null;
+        foreach (ScriptBehaviourComponent component in entity.GetComponents<ScriptBehaviourComponent>())
+            if (component.Instance is T script) return script;
+        return null;
     }
 
     /// <summary>First gameobject in the active scene with this name, or null.</summary>

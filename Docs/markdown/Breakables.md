@@ -123,3 +123,5 @@ A break in the first moments of Play waits for the background fracture to finish
 - Blood splats are flat particles on the floor below. They are not decals, so they don't show on walls.
 - There are no sounds. Hook `Broken` from a script to play one.
 - The followed character's head goes away by shrinking the bone. The character's own mesh isn't cut.
+
+See also: [Dismemberment](Dismemberment.md) - bursting single ragdoll parts.

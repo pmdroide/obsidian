@@ -47,6 +47,7 @@ public static class ComponentRegistry
         Register<AoProxyComponent>(AoProxyComponent.TypeId, "AO Proxy");
         Register<BreakableGlassComponent>(BreakableGlassComponent.TypeId, "Breakable Glass");
         Register<BreakableComponent>(BreakableComponent.TypeId, "Breakable");
+        Register<DismemberComponent>(DismemberComponent.TypeId, "Dismemberment");
         Register<LiquidComponent>(LiquidComponent.TypeId, "Liquid");
     }
 

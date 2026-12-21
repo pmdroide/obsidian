@@ -181,6 +181,7 @@ namespace Engine.Logic
             bool carry = load.CarryPersistent;
             // A paused game resumes in the new scene.
             GameFlow.Paused = false;
+            GameInput.ReleaseMouse();
 
             bool playing = PlayMode.Mode == GameMode.Play;
             _switchingScene = true;

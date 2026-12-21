@@ -120,6 +120,8 @@ namespace Engine
             Window.ClientSizeChanged += ClientChangedWindowSize;
 
             //Update framerate etc. when not the active window
+            GameInput.WindowActive = () => IsActive;
+            GameInput.SetCursorVisible = visible => IsMouseVisible = visible;
             Activated += IsActivated;
             Deactivated += IsDeactivated;
         }

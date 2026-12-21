@@ -42,6 +42,8 @@ public sealed class ScriptBehaviourComponent : GameComponent
     private bool _attemptedStart;
     private bool _faulted;
     [JsonIgnore] public bool IsRunning => _instance != null && !_faulted;
+    /// <summary>The running behaviour, or null before it started and after it stopped (see <see cref="ScriptBehaviour.FindScript{T}"/>).</summary>
+    [JsonIgnore] public ScriptBehaviour Instance => IsRunning ? _instance : null;
     [JsonIgnore] public string LastError { get; private set; }
     /// <summary>The running script keeps updating while the game is paused (<see cref="ScriptBehaviour.UpdateWhilePaused"/>).</summary>
     [JsonIgnore] public bool UpdatesWhilePaused => IsRunning && _instance.UpdateWhilePaused;

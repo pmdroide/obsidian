@@ -34,6 +34,15 @@ public abstract partial class ScriptBehaviour
     /// <summary>A Vector2 action's value, e.g. movement (length up to 1) or look deltas.</summary>
     public Vector2 GetVector(string name) => InputActions.Get(name).Vector;
 
+    /// <summary>
+    /// First-person mouse look: hides the cursor and keeps it centred while true (see <see cref="GameInput.MouseCaptured"/>).
+    /// Read the turn from <see cref="MouseLookDelta"/>. Ends by itself on pause, focus loss, Stop and scene changes.
+    /// </summary>
+    public bool MouseCaptured { get => GameInput.MouseCaptured; set => GameInput.MouseCaptured = value; }
+
+    /// <summary>Mouse turn this frame in pixels while the mouse is captured (+Y is up), else zero.</summary>
+    public Vector2 MouseLookDelta => GameInput.IsMouseCaptureActive ? GameInput.MouseDelta * new Vector2(1, -1) : Vector2.Zero;
+
     /// <summary>The binding to show for an action on the device the player is using: "E" or "X", "W/A/S/D".</summary>
     public string BindingText(string actionName) => InputActions.Get(actionName).BindingText();
 }

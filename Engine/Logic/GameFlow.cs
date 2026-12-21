@@ -64,6 +64,7 @@ namespace Engine.Logic
 
         internal static void RaisePlayStopped()
         {
+            GameInput.ReleaseMouse();
             try { PlayStopped?.Invoke(); }
             catch (Exception ex) { EditorBridge.Log("GameFlow.PlayStopped handler threw: " + ex); }
         }

@@ -359,7 +359,7 @@ namespace Engine.Physics
         public bool RayCast(XnaVector3 origin, XnaVector3 direction, float maxDistance,
             BodyHandle? ignoreBody, StaticHandle? ignoreStatic,
             out float distance, out XnaVector3 normal, out BodyHandle? hitBody, out StaticHandle? hitStatic,
-            bool includeTriggers = false, int ignoreGroup = 0, bool staticOnly = false)
+            bool includeTriggers = false, int ignoreGroup = 0, bool staticOnly = false, HashSet<int> skipBodies = null)
         {
             distance = 0;
             normal = XnaVector3.Zero;
@@ -376,6 +376,7 @@ namespace Engine.Physics
                 Groups = ignoreGroup > 0 && _contacts.Groups.Count > 0 ? _contacts : null,
                 IgnoreGroup = ignoreGroup,
                 StaticOnly = staticOnly,
+                SkipBodies = skipBodies != null && skipBodies.Count > 0 ? skipBodies : null,
             };
             Simulation.RayCast(MathConverter.ToNumerics(origin), MathConverter.ToNumerics(XnaVector3.Normalize(direction)),
                 maxDistance, ref handler);
@@ -398,6 +399,8 @@ namespace Engine.Physics
             public int IgnoreGroup;
             /// <summary>Only static colliders: bodies (and ragdoll parts) are see-through.</summary>
             public bool StaticOnly;
+            /// <summary>Body handles that are see-through (own colliders of characters with a ragdoll).</summary>
+            public HashSet<int> SkipBodies;
             public bool HasHit;
             public float T;
             public Vector3 Normal;
@@ -406,6 +409,7 @@ namespace Engine.Physics
             public bool AllowTest(CollidableReference collidable) =>
                 !(StaticOnly && collidable.Mobility != CollidableMobility.Static) &&
                 !(SkipTriggers != null && SkipTriggers.Contains(collidable.Packed)) &&
+                !(SkipBodies != null && collidable.Mobility != CollidableMobility.Static && SkipBodies.Contains(collidable.BodyHandle.Value)) &&
                 !(Groups != null && Groups.TryGetGroup(collidable, out CollisionGroup group) && group.Group == IgnoreGroup) &&
                 (collidable.Mobility == CollidableMobility.Static
                     ? !(IgnoreStatic.HasValue && collidable.StaticHandle.Value == IgnoreStatic.Value.Value)

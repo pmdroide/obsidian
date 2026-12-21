@@ -184,3 +184,5 @@ Checks: `RagdollChecks` in `Tests/Components`: a hand-built humanoid, quadruped 
 types, a quadruped falling within its hinges and the snake draping over a bar. The real-model checks
 (Y Bot falling, the sample's ball knocking the X Bot over, the Wolf's rig, idle, fall and recovery) need
 `--graphics`.
+
+See also: [Dismemberment](Dismemberment.md) - bursting single ragdoll parts.

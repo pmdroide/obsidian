@@ -105,6 +105,11 @@ public sealed class NpcComponent : GameComponent
     public float HearingRange { get; set; } = 2.5f;
     /// <summary>Height of its eyes above the gameobject's origin (m); line-of-sight rays start there.</summary>
     public float EyeHeight { get; set; } = 0.7f;
+    /// <summary>
+    /// Degrees from the gameobject's +Y to the way its model faces (0 = the model faces +Y). A model that faces -Y,
+    /// such as the Y Bot, uses 180 so it walks forwards.
+    /// </summary>
+    public float ModelYaw { get; set; }
     /// <summary>Seconds between noticing the target and reacting.</summary>
     public float ReactionTime { get; set; } = 0.5f;
     /// <summary>Seconds it keeps going for the target after losing sight of it before it gives up.</summary>
@@ -208,7 +213,7 @@ public sealed class NpcComponent : GameComponent
         _waiting = false;
         Home = owner.Position;
         _baseRotation = owner.RotationMatrix;
-        _baseYaw = _yaw = YawOf(owner.RotationMatrix.Up, 0f);
+        _baseYaw = _yaw = YawOf(owner.RotationMatrix.Up, 0f) + MathHelper.ToRadians(Clamp(ModelYaw, -360f, 360f, 0f));
         _groundOffset = float.NaN;
         _faceTarget = null;
         _patrolIndex = 0;
@@ -240,6 +245,8 @@ public sealed class NpcComponent : GameComponent
     public override void OnUpdate(BasicEntity owner, GameTime time)
     {
         if (owner == null) return;
+        // A limp ragdoll owns the body: no dynamic body is left to steer, and moving the gameobject would fight the parts.
+        if (owner.Ragdoll is { IsActive: true, IsDisposed: false }) return;
         if (!_running || owner != _owner) OnStart(owner);
         float dt = (float)time.ElapsedGameTime.TotalSeconds;
         if (!(dt > 0f)) return;
@@ -865,7 +872,7 @@ public sealed class NpcComponent : GameComponent
     [JsonIgnore] public Vector3 Eye => (_owner?.Position ?? Vector3.Zero) + new Vector3(0f, 0f, Clamp(EyeHeight, -100f, 100f, 0.7f));
 
     /// <summary>The flat direction it faces (its +Y turned by its yaw).</summary>
-    [JsonIgnore] public Vector3 Facing => _owner == null ? Vector3.UnitY : YawDirection(_running ? _yaw : YawOf(_owner.RotationMatrix.Up, 0f));
+    [JsonIgnore] public Vector3 Facing => _owner == null ? Vector3.UnitY : YawDirection(_running ? _yaw : YawOf(_owner.RotationMatrix.Up, 0f) + MathHelper.ToRadians(Clamp(ModelYaw, -360f, 360f, 0f)));
 
     // Matrix.CreateRotationZ(yaw) turns +Y to (-sin, cos).
     private static float YawOf(Vector3 direction, float fallback) =>
