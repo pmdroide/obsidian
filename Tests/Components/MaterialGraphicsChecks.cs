@@ -16,7 +16,7 @@ using DirectionalLight = Engine.Entities.DirectionalLight;
 internal static class MaterialGraphicsChecks
 {
     // A hidden native window lets WindowsDX render/read back without opening the editor.
-    public static void Run(bool forwardOnly = false)
+    public static void Run(bool forwardOnly = false, bool destructionOnly = false)
     {
         IntPtr window = CreateWindowEx(0, "STATIC", "Material checks", 0, 0, 0, 96, 96,
             IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
@@ -30,6 +30,11 @@ internal static class MaterialGraphicsChecks
             services.AddService<IGraphicsDeviceService>(new DeviceService(graphics));
             using var content = new ContentManager(services,
                 Path.Combine(AppContext.BaseDirectory, "Content"));
+            if (destructionOnly)
+            {
+                DestructionChecks.RunGraphics(graphics, content);
+                return;
+            }
             if (forwardOnly)
             {
                 ForwardLightingChecks.RunGraphics(graphics, content);
@@ -54,6 +59,7 @@ internal static class MaterialGraphicsChecks
             FoliageChecks.RunGraphics(graphics, content);
             ParticleChecks.RunGraphics(graphics, content);
             VoxelChecks.RunGraphics(graphics, content);
+            DestructionChecks.RunGraphics(graphics, content);
             GridChecks.RunGraphics(graphics, content);
             RenderFeatureChecks.RunGraphics(graphics, content);
             var model = content.Load<Model>("GameObjects/Default/cube");

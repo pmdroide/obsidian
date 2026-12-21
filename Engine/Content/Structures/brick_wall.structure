@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "voxelSize": 0.2,
+  "size": [6, 0.4, 3],
+  "ops": [
+    // A freestanding brick wall, two bricks thick, with a window. Punch it: a heavy punch makes a hole.
+    { "op": "box", "min": [0, 0, 0], "max": [6, 0.4, 3], "material": "Brick" },
+    { "op": "clear", "min": [2.4, 0, 1.2], "max": [3.6, 0.4, 2.2] }
+  ]
+}

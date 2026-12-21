@@ -414,6 +414,8 @@ namespace Engine.Physics
                 PhysicsContact contact = contacts[i];
                 BasicEntity a = OwnerOf(contact.BodyA, contact.StaticA);
                 BasicEntity b = OwnerOf(contact.BodyB, contact.StaticB);
+                // Destructible structures see every contact, a piece touching its own building included.
+                DestructionContact?.Invoke(contact, a, b);
                 if (a == null || b == null || a == b) continue;
                 if (a.Ragdoll != null) NotifyRagdoll(a.Ragdoll, contact.BodyA, contact, b, contact.BodyB);
                 if (b.Ragdoll != null) NotifyRagdoll(b.Ragdoll, contact.BodyB, contact.Swapped(), a, contact.BodyA);
@@ -503,6 +505,7 @@ namespace Engine.Physics
         private static float MassOf(BasicEntity e, BepuPhysics.BodyHandle? body)
         {
             if (body == null) return 0;
+            if (PieceMasses.Count > 0 && PieceMasses.TryGetValue(body.Value.Value, out float pieceMass)) return pieceMass;
             if (e.DynamicBody?.Value == body.Value.Value) return e.AttachedTrigger ? 0 : e.AttachedMass;
             if (e.Ragdoll is { IsActive: true } ragdoll)
             {
@@ -600,6 +603,44 @@ namespace Engine.Physics
             catch (Exception ex) { EditorBridge.Log($"ScenePhysics: removing a glass collider threw: {ex.Message}"); }
         }
 
+        /// <summary>Masses of falling structure pieces by body handle, so contacts don't treat them as immovable.</summary>
+        internal static readonly Dictionary<int, float> PieceMasses = new Dictionary<int, float>();
+
+        /// <summary>Called for every contact of a step before pairs of one owner are skipped (destructible structures).</summary>
+        internal Action<PhysicsContact, BasicEntity, BasicEntity> DestructionContact;
+
+        /// <summary>A static box compound (a standing structure chunk) that rays and contacts report as <paramref name="owner"/>.</summary>
+        internal BepuPhysics.StaticHandle AddOwnedStaticCompound(BasicEntity owner, IReadOnlyList<PhysicsSystem.ColliderBox> boxes,
+            Vector3 position, Quaternion orientation, out Vector3 localCenter)
+        {
+            BepuPhysics.StaticHandle handle = _physics.AddStaticCompound(boxes, position, orientation, out localCenter);
+            _staticOwners[handle.Value] = owner;
+            return handle;
+        }
+
+        internal void MoveOwnedStatic(BepuPhysics.StaticHandle handle, Vector3 position, Quaternion orientation) =>
+            _physics.SetStaticPose(handle, position, orientation);
+
+        /// <summary>A dynamic box compound (a falling structure piece) that reports as <paramref name="owner"/> with its real mass.</summary>
+        internal BepuPhysics.BodyHandle AddOwnedDynamicCompound(BasicEntity owner, IReadOnlyList<PhysicsSystem.ColliderBox> boxes,
+            Vector3 position, Quaternion orientation, out Vector3 localCenter, out float mass)
+        {
+            BepuPhysics.BodyHandle handle = _physics.AddDynamicCompound(boxes, position, orientation, out localCenter, out mass);
+            _bodyOwners[handle.Value] = owner;
+            PieceMasses[handle.Value] = mass;
+            return handle;
+        }
+
+        internal void RemoveOwnedDynamic(BepuPhysics.BodyHandle handle)
+        {
+            _bodyOwners.Remove(handle.Value);
+            PieceMasses.Remove(handle.Value);
+            try { _physics.RemoveDynamic(handle); }
+            catch (Exception ex) { EditorBridge.Log($"ScenePhysics: removing a structure piece threw: {ex.Message}"); }
+        }
+
+        internal PhysicsSystem Physics => _physics;
+
         private BasicEntity OwnerOf(BepuPhysics.BodyHandle? body, BepuPhysics.StaticHandle? staticHandle)
         {
             BasicEntity owner = null;
@@ -693,7 +734,7 @@ namespace Engine.Physics
             bool limp = e.Ragdoll is { IsActive: true, IsDisposed: false };
             // So do the shards of a cracked pane and the pieces of a broken Breakable.
             bool shattered = e.Glass is { IsBroken: true, IsDisposed: false } || e.Fracture is { IsBroken: true, IsDisposed: false }
-                || e.Ragdoll is { IsDisposed: false, IsEmpty: true };
+                || e.Ragdoll is { IsDisposed: false, IsEmpty: true } || e.DestructibleActive;
             PhysicsBodyType desired = !hasGeometry || e.Role == GameObjectRole.Water || limp || shattered ? PhysicsBodyType.None : e.PhysicsType;
             float mass = e.Mass;
             bool trigger = desired != PhysicsBodyType.None && e.Physics?.IsTrigger == true;

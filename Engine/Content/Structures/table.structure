@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "voxelSize": 0.2,
+  "size": [1.6, 1.0, 1.0],
+  "ops": [
+    // A table on four wooden legs. Knock out two legs on one side and it topples.
+    { "op": "box", "min": [0, 0, 0], "max": [0.2, 0.2, 0.8], "material": "Wood" },
+    { "op": "box", "min": [1.4, 0, 0], "max": [1.6, 0.2, 0.8], "material": "Wood" },
+    { "op": "box", "min": [0, 0.8, 0], "max": [0.2, 1.0, 0.8], "material": "Wood" },
+    { "op": "box", "min": [1.4, 0.8, 0], "max": [1.6, 1.0, 0.8], "material": "Wood" },
+    { "op": "box", "min": [0, 0, 0.8], "max": [1.6, 1.0, 1.0], "material": "Planks" }
+  ]
+}

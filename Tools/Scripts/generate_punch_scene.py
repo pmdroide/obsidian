@@ -142,6 +142,11 @@ def build():
     ents.append(box("Car 2", (17, 6, 0.55), (0.95, 2.2, 0.55), (0.18, 0.3, 0.5), 0.35))
     ents.append(box("Crate Stack", (0, 18, 0.6), (1.2, 1.2, 0.6), (0.55, 0.45, 0.3), 0.9))
 
+    # Throwable crates (F picks one up, F again throws it; a direct hit knocks an enemy down).
+    for i, (x, y) in enumerate([(-3.0, -7.0), (3.0, -7.0), (0.0, -11.0), (-6.0, 6.0), (6.0, 2.0), (0.0, 6.0)]):
+        ents.append(entity(f"Crate {i + 1}", "Cube", (x, y, ROOF_TOP + 0.3), (0.3, 0.3, 0.3),
+                           components=[comp("physics", physics("Dynamic", 12.0), f"crate{i}"), comp("material", material((0.62, 0.46, 0.28), 0.8), f"crate{i}")]))
+
     # Enemy spawn pads on the roof.
     for i, (x, y) in enumerate([(-9, 9), (9, 9), (-10, -6), (10, 1)]):
         ents.append(box(f"Enemy Spawn {i + 1}", (x, y, ROOF_TOP + 0.01), (0.4, 0.4, 0.01), (0.9, 0.45, 0.15), 0.6, collide=False))

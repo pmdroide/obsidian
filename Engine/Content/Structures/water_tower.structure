@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "voxelSize": 0.2,
+  "size": [3, 3, 7],
+  "ops": [
+    // A steel tank on four wooden legs. Take out the legs and it comes down hard.
+    { "op": "box",   "min": [0, 0, 0], "max": [0.6, 0.6, 4.0], "material": "Wood" },
+    { "op": "box",   "min": [2.4, 0, 0], "max": [3.0, 0.6, 4.0], "material": "Wood" },
+    { "op": "box",   "min": [0, 2.4, 0], "max": [0.6, 3.0, 4.0], "material": "Wood" },
+    { "op": "box",   "min": [2.4, 2.4, 0], "max": [3.0, 3.0, 4.0], "material": "Wood" },
+    { "op": "box",   "min": [0, 0, 4.0], "max": [3, 3, 4.2], "material": "Metal" },
+    { "op": "walls", "min": [0, 0, 4.2], "max": [3, 3, 6.4], "thickness": 0.2, "material": "Metal" },
+    { "op": "box",   "min": [0, 0, 6.4], "max": [3, 3, 6.6], "material": "Metal" }
+  ]
+}

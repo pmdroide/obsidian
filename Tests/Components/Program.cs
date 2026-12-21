@@ -24,6 +24,12 @@ if (args.Contains("--networking"))
     NetworkingChecks.Run();
     return;
 }
+if (args.Contains("--destruction"))
+{
+    DestructionChecks.Run();
+    if (args.Contains("--graphics")) MaterialGraphicsChecks.Run(destructionOnly: true);
+    return;
+}
 if (args.Contains("--mcp"))
 {
     McpChecks.Run();
@@ -659,6 +665,7 @@ Source2LookChecks.Run();
 LightmapChecks.Run();
 ParticleChecks.Run();
 VoxelChecks.Run();
+DestructionChecks.Run();
 GridChecks.Run();
 RenderFeatureChecks.Run();
 SaveDataChecks.Run();

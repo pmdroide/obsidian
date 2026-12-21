@@ -329,6 +329,33 @@ public abstract partial class ScriptBehaviour
     public void AddImpulseAtPosition(BasicEntity target, Vector3 impulse, Vector3 worldPoint) =>
         target?.PhysicsScene?.ApplyImpulse(target, impulse, worldPoint);
 
+    /// <summary>
+    /// A blast at a world point: voxels of Destructible structures (and fallen pieces) within
+    /// <paramref name="radius"/> break (<paramref name="power"/> 4 is a heavy punch, 10 a bomb), and Dynamic
+    /// gameobjects in range are thrown outwards. Returns the number of voxels removed. Only while playing.
+    /// </summary>
+    public int Explode(Vector3 point, float radius, float power)
+    {
+        if (!float.IsFinite(radius) || !float.IsFinite(power) || radius <= 0f) return 0;
+        var logic = Logic.GameFlow.SceneLogic;
+        int removed = logic?.Destructibles?.DamageAll(point, radius, power, Vector3.UnitZ) ?? 0;
+        var scene = logic?.ActiveScene;
+        if (scene != null)
+            foreach (BasicEntity entity in scene.BasicEntities)
+            {
+                if (entity?.PhysicsScene == null || entity.DynamicBody == null) continue;
+                Vector3 offset = entity.Position - point;
+                float distance = offset.Length();
+                if (distance > radius * 3f) continue;
+                Vector3 direction = distance > 1e-3f ? offset / distance : Vector3.UnitZ;
+                direction.Z += 0.4f;
+                direction.Normalize();
+                float falloff = 1f - distance / (radius * 3f);
+                AddImpulseAtPosition(entity, direction * Math.Min(entity.Mass * power * 1.5f * falloff, 3000f), entity.Position);
+            }
+        return removed;
+    }
+
     private ScenePhysics PhysicsScene => GameObject?.PhysicsScene ?? ScenePhysics.Current;
 
     ////////////////////////////////////////////////////////////////////////////////

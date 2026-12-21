@@ -15,9 +15,12 @@ public static class PunchState
     public static string Message = "";
     public static float MessageSeconds;
     public static int Version;
+    /// <summary>Props the player threw, and the time until which they knock enemies down (<see cref="PunchEnemyScript"/> reads it).</summary>
+    public static readonly Dictionary<BasicEntity, float> Thrown = new();
 
     public static void Reset()
     {
+        Thrown.Clear();
         Wave = 0;
         EnemiesLeft = 0;
         Score = 0;
@@ -66,7 +69,7 @@ public sealed class PunchPlayerScript : ScriptBehaviour
     public float LightPropSpeed = 4f;
     [Tooltip("Speed (m/s) a heavy punch gives a Dynamic prop")]
     public float HeavyPropSpeed = 8f;
-    [Tooltip("Height of the roof (m); below it the player counts as fallen off")]
+    [Tooltip("Height of the roof (m); below it the player counts as fallen off. 0 turns the fall check off (ground-level scenes)")]
     public float RoofHeight = 12f;
 
     public float Health { get; private set; } = 100f;
@@ -158,8 +161,9 @@ public sealed class PunchPlayerScript : ScriptBehaviour
                 Look();
                 Move();
                 Punching(dt);
+                Carrying();
             }
-            else Velocity = new Vector3(0f, 0f, Velocity.Z);
+            else { _carried = null; Velocity = new Vector3(0f, 0f, Velocity.Z); }
             if (GameInput.WasPressed(Keys.R)) GameFlow.ReloadScene();
         }
         CheckFall();
@@ -226,7 +230,7 @@ public sealed class PunchPlayerScript : ScriptBehaviour
 
     private void CheckFall()
     {
-        if (Position.Z > RoofHeight - 4f) return;
+        if (RoofHeight <= 0f || Position.Z > RoofHeight - 4f) return;
         Velocity = Vector3.Zero;
         Position = _lastSafe;
         Hurt(FallDamage, null);
@@ -255,6 +259,51 @@ public sealed class PunchPlayerScript : ScriptBehaviour
         float yaw = MathHelper.ToRadians(_yaw);
         camera.Forward = new Vector3(MathF.Cos(pitch) * MathF.Cos(yaw), MathF.Cos(pitch) * MathF.Sin(yaw), MathF.Sin(pitch));
         camera.Up = Vector3.UnitZ;
+    }
+
+    ////////////////////////////////////////////////////////////////////////////////
+    //  PICKING UP AND THROWING PROPS (F picks up a loose prop or throws the one you hold, Q drops it)
+    ////////////////////////////////////////////////////////////////////////////////
+
+    private const float CarryReach = 3.5f, CarryDistance = 2.0f, CarryMaxMass = 40f, CarryGain = 12f, CarryMaxSpeed = 14f, CarryBreakDistance = 4f;
+    private const float ThrowSpeed = 17f, ThrownSeconds = 3f;
+    private BasicEntity _carried;
+
+    public string CarriedName => _carried?.Name;
+
+    private void Carrying()
+    {
+        Camera camera = MainCamera;
+        if (camera == null) return;
+        if (_carried == null)
+        {
+            if (!GameInput.WasPressed(Keys.F)) return;
+            if (!Raycast(camera.Position, camera.Forward, CarryReach, out RaycastHit hit)) return;
+            BasicEntity target = hit.GameObject;
+            if (target?.DynamicBody == null || target.Mass > CarryMaxMass || target == GameObject) return;
+            if (FindScript<PunchEnemyScript>(target) != null || target.Name == "Fist" || target.Name == "Forearm") return;
+            _carried = target;
+            PunchState.Thrown.Remove(target);
+            return;
+        }
+        if (_carried.DynamicBody == null) { _carried = null; return; }
+        Vector3 hold = camera.Position + camera.Forward * CarryDistance + new Vector3(0f, 0f, -0.2f);
+        Vector3 offset = hold - _carried.Position;
+        if (offset.Length() > CarryBreakDistance) { _carried = null; return; }
+        if (GameInput.WasPressed(Keys.Q)) { _carried = null; return; }
+        if (GameInput.WasPressed(Keys.F))
+        {
+            SetVelocity(_carried, camera.Forward * ThrowSpeed + Velocity);
+            PunchState.Thrown[_carried] = Time + ThrownSeconds;
+            PlayRandomSoundAt(Whoosh, Position + Vector3.UnitZ * 0.5f, 0.9f);
+            _kickPitch += 1f;
+            _carried = null;
+            return;
+        }
+        Vector3 velocity = offset * CarryGain;
+        if (velocity.Length() > CarryMaxSpeed) velocity = Vector3.Normalize(velocity) * CarryMaxSpeed;
+        SetVelocity(_carried, velocity);
+        SetAngularVelocity(_carried, Vector3.Zero);
     }
 
     ////////////////////////////////////////////////////////////////////////////////
@@ -341,6 +390,12 @@ public sealed class PunchPlayerScript : ScriptBehaviour
         {
             script.TakePunch(best, forward, heavy);
             _kickPitch += heavy ? 3f : 1.2f;
+        }
+        else if (best.GameObject?.GetComponent<DestructibleComponent>() is { } structure)
+        {
+            // Walls give: a light punch chips plaster, a heavy one makes a hole in a brick wall (metal does not give).
+            structure.Damage(best, heavy ? 0.5f : 0.3f, heavy ? 4f : 2f, forward);
+            _kickPitch += heavy ? 1.5f : 0.6f;
         }
         else if (best.GameObject?.DynamicBody != null)
         {

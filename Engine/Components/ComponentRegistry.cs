@@ -48,6 +48,7 @@ public static class ComponentRegistry
         Register<BreakableGlassComponent>(BreakableGlassComponent.TypeId, "Breakable Glass");
         Register<BreakableComponent>(BreakableComponent.TypeId, "Breakable");
         Register<DismemberComponent>(DismemberComponent.TypeId, "Dismemberment");
+        Register<DestructibleComponent>(DestructibleComponent.TypeId, "Destructible");
         Register<LiquidComponent>(LiquidComponent.TypeId, "Liquid");
     }
 

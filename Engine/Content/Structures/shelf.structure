@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "voxelSize": 0.2,
+  "size": [1.8, 0.4, 2.0],
+  "ops": [
+    // A wooden shelf unit: two sides, three boards.
+    { "op": "box", "min": [0, 0, 0], "max": [0.2, 0.4, 2.0], "material": "Planks" },
+    { "op": "box", "min": [1.6, 0, 0], "max": [1.8, 0.4, 2.0], "material": "Planks" },
+    { "op": "box", "min": [0.2, 0, 0.6], "max": [1.6, 0.4, 0.8], "material": "Planks" },
+    { "op": "box", "min": [0.2, 0, 1.2], "max": [1.6, 0.4, 1.4], "material": "Planks" },
+    { "op": "box", "min": [0.2, 0, 1.8], "max": [1.6, 0.4, 2.0], "material": "Planks" }
+  ]
+}

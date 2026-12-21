@@ -70,6 +70,10 @@ internal static class DismemberChecks
         string scene = File.ReadAllText(Path.Combine(content, "Scenes", "PunchTest.obsc"));
         Check(scene.Contains("punch-player") && scene.Contains("punch-game") && scene.Contains("\"NearPlane\"") && scene.Contains("Enemy Spawn"),
             "the punch scene has its player, game manager, near plane and spawns");
+        var sceneJson = JsonDocument.Parse(scene);
+        Check(sceneJson.RootElement.GetProperty("Entities").EnumerateArray().All(e =>
+                !e.TryGetProperty("Rotation", out var r) || r.ValueKind == JsonValueKind.Array && r.EnumerateArray().All(n => n.ValueKind == JsonValueKind.Number)),
+            "every punch scene object has a numeric rotation (or none)");
         string prefab = File.ReadAllText(Path.Combine(content, "Prefabs", "PunchEnemy.prefab"));
         Check(prefab.Contains("punch-enemy") && prefab.Contains("dismember") && prefab.Contains("ragdoll") && prefab.Contains("npc"),
             "the enemy prefab carries its ragdoll, NPC, dismemberment and script");

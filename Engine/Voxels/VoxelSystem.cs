@@ -48,7 +48,7 @@ namespace Engine.Voxels
         private readonly List<TransformMatrix> _changed = new List<TransformMatrix>();
 
         private MaterialEffect[] _materials;
-        private readonly List<Texture2D> _textures = new List<Texture2D>();
+        private VoxelMaterialSet _materialSet;
         private Sea _sea;
 
         private sealed class Chunk
@@ -333,24 +333,8 @@ namespace Engine.Voxels
 
         private void EnsureMaterials()
         {
-            if (_materials != null) return;
-            _materials = new MaterialEffect[VoxelBlocks.SurfaceCount];
-            for (int i = 0; i < _materials.Length; i++)
-            {
-                var surface = (VoxelSurface)i;
-                VoxelSurfaceStyle style = VoxelSurfaceStyle.For(surface);
-                VoxelTextures.Create(_graphics, surface, out Texture2D albedo, out Texture2D normal);
-                _textures.Add(albedo);
-                _textures.Add(normal);
-                var material = new MaterialEffect(Shaders.DeferredClear);
-                // Emissive surfaces carry their strength in the metallic channel (DeferredCompose: albedo x metallic x 8).
-                material.Initialize(Color.White, style.Roughness, style.Glow > 0 ? style.Glow / 8 : 0,
-                    albedoMap: albedo, normalMap: normal, type: style.Type, emissiveStrength: style.Glow);
-                material.WeatherWetness = style.RainWet;
-                material.PuddleAmount = style.Puddles ? 0.35f : 0;
-                material.PuddleSize = 3;
-                _materials[i] = material;
-            }
+            _materialSet ??= new VoxelMaterialSet(_graphics);
+            _materials = _materialSet.Materials;
         }
 
         // The sea: one unit quad scaled over the world, drawn by the water pass (which subdivides it for waves).
@@ -428,11 +412,9 @@ namespace Engine.Voxels
                 _sea.Material.Dispose();
                 _sea = null;
             }
-            if (_materials != null)
-                foreach (MaterialEffect material in _materials) material.Dispose();
+            _materialSet?.Dispose();
+            _materialSet = null;
             _materials = null;
-            foreach (Texture2D texture in _textures) texture.Dispose();
-            _textures.Clear();
         }
     }
 }

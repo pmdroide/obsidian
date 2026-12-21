@@ -11,6 +11,7 @@ using Engine.Renderer.Helper;
 using Engine.Renderer.Helper.HelperGeometry;
 using Engine.Renderer.Lighting;
 using Engine.Renderer.RenderModules.Signed_Distance_Fields.SDF_Generator;
+using Engine.Destruction;
 using Engine.Voxels;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
@@ -102,6 +103,9 @@ namespace Engine.Logic
         /// <summary>The active scene's voxel world, built now if Play needs it and it isn't ready; null when off.</summary>
         public VoxelWorld VoxelWorld => Voxels?.Ensure(ActiveScene, PlayMode?.Mode == GameMode.Play);
 
+        /// <summary>Destructible structures (Destructible components): built, drawn, damaged and collapsed here. Null until <see cref="Initialize"/>.</summary>
+        public DestructibleSystem Destructibles { get; set; }
+
         /// <summary>
         /// Splashes and rings where dynamic bodies hit Water-role gameobjects (fed by the physics step), drawn by the
         /// water shader and the particle pass. Scripts splash with <see cref="Scripting.ScriptBehaviour.Splash"/>.
@@ -134,6 +138,7 @@ namespace Engine.Logic
 
             MeshMaterialLibrary = new MeshMaterialLibrary(graphicsDevice);
             Voxels = new VoxelSystem(graphicsDevice, MeshMaterialLibrary, physics);
+            Destructibles = new DestructibleSystem(graphicsDevice, MeshMaterialLibrary, _scenePhysics, () => BreakBursts);
 
             SceneManager.Assets = assets;
             LodComponent.FindModel = assets.FindModel;
@@ -291,6 +296,7 @@ namespace Engine.Logic
 
             // The old scene's voxel world goes with it (the new one is built on the next update).
             Voxels?.Reset();
+            Destructibles?.Reset();
             WaterSplashes.Clear();
             BreakBursts.Clear();
 
@@ -490,6 +496,8 @@ namespace Engine.Logic
             // Voxel world first: settings changes, a new scene's world and script edits become meshes and
             // colliders before the step (also while paused, so the Environment panel still applies).
             Voxels?.Update(ActiveScene, PlayMode?.Mode == GameMode.Play);
+            // Destructible structures: built while editing too, simulated only in Play (and not while paused).
+            Destructibles?.Update(ActiveScene, PlayMode?.Mode == GameMode.Play, GameFlow.Paused ? 0f : dt);
 
             // Paused: bodies hold their pose and velocity until the game resumes.
             if (GameFlow.Paused && PlayMode?.Mode == GameMode.Play) return;

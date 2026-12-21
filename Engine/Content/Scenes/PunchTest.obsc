@@ -1148,6 +1148,288 @@
   },
   {
    "Id": 27,
+   "Name": "Crate 1",
+   "ModelKey": "Cube",
+   "Position": [
+    -3.0,
+    -7.0,
+    12.3
+   ],
+   "Scale": [
+    0.3,
+    0.3,
+    0.3
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "4ac074b0-bdc2-5157-a3ae-d651bee40601",
+     "Data": {
+      "BodyType": "Dynamic",
+      "Mass": 12.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "material",
+     "InstanceId": "dee6c82b-5894-5a87-b805-2ac173d87412",
+     "Data": {
+      "MaterialType": 0,
+      "Red": 0.62,
+      "Green": 0.46,
+      "Blue": 0.28,
+      "Roughness": 0.8,
+      "Metallic": 0.0,
+      "EmissiveStrength": 0.0,
+      "CastShadows": true,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 28,
+   "Name": "Crate 2",
+   "ModelKey": "Cube",
+   "Position": [
+    3.0,
+    -7.0,
+    12.3
+   ],
+   "Scale": [
+    0.3,
+    0.3,
+    0.3
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "815624e2-b1f9-50f5-a3f3-5372ddc42c34",
+     "Data": {
+      "BodyType": "Dynamic",
+      "Mass": 12.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "material",
+     "InstanceId": "26957fdd-a332-5bde-ae05-b202351f7fcf",
+     "Data": {
+      "MaterialType": 0,
+      "Red": 0.62,
+      "Green": 0.46,
+      "Blue": 0.28,
+      "Roughness": 0.8,
+      "Metallic": 0.0,
+      "EmissiveStrength": 0.0,
+      "CastShadows": true,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 29,
+   "Name": "Crate 3",
+   "ModelKey": "Cube",
+   "Position": [
+    0.0,
+    -11.0,
+    12.3
+   ],
+   "Scale": [
+    0.3,
+    0.3,
+    0.3
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "f488de5b-8c2d-5d88-a3b4-8acadd3f34a6",
+     "Data": {
+      "BodyType": "Dynamic",
+      "Mass": 12.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "material",
+     "InstanceId": "0b30e05a-f8b6-5505-bccb-89cf6cca5aa3",
+     "Data": {
+      "MaterialType": 0,
+      "Red": 0.62,
+      "Green": 0.46,
+      "Blue": 0.28,
+      "Roughness": 0.8,
+      "Metallic": 0.0,
+      "EmissiveStrength": 0.0,
+      "CastShadows": true,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 30,
+   "Name": "Crate 4",
+   "ModelKey": "Cube",
+   "Position": [
+    -6.0,
+    6.0,
+    12.3
+   ],
+   "Scale": [
+    0.3,
+    0.3,
+    0.3
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "6e84e650-ac8c-5093-8946-baea6a06b591",
+     "Data": {
+      "BodyType": "Dynamic",
+      "Mass": 12.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "material",
+     "InstanceId": "e91c811d-1e51-5726-98dc-72adf5d463c4",
+     "Data": {
+      "MaterialType": 0,
+      "Red": 0.62,
+      "Green": 0.46,
+      "Blue": 0.28,
+      "Roughness": 0.8,
+      "Metallic": 0.0,
+      "EmissiveStrength": 0.0,
+      "CastShadows": true,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 31,
+   "Name": "Crate 5",
+   "ModelKey": "Cube",
+   "Position": [
+    6.0,
+    2.0,
+    12.3
+   ],
+   "Scale": [
+    0.3,
+    0.3,
+    0.3
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "a9167b29-1f42-5cd5-9b8e-24356abc1914",
+     "Data": {
+      "BodyType": "Dynamic",
+      "Mass": 12.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "material",
+     "InstanceId": "aaab530d-b9e7-530f-8fba-b23c1a076ecc",
+     "Data": {
+      "MaterialType": 0,
+      "Red": 0.62,
+      "Green": 0.46,
+      "Blue": 0.28,
+      "Roughness": 0.8,
+      "Metallic": 0.0,
+      "EmissiveStrength": 0.0,
+      "CastShadows": true,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 32,
+   "Name": "Crate 6",
+   "ModelKey": "Cube",
+   "Position": [
+    0.0,
+    6.0,
+    12.3
+   ],
+   "Scale": [
+    0.3,
+    0.3,
+    0.3
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "dceae4e6-5457-579e-8a64-4b32d3529e9e",
+     "Data": {
+      "BodyType": "Dynamic",
+      "Mass": 12.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "material",
+     "InstanceId": "9172a977-4a04-5af9-8474-e9190aff21da",
+     "Data": {
+      "MaterialType": 0,
+      "Red": 0.62,
+      "Green": 0.46,
+      "Blue": 0.28,
+      "Roughness": 0.8,
+      "Metallic": 0.0,
+      "EmissiveStrength": 0.0,
+      "CastShadows": true,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 33,
    "Name": "Enemy Spawn 1",
    "ModelKey": "Cube",
    "Position": [
@@ -1180,7 +1462,7 @@
    "IsEnabled": true
   },
   {
-   "Id": 28,
+   "Id": 34,
    "Name": "Enemy Spawn 2",
    "ModelKey": "Cube",
    "Position": [
@@ -1213,7 +1495,7 @@
    "IsEnabled": true
   },
   {
-   "Id": 29,
+   "Id": 35,
    "Name": "Enemy Spawn 3",
    "ModelKey": "Cube",
    "Position": [
@@ -1246,7 +1528,7 @@
    "IsEnabled": true
   },
   {
-   "Id": 30,
+   "Id": 36,
    "Name": "Enemy Spawn 4",
    "ModelKey": "Cube",
    "Position": [
@@ -1279,7 +1561,7 @@
    "IsEnabled": true
   },
   {
-   "Id": 31,
+   "Id": 37,
    "Name": "Dummy 1",
    "ModelKey": "PlayerYBot",
    "Position": [
@@ -1421,7 +1703,7 @@
    "IsEnabled": true
   },
   {
-   "Id": 32,
+   "Id": 38,
    "Name": "Dummy 2",
    "ModelKey": "PlayerYBot",
    "Position": [
@@ -1563,7 +1845,7 @@
    "IsEnabled": true
   },
   {
-   "Id": 33,
+   "Id": 39,
    "Name": "Dummy 3",
    "ModelKey": "PlayerYBot",
    "Position": [
@@ -1705,7 +1987,7 @@
    "IsEnabled": true
   },
   {
-   "Id": 34,
+   "Id": 40,
    "Name": "Player",
    "ModelKey": "Capsule",
    "Position": [
@@ -1770,7 +2052,7 @@
    "IsEnabled": true
   },
   {
-   "Id": 35,
+   "Id": 41,
    "Name": "Game Manager",
    "ModelKey": "Cube",
    "Position": [

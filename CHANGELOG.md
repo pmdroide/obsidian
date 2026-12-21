@@ -1,5 +1,19 @@
 # Changelog
 
+## Added: destructible structures (2026-12-21)
+
+- New **Destructible** component (`destructible`, `DestructibleComponent`): a building of small voxels (0.2 m) from a `.structure` file or a filled mesh. Punches and blasts remove voxels, cut-off parts fall as rigid pieces and break on landing, and a load check (crush, hang, span, balance) makes a building collapse when its supports are overloaded. Docs: `Docs/markdown/Destructible_Structures.md`.
+  - `Engine/Destruction/`: `VoxelGrid`, `StructureFile`, `StructureAnalysis` (worker thread), `BoxMerger`, `GridVisual`, `FallingPiece`, `DestructibleStructure`, `DestructibleSystem` (`MainSceneLogic.Destructibles`), `ModelVoxelizer`, `StructureMaterials`.
+  - Voxel blocks Concrete, Plaster, Metal, RoofTile (numbers 11-14); `VoxelMesher` works on any `IVoxelSource`; `VoxelMaterialSet` split out of `VoxelSystem`.
+  - Physics: `PhysicsSystem` compound colliders, `ScenePhysics` owned compounds, piece masses, `DestructionContact` hook; shapes are now removed recursively.
+  - `ScriptBehaviour.Explode(point, radius, power)`; the punch player punches structures (light radius 0.3 power 2, heavy 0.5 power 4).
+  - Anvil inspector page for Destructible. Removed a duplicate Dismember inspector template in `MainWindow.axaml`.
+  - Content: eight `.structure` files, `Scenes/DemolitionTest.obsc` (in the scene list, `Tools/Scripts/generate_demolition_scene.py`), script `demolition-test`.
+  - New checks: `DestructionChecks` (`--destruction`, plus `--graphics` for the runtime: build, damage, collapse, Stop restore).
+- Not done yet: crushing people with pieces, navigation changes, the PunchDemolition level, destruction sounds and camera shake (see `Docs/Research/PunchGame/PROGRESS.md`).
+- Version: Obsidian 1.14.0, Editor 1.13.0.
+- Claude
+
 ## Added: demolition phases in the punching game plan (2026-12-21)
 
 - `Docs/Research/PunchGame/PLAN.md` Part B (phases 6-9), with its tasks in `PROGRESS.md`: Teardown-like destructible buildings.

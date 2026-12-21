@@ -20,6 +20,11 @@ namespace Engine.Voxels
         Planks,
         Brick,
         Lamp,
+        // Building materials (destructible structures). Appended: block numbers are saved.
+        Concrete,
+        Plaster,
+        Metal,
+        RoofTile,
     }
 
     /// <summary>The shape of the generated terrain (Inspector > World > Voxel World). Saved by name: never rename one.</summary>
@@ -46,6 +51,10 @@ namespace Engine.Voxels
         Planks,
         Brick,
         Lamp,
+        Concrete,
+        Plaster,
+        Metal,
+        RoofTile,
     }
 
     /// <summary>Which way a block face looks (Z is up).</summary>
@@ -60,8 +69,8 @@ namespace Engine.Voxels
     public static class VoxelBlocks
     {
         /// <summary>Number of block types, Air included.</summary>
-        public const int Count = 11;
-        public const int SurfaceCount = 12;
+        public const int Count = 15;
+        public const int SurfaceCount = 16;
 
         /// <summary>The blocks a player can place, in hotbar order.</summary>
         public static readonly VoxelBlock[] Placeable =
@@ -85,6 +94,10 @@ namespace Engine.Voxels
             VoxelBlock.Planks => VoxelSurface.Planks,
             VoxelBlock.Brick => VoxelSurface.Brick,
             VoxelBlock.Lamp => VoxelSurface.Lamp,
+            VoxelBlock.Concrete => VoxelSurface.Concrete,
+            VoxelBlock.Plaster => VoxelSurface.Plaster,
+            VoxelBlock.Metal => VoxelSurface.Metal,
+            VoxelBlock.RoofTile => VoxelSurface.RoofTile,
             _ => VoxelSurface.Stone,
         };
 
@@ -101,6 +114,10 @@ namespace Engine.Voxels
             VoxelBlock.Planks => new Color(176, 136, 86),
             VoxelBlock.Brick => new Color(160, 74, 58),
             VoxelBlock.Lamp => new Color(255, 214, 140),
+            VoxelBlock.Concrete => new Color(150, 150, 146),
+            VoxelBlock.Plaster => new Color(224, 216, 198),
+            VoxelBlock.Metal => new Color(118, 124, 132),
+            VoxelBlock.RoofTile => new Color(168, 76, 52),
             _ => Color.Transparent,
         };
 

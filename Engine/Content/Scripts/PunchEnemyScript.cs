@@ -117,6 +117,26 @@ public sealed class PunchEnemyScript : ScriptBehaviour
     }
 
     ////////////////////////////////////////////////////////////////////////////////
+    //  BEING HIT BY A THROWN PROP
+    ////////////////////////////////////////////////////////////////////////////////
+
+    public override void OnCollisionEnter(Collision collision)
+    {
+        BasicEntity prop = collision.GameObject;
+        if (prop == null || State == EnemyState.Defeated || _ragdoll == null) return;
+        if (!PunchState.Thrown.TryGetValue(prop, out float until) || Time > until || collision.ImpactSpeed < 3f) return;
+        PunchState.Thrown.Remove(prop);
+        Vector3 along = GetVelocity(prop);
+        Vector3 flat = new Vector3(along.X, along.Y, 0f);
+        if (flat.LengthSquared() < 1e-4f) flat = -collision.Normal;
+        flat.Normalize();
+        GoLimp();
+        Ragdoll body = _ragdoll.Ragdoll;
+        if (body != null) Launch(body, flat * 0.7f);
+        Defeat("thrown");
+    }
+
+    ////////////////////////////////////////////////////////////////////////////////
     //  BEING PUNCHED
     ////////////////////////////////////////////////////////////////////////////////
 

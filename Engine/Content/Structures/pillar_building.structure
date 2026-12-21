@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "voxelSize": 0.2,
+  "size": [10, 10, 9],
+  "ops": [
+    // Four concrete pillars 0.8 x 0.8 m, 3 m tall: the building's only support. (All numbers are multiples of the
+    // 0.2 m voxel, so no wall ends up a cell thicker than it was meant to be.)
+    { "op": "box", "min": [2.2, 2.2, 0], "max": [3.0, 3.0, 3.0], "material": "Concrete" },
+    { "op": "box", "min": [7.0, 2.2, 0], "max": [7.8, 3.0, 3.0], "material": "Concrete" },
+    { "op": "box", "min": [2.2, 7.0, 0], "max": [3.0, 7.8, 3.0], "material": "Concrete" },
+    { "op": "box", "min": [7.0, 7.0, 0], "max": [7.8, 7.8, 3.0], "material": "Concrete" },
+    // Two floors: a slab, brick walls and a column above each pillar. The roof slab closes the top.
+    { "op": "repeat", "offset": [0, 0, 2.6], "count": 2, "ops": [
+      { "op": "box",   "min": [0, 0, 3.0], "max": [10, 10, 3.4], "material": "Concrete" },
+      { "op": "walls", "min": [0, 0, 3.4], "max": [10, 10, 5.6], "thickness": 0.2, "material": "Brick" },
+      { "op": "box",   "min": [2.2, 2.2, 3.4], "max": [3.0, 3.0, 5.6], "material": "Concrete" },
+      { "op": "box",   "min": [7.0, 2.2, 3.4], "max": [7.8, 3.0, 5.6], "material": "Concrete" },
+      { "op": "box",   "min": [2.2, 7.0, 3.4], "max": [3.0, 7.8, 5.6], "material": "Concrete" },
+      { "op": "box",   "min": [7.0, 7.0, 3.4], "max": [7.8, 7.8, 5.6], "material": "Concrete" },
+      // Windows on the front wall.
+      { "op": "clear", "min": [1.0, -0.2, 4.2], "max": [2.0, 0.2, 5.0] },
+      { "op": "clear", "min": [4.0, -0.2, 4.2], "max": [6.0, 0.2, 5.0] },
+      { "op": "clear", "min": [8.0, -0.2, 4.2], "max": [9.0, 0.2, 5.0] }
+    ] },
+    { "op": "box", "min": [0, 0, 8.2], "max": [10, 10, 8.4], "material": "Concrete" }
+  ]
+}

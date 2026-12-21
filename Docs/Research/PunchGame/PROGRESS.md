@@ -24,18 +24,18 @@ Notes
 
 ## Part B: Demolition (PLAN.md, phases 6-9)
 
-- [ ] 6.0 Finish Part A's play-through (1.5 spike, phase 4) and write down baseline frame times
-- [ ] 6.1 VoxelGrid + StructureMaterials
-- [ ] 6.2 VoxelMesher works on any grid (VoxelChecks unchanged)
-- [ ] 6.3 BoxMerger + compound colliders in PhysicsSystem
-- [ ] 6.4 .structure files + From Model
-- [ ] 6.5 Destructible component + DestructibleSystem (+ Inspector)
-- [ ] 7.1 Connectivity
-- [ ] 7.2 Load check (crush, span, balance)
-- [ ] 7.3 Falling pieces and breaking on impact
+- [~] 6.0 Part A play-through: gameplay confirmed good by the user (2026-12-21). Slight perf issues and some graphics issues noted for the END (not fixed yet; 1.5 spike and baseline frame times still to be measured with the Player agent)
+- [x] 6.1 VoxelGrid + StructureMaterials (Engine/Destruction/, blocks Concrete/Plaster/Metal/RoofTile appended)
+- [x] 6.2 VoxelMesher works on any grid (IVoxelSource + VoxelMeshOptions; VoxelMaterialSet shared)
+- [x] 6.3 BoxMerger + compound colliders in PhysicsSystem (BigCompound, RecursivelyRemoveAndDispose)
+- [x] 6.4 .structure files (box/walls/clear/gable/repeat, 8 shipped, each stands untouched) + ModelVoxelizer (From Model; the grid offset is not applied yet)
+- [x] 6.5 Destructible component + DestructibleSystem + Anvil inspector; headless runtime check passes (build, damage, collapse, Stop restore); `Explode` in ScriptBehaviour
+- [x] 7.1 Connectivity (worker thread, loose groups become pieces or debris)
+- [~] 7.2 Load check written + tested on the pillar building (0.82 intact, 1.08 with a pillar gone); more shapes (shelf, table, lamp) to test
+- [~] 7.3 Falling pieces and breaking on impact written (impact damage, repair, split, trim); only the collapse path is checked headless, landing/split need a play-through
 - [ ] 7.4 Crushing, landing on rubble, bodies through walls, navigation
-- [ ] 8.1 Punching structures + sounds
-- [ ] 8.2 DemolitionTest scene + F3 load view
+- [~] 8.1 Punching structures done in PunchPlayerScript (light 0.3/2, heavy 0.5/4); sounds not done
+- [~] 8.2 DemolitionTest scene + E blast done (in the scene list); F3 only requests the stress numbers, no colouring yet
 - [ ] 8.3 PunchTest props + PunchDemolition level
 - [ ] 8.4 Performance targets measured
 - [ ] 9 Docs, CHANGELOG, versions, ISSUES

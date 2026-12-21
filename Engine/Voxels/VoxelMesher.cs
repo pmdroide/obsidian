@@ -49,6 +49,36 @@ namespace Engine.Voxels
         public int TriangleCount => Indices.Length / 3;
     }
 
+    /// <summary>What the mesher reads: a block grid with a size, a voxel size and an origin.</summary>
+    public interface IVoxelSource
+    {
+        int SizeX { get; }
+        int SizeY { get; }
+        int SizeZ { get; }
+        float BlockSize { get; }
+        Vector3 Origin { get; }
+        VoxelBlock GetBlock(int x, int y, int z);
+    }
+
+    /// <summary>The mesher's view of a <see cref="VoxelWorld"/> (a struct, so the inner loop makes no interface calls).</summary>
+    public readonly struct VoxelWorldSource : IVoxelSource
+    {
+        private readonly VoxelWorld _world;
+        public VoxelWorldSource(VoxelWorld world) => _world = world;
+        public int SizeX => _world.SizeX;
+        public int SizeY => _world.SizeY;
+        public int SizeZ => _world.SizeZ;
+        public float BlockSize => _world.BlockSize;
+        public Vector3 Origin => _world.Origin;
+        public VoxelBlock GetBlock(int x, int y, int z) => _world.GetBlock(x, y, z);
+    }
+
+    /// <summary>
+    /// Mesher output choices. The default is the voxel world's: world-space vertices, one texture repeat per
+    /// block, and no underside (below the grid counts as solid).
+    /// </summary>
+    public readonly record struct VoxelMeshOptions(bool LocalSpace = false, float TexturesPerMetre = 0, bool DrawUnderside = false);
+
     /// <summary>
     /// Greedy mesher: per chunk, per axis and side, finds the block faces that border air and merges equal
     /// neighbours into rectangles. Render faces merge per <see cref="VoxelSurface"/>; collision faces merge
@@ -58,9 +88,21 @@ namespace Engine.Voxels
     /// </summary>
     public static class VoxelMesher
     {
-        public static VoxelChunkMesh Build(VoxelWorld world, int chunk)
+        public static VoxelChunkMesh Build(VoxelWorld world, int chunk) =>
+            Build(new VoxelWorldSource(world), chunk, default);
+
+        /// <summary>Meshes chunk number <paramref name="chunk"/> (x fastest, then y, then z) of any block source.</summary>
+        public static VoxelChunkMesh Build<T>(T world, int chunk, VoxelMeshOptions options) where T : struct, IVoxelSource
         {
-            world.ChunkCoord(chunk, out int cx, out int cy, out int cz);
+            int chunksX = (world.SizeX + VoxelWorld.ChunkSize - 1) / VoxelWorld.ChunkSize;
+            int chunksY = (world.SizeY + VoxelWorld.ChunkSize - 1) / VoxelWorld.ChunkSize;
+            int cx = chunk % chunksX, cy = chunk / chunksX % chunksY, cz = chunk / (chunksX * chunksY);
+            return Build(world, chunk, cx, cy, cz, options);
+        }
+
+        public static VoxelChunkMesh Build<T>(T world, int chunk, int cx, int cy, int cz, VoxelMeshOptions options)
+            where T : struct, IVoxelSource
+        {
             int s = VoxelWorld.ChunkSize;
             int[] start = { cx * s, cy * s, cz * s };
             int[] size =
@@ -96,7 +138,7 @@ namespace Engine.Voxels
                             if (VoxelBlocks.IsSolid(block))
                             {
                                 p[d] += side;
-                                if (!SolidForMeshing(world, p[0], p[1], p[2]))
+                                if (!SolidForMeshing(world, options, p[0], p[1], p[2]))
                                     key = (int)VoxelBlocks.Surface(block, face) + 1;
                             }
                             renderMask[a + b * width] = key;
@@ -111,10 +153,10 @@ namespace Engine.Voxels
                         {
                             ref SurfaceBuilder builder = ref surfaces[key - 1];
                             builder ??= new SurfaceBuilder();
-                            EmitRenderQuad(world, builder, d, u, v, side, plane, start[u] + a, start[v] + b, w, h);
+                            EmitRenderQuad(world, options, builder, d, u, v, side, plane, start[u] + a, start[v] + b, w, h);
                         });
                         Greedy(colliderMask, width, height, (_, a, b, w, h) =>
-                            EmitColliderQuad(world, colliderVertices, colliderIndices, d, u, v, side, plane,
+                            EmitColliderQuad(world, options, colliderVertices, colliderIndices, d, u, v, side, plane,
                                 start[u] + a, start[v] + b, w, h));
                     }
                 }
@@ -143,7 +185,8 @@ namespace Engine.Voxels
                 indexBase += builder.Indices.Count;
             }
 
-            Vector3 min = world.Origin + new Vector3(start[0], start[1], start[2]) * world.BlockSize;
+            Vector3 origin = options.LocalSpace ? Vector3.Zero : world.Origin;
+            Vector3 min = origin + new Vector3(start[0], start[1], start[2]) * world.BlockSize;
             Vector3 max = min + new Vector3(size[0], size[1], size[2]) * world.BlockSize;
             return new VoxelChunkMesh
             {
@@ -158,8 +201,8 @@ namespace Engine.Voxels
         }
 
         // Below the world counts as solid (nobody sees the underside); beside and above it is open air.
-        private static bool SolidForMeshing(VoxelWorld world, int x, int y, int z) =>
-            z < 0 || world.IsSolid(x, y, z);
+        private static bool SolidForMeshing<T>(T world, in VoxelMeshOptions options, int x, int y, int z) where T : struct, IVoxelSource =>
+            (z < 0 && !options.DrawUnderside) || VoxelBlocks.IsSolid(world.GetBlock(x, y, z));
 
         private sealed class SurfaceBuilder
         {
@@ -211,8 +254,8 @@ namespace Engine.Voxels
             return new Vector3(c[0], c[1], c[2]);
         }
 
-        private static void EmitRenderQuad(VoxelWorld world, SurfaceBuilder builder, int d, int u, int v, int side,
-            int plane, int a, int b, int w, int h)
+        private static void EmitRenderQuad<T>(T world, in VoxelMeshOptions options, SurfaceBuilder builder, int d, int u, int v, int side,
+            int plane, int a, int b, int w, int h) where T : struct, IVoxelSource
         {
             Vector3 normal = Axis(d) * side;
             // Texture axes: tops/bottoms use X/Y; sides run along the ground with the texture's top facing up.
@@ -234,13 +277,16 @@ namespace Engine.Voxels
                 Corner(d, u, v, plane, a + w, b + h), Corner(d, u, v, plane, a, b + h),
             };
             int first = builder.Vertices.Count;
+            Vector3 origin = options.LocalSpace ? Vector3.Zero : world.Origin;
+            // Per block by default; otherwise the texture repeats this many times per metre.
+            float uvScale = options.TexturesPerMetre > 0 ? options.TexturesPerMetre * world.BlockSize : 1;
             foreach (Vector3 c in corners)
             {
                 builder.Vertices.Add(new VoxelVertex
                 {
-                    Position = world.Origin + c * world.BlockSize,
+                    Position = origin + c * world.BlockSize,
                     Normal = normal,
-                    TextureCoordinate = d == 2 ? new Vector2(c.X, c.Y) : new Vector2(d == 0 ? c.Y : c.X, -c.Z),
+                    TextureCoordinate = uvScale * (d == 2 ? new Vector2(c.X, c.Y) : new Vector2(d == 0 ? c.Y : c.X, -c.Z)),
                     Tangent = tangent,
                     Binormal = binormal,
                 });
@@ -248,8 +294,8 @@ namespace Engine.Voxels
             AddQuadIndices(builder.Indices, first, corners, normal);
         }
 
-        private static void EmitColliderQuad(VoxelWorld world, List<Vector3> vertices, List<int> indices,
-            int d, int u, int v, int side, int plane, int a, int b, int w, int h)
+        private static void EmitColliderQuad<T>(T world, in VoxelMeshOptions options, List<Vector3> vertices, List<int> indices,
+            int d, int u, int v, int side, int plane, int a, int b, int w, int h) where T : struct, IVoxelSource
         {
             Span<Vector3> corners = stackalloc Vector3[]
             {
@@ -257,7 +303,8 @@ namespace Engine.Voxels
                 Corner(d, u, v, plane, a + w, b + h), Corner(d, u, v, plane, a, b + h),
             };
             int first = vertices.Count;
-            foreach (Vector3 c in corners) vertices.Add(world.Origin + c * world.BlockSize);
+            Vector3 origin = options.LocalSpace ? Vector3.Zero : world.Origin;
+            foreach (Vector3 c in corners) vertices.Add(origin + c * world.BlockSize);
             AddQuadIndices(indices, first, corners, Axis(d) * side);
         }
 

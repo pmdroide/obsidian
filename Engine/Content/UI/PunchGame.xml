@@ -25,6 +25,6 @@
         <div id="multiplier"></div>
     </div>
 
-    <div id="keys">WASD move  ·  Shift run  ·  Space jump  ·  Click punch  ·  Hold click for a heavy punch  ·  R restart</div>
+    <div id="keys">WASD move  ·  Shift run  ·  Space jump  ·  Click punch  ·  Hold click for a heavy punch  ·  F pick up / throw a crate  ·  Q drop  ·  R restart</div>
 
 </div>

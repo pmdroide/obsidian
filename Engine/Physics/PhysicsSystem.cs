@@ -604,6 +604,64 @@ namespace Engine.Physics
             body.Awake = true;
         }
 
+        ////////////////////////////////////////////////////////////////////////////
+        //  BOX COMPOUNDS (destructible structures)
+        ////////////////////////////////////////////////////////////////////////////
+
+        /// <summary>One box of a compound collider, in the owner's local space.</summary>
+        public readonly record struct ColliderBox(XnaVector3 Center, XnaVector3 Size, float Mass);
+
+        /// <summary>
+        /// A static collider made of boxes (a standing structure chunk). Unlike a triangle mesh it is solid,
+        /// and a hollow room stays hollow. <paramref name="localCenter"/> is the compound's centre in the
+        /// boxes' space: the collider sits at position + orientation * localCenter.
+        /// </summary>
+        public StaticHandle AddStaticCompound(IReadOnlyList<ColliderBox> boxes, XnaVector3 position, XnaQuaternion orientation,
+            out XnaVector3 localCenter)
+        {
+            TypedIndex shape = CreateCompound(boxes, false, out _, out Vector3 center);
+            localCenter = MathConverter.ToXna(center);
+            return AddStatic(position + XnaVector3.Transform(localCenter, orientation), orientation, shape);
+        }
+
+        /// <summary>
+        /// A dynamic body whose collider is a compound of boxes, with the centre of mass and inertia the boxes'
+        /// masses give. <paramref name="mass"/> is their sum. Body position = position + orientation * localCenter.
+        /// </summary>
+        public BodyHandle AddDynamicCompound(IReadOnlyList<ColliderBox> boxes, XnaVector3 position, XnaQuaternion orientation,
+            out XnaVector3 localCenter, out float mass)
+        {
+            TypedIndex shape = CreateCompound(boxes, true, out BodyInertia inertia, out Vector3 center);
+            localCenter = MathConverter.ToXna(center);
+            mass = 0;
+            foreach (ColliderBox box in boxes) mass += box.Mass;
+            var pose = new RigidPose(MathConverter.ToNumerics(position + XnaVector3.Transform(localCenter, orientation)),
+                MathConverter.ToNumerics(orientation));
+            return Simulation.Bodies.Add(
+                BodyDescription.CreateDynamic(pose, inertia, new CollidableDescription(shape), new BodyActivityDescription(0.01f)));
+        }
+
+        private TypedIndex CreateCompound(IReadOnlyList<ColliderBox> boxes, bool dynamic, out BodyInertia inertia, out Vector3 center)
+        {
+            if (boxes == null || boxes.Count == 0) throw new ArgumentException("A compound collider needs at least one box.", nameof(boxes));
+            var builder = new CompoundBuilder(BufferPool, Simulation.Shapes, boxes.Count);
+            try
+            {
+                foreach (ColliderBox box in boxes)
+                    builder.Add(new Box(box.Size.X, box.Size.Y, box.Size.Z), new RigidPose(MathConverter.ToNumerics(box.Center)),
+                        dynamic ? Math.Max(box.Mass, 1e-3f) : 1f);
+                Buffer<CompoundChild> children;
+                if (dynamic) builder.BuildDynamicCompound(out children, out inertia, out center);
+                else
+                {
+                    inertia = default;
+                    builder.BuildKinematicCompound(out children, out center);
+                }
+                return Simulation.Shapes.Add(new BigCompound(children, Simulation.Shapes, BufferPool));
+            }
+            finally { builder.Dispose(); }
+        }
+
         public void RemoveStatic(StaticHandle handle)
         {
             Simulation.Statics.GetDescription(handle, out var description);
@@ -611,7 +669,7 @@ namespace Engine.Physics
             SetTrigger(handle, false);
             Simulation.Statics.Remove(handle);
             // RemoveAndDispose returns the mesh's triangle buffer to the pool.
-            Simulation.Shapes.RemoveAndDispose(description.Shape, BufferPool);
+            Simulation.Shapes.RecursivelyRemoveAndDispose(description.Shape, BufferPool);
         }
 
         public void RemoveDynamic(BodyHandle handle)
@@ -620,7 +678,7 @@ namespace Engine.Physics
             SetTrigger(handle, false);
             ClearCollisionGroup(handle);
             Simulation.Bodies.Remove(handle);
-            Simulation.Shapes.RemoveAndDispose(description.Collidable.Shape, BufferPool);
+            Simulation.Shapes.RecursivelyRemoveAndDispose(description.Collidable.Shape, BufferPool);
         }
 
         public void Dispose()

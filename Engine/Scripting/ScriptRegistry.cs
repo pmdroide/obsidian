@@ -45,6 +45,7 @@ public static class ScriptRegistry
         Register<SceneLoadingTestScript>(SceneLoadingTestScript.ScriptId, "Scene Loading Test");
         Register<CutsceneTriggerScript>(CutsceneTriggerScript.ScriptId, "Cutscene Trigger");
         Register<PunchPlayerScript>(PunchPlayerScript.ScriptId, "Punch Player");
+        Register<DemolitionTestScript>(DemolitionTestScript.ScriptId, "Demolition Test");
         Register<PunchEnemyScript>(PunchEnemyScript.ScriptId, "Punch Enemy");
         Register<PunchGameScript>(PunchGameScript.ScriptId, "Punch Game");
     }

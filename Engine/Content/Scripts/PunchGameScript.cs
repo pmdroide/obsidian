@@ -186,6 +186,7 @@ public sealed class PunchGameScript : ScriptBehaviour
     private void OnDefeated(PunchEnemyScript enemy, string reason)
     {
         if (reason == "knockout") Award(100);
+        else if (reason == "thrown") { Award(150); PunchState.Show("DIRECT HIT", 1.5f); }
         if (!enemy.Dummy)
         {
             _aliveCount = Math.Max(0, _aliveCount - 1);
