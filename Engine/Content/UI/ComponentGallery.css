@@ -1,0 +1,13 @@
+body, #page, .cover { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.cover { pointer-events: none; }
+#page { background-color: #07080d; color: #eef0ff; font-family: body; }
+.heading { position: absolute; left: 20px; top: 20px; width: 800px; height: 50px; font-family: heading; }
+.tile { position: absolute; width: 450px; height: 225px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.1); background-color: #10121e; }
+.name { position: absolute; left: 16px; top: 10px; width: 400px; height: 24px; font-family: caption; color: #8b90a8; }
+.big { position: absolute; left: 16px; top: 45px; width: 418px; height: 160px; font-family: heading; text-align: center; vertical-align: middle; }
+.dim { color: #6b7096; }
+.surface { position: absolute; left: 16px; top: 45px; width: 418px; height: 164px; border-radius: 12px; }
+.sample { position: absolute; left: 105px; top: 70px; width: 240px; height: 110px; border-radius: 18px; font-family: heading; text-align: center; vertical-align: middle; background-color: #232743; }
+.blurred { filter: blur(6px); }
+.turned { transform: rotate(-8deg); box-shadow: inset 0 0 24px rgba(39,211,255,0.8); }
+.angled { background-image: linear-gradient(135deg, #6d4bff 0%, #27d3ff 60%, #ff4fd8 100%); border: 3px solid #ffffff; }

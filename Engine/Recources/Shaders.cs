@@ -104,10 +104,11 @@ namespace Engine.Recources
         public static readonly EffectParameter ScreenSpaceReflectionParameter_TargetMap = ScreenSpaceReflectionEffect.Parameters["TargetMap"];
         public static readonly EffectParameter ScreenSpaceReflectionParameter_Resolution = ScreenSpaceReflectionEffect.Parameters["resolution"];
         public static readonly EffectParameter ScreenSpaceReflectionParameter_Projection = ScreenSpaceReflectionEffect.Parameters["Projection"];
-        public static readonly EffectParameter ScreenSpaceReflectionParameter_Time = ScreenSpaceReflectionEffect.Parameters["Time"];
         public static readonly EffectParameter ScreenSpaceReflectionParameter_FrustumCorners = ScreenSpaceReflectionEffect.Parameters["FrustumCorners"];
         public static readonly EffectParameter ScreenSpaceReflectionParameter_FarClip = ScreenSpaceReflectionEffect.Parameters["FarClip"];
-        public static readonly EffectParameter ScreenSpaceReflectionParameter_NoiseMap = ScreenSpaceReflectionEffect.Parameters["NoiseMap"];
+        public static readonly EffectParameter ScreenSpaceReflectionParameter_FrameIndex = ScreenSpaceReflectionEffect.Parameters["FrameIndex"];
+        public static readonly EffectParameter ScreenSpaceReflectionParameter_Reproject = ScreenSpaceReflectionEffect.Parameters["Reproject"];
+        public static readonly EffectParameter ScreenSpaceReflectionParameter_CurrentViewToPreviousViewProjection = ScreenSpaceReflectionEffect.Parameters["CurrentViewToPreviousViewProjection"];
 
         public static readonly EffectTechnique ScreenSpaceReflectionTechnique_Default = ScreenSpaceReflectionEffect.Techniques["Default"];
         public static readonly EffectTechnique ScreenSpaceReflectionTechnique_Taa = ScreenSpaceReflectionEffect.Techniques["TAA"];

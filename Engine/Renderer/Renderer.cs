@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using Engine.Diagnostics;
 using Engine.Components;
 using Engine.Entities;
 using Engine.Editor;
@@ -135,7 +136,7 @@ namespace Engine.Renderer
         //private bool _hologramDraw;
         private int _forceShadowFiltering;
         private bool _ssr = true;
-        private bool _g_SSReflectionNoise;
+        private int _ssrFrame;
 
         //SDF
         private List<SignedDistanceField> _sdfDefinitions;
@@ -247,11 +248,6 @@ namespace Engine.Renderer
         private Texture2D _lut;
         
 
-        //Performance Profiler
-
-        private readonly Stopwatch _performanceTimer = new Stopwatch();
-        private long _performancePreviousTime;
-
         #endregion
 
         #region FUNCTIONS
@@ -352,8 +348,6 @@ namespace Engine.Renderer
             //Apply some base settings to overwrite shader defaults with game settings defaults
             GameSettings.ApplySettings();
 
-            Shaders.ScreenSpaceReflectionParameter_NoiseMap.SetValue(_assets.NoiseMap);
-
             // Prefer a cubemap sky, but allow 2D lat-long sky textures as fallback.
             if (_assets.SkyCubemap != null)
             {
@@ -412,29 +406,32 @@ namespace Engine.Renderer
         {
             // The day/night cycle swaps in its own sun/moon; editor gizmos keep showing the scene's lights.
             List<DirectionalLight> sceneDirectionalLights = directionalLights;
-            if (scene != null)
+            using (FrameProfiler.Gpu("EnvironmentSky"))
             {
-                directionalLights = _environmentSky.Apply(scene, gameTime, _graphicsDevice, _assets, _deferredEnvironmentMapRenderModule);
-                // Post processing of the scene, blended with the Post Process Volumes around the camera (before the fog:
-                // volumes scale its density)
-                ApplyScenePost(PostProcessVolumes.Evaluate(scene.Environment?.Post, entities, camera.Position, _postBlend));
-                ApplySceneFog(scene.Environment);
-                _autoExposureFilter.SceneMaxExposure = scene.Environment?.MaxAutoExposure ?? float.MaxValue;
-            }
-            // Set every frame: GameSettings.Exposure writes the base value whenever it is edited.
-            Shaders.PostProcessingParameter_PowExposure.SetValue(
-                (float)Math.Pow(2, GameSettings.Exposure + (scene != null ? _environmentSky.ExposureOffset : 0)));
-            _lighting = lighting;
-            _lightingSettings = lightingSettings;
+                if (scene != null)
+                {
+                    directionalLights = _environmentSky.Apply(scene, gameTime, _graphicsDevice, _assets, _deferredEnvironmentMapRenderModule);
+                    // Post processing of the scene, blended with the Post Process Volumes around the camera (before the fog:
+                    // volumes scale its density)
+                    ApplyScenePost(PostProcessVolumes.Evaluate(scene.Environment?.Post, entities, camera.Position, _postBlend));
+                    ApplySceneFog(scene.Environment);
+                    _autoExposureFilter.SceneMaxExposure = scene.Environment?.MaxAutoExposure ?? float.MaxValue;
+                }
+                // Set every frame: GameSettings.Exposure writes the base value whenever it is edited.
+                Shaders.PostProcessingParameter_PowExposure.SetValue(
+                    (float)Math.Pow(2, GameSettings.Exposure + (scene != null ? _environmentSky.ExposureOffset : 0)));
+                _lighting = lighting;
+                _lightingSettings = lightingSettings;
 
-            // Paused (pause menu): puddles keep their wetness and ripples hold still.
-            double wetSeconds = GameFlow.Paused ? 0 : gameTime.ElapsedGameTime.TotalSeconds;
-            _surfaceWetness.Update(scene, scene?.Environment, wetSeconds);
-            _wetSurfaceTime = (_wetSurfaceTime + wetSeconds) % 3600;
-            _gBufferRenderModule.SceneWetness = _surfaceWetness.Wetness;
-            _gBufferRenderModule.SceneRipples = _surfaceWetness.Ripples;
-            _gBufferRenderModule.SceneDrops = _surfaceWetness.Drops;
-            _gBufferRenderModule.Time = (float)_wetSurfaceTime;
+                // Paused (pause menu): puddles keep their wetness and ripples hold still.
+                double wetSeconds = GameFlow.Paused ? 0 : gameTime.ElapsedGameTime.TotalSeconds;
+                _surfaceWetness.Update(scene, scene?.Environment, wetSeconds);
+                _wetSurfaceTime = (_wetSurfaceTime + wetSeconds) % 3600;
+                _gBufferRenderModule.SceneWetness = _surfaceWetness.Wetness;
+                _gBufferRenderModule.SceneRipples = _surfaceWetness.Ripples;
+                _gBufferRenderModule.SceneDrops = _surfaceWetness.Drops;
+                _gBufferRenderModule.Time = (float)_wetSurfaceTime;
+            }
 
             _frameDirectionalLights = directionalLights;
             _frameEnvSample = envSample;
@@ -455,42 +452,54 @@ namespace Engine.Renderer
                 };
             } 
 
-            //Particle System Lights modules: their lights join the scene's for every lighting pass (shadows,
-            //deferred, forward, fog), while the editor passes below keep using the scene's own list.
             List<PointLight> sceneLights = pointLights;
-            _frameLights.Clear();
-            _frameLights.AddRange(sceneLights);
-            ParticleSystemComponent.CollectLights(entities, _frameLights);
-            pointLights = _frameLights;
+            using (FrameProfiler.Gpu("Prepare"))
+            {
+                //Particle System Lights modules: their lights join the scene's for every lighting pass (shadows,
+                //deferred, forward, fog), while the editor passes below keep using the scene's own list.
+                _frameLights.Clear();
+                _frameLights.AddRange(sceneLights);
+                ParticleSystemComponent.CollectLights(entities, _frameLights);
+                pointLights = _frameLights;
 
-            //Update the mesh data for changes in physics etc.
-            meshMaterialLibrary.FlagMovedObjects(entities);
+                //Update the mesh data for changes in physics etc.
+                meshMaterialLibrary.FlagMovedObjects(entities);
 
-            //Reflection Probe components (their box meshes are hidden before any pass draws)
-            _reflectionProbes.Update(entities, scene, _graphicsDevice);
+                //Reflection Probe components (their box meshes are hidden before any pass draws)
+                _reflectionProbes.Update(entities, scene, _graphicsDevice);
 
-            //LOD components: pick each gameobject's level for this camera before any pass draws
-            meshMaterialLibrary.SelectLevelsOfDetail(entities, camera.Position);
+                //LOD components: pick each gameobject's level for this camera before any pass draws
+                meshMaterialLibrary.SelectLevelsOfDetail(entities, camera.Position);
 
-            //Check if we changed some drastic stuff for which we need to reload some elements
-            CheckRenderChanges(directionalLights);
+                //Check if we changed some drastic stuff for which we need to reload some elements
+                CheckRenderChanges(directionalLights);
+            }
 
             //Render ShadowMaps (their own screen-size culling threshold)
             MeshMaterialLibrary.SizeCullThreshold = Math.Max(GameSettings.g_sizecullthresholdshadow, 0);
             meshMaterialLibrary.SkipOccluded = false;
-            DrawShadowMaps(meshMaterialLibrary, entities, pointLights, directionalLights, camera);
+            using (FrameProfiler.Gpu("Shadows"))
+            {
+                DrawShadowMaps(meshMaterialLibrary, entities, pointLights, directionalLights, camera);
+            }
             MeshMaterialLibrary.SizeCullThreshold = 0;
 
             //Update SDFs
             if (IsSDFUsed(pointLights))
             {
-                _distanceFieldRenderModule.UpdateDistanceFieldTransformations(entities, _sdfDefinitions, _deferredEnvironmentMapRenderModule, _graphicsDevice, _spriteBatch, _lightAccumulationModule);
+                using (FrameProfiler.Gpu("SDF"))
+                {
+                    _distanceFieldRenderModule.UpdateDistanceFieldTransformations(entities, _sdfDefinitions, _deferredEnvironmentMapRenderModule, _graphicsDevice, _spriteBatch, _lightAccumulationModule);
+                }
             }
             //Render EnvironmentMaps
             //We do this either when pressing C or at the start of the program (_renderTargetCube == null) or when the game settings want us to do it every frame
             if (envSample.NeedsUpdate || GameSettings.g_envmapupdateeveryframe)
             {
-                DrawCubeMap(envSample.Position, meshMaterialLibrary, entities, pointLights, directionalLights, envSample, 300, gameTime, camera);
+                using (FrameProfiler.Gpu("CubeMap"))
+                {
+                    DrawCubeMap(envSample.Position, meshMaterialLibrary, entities, pointLights, directionalLights, envSample, 300, gameTime, camera);
+                }
                 envSample.NeedsUpdate = false;
             }
 
@@ -500,8 +509,11 @@ namespace Engine.Renderer
                 ReflectionProbes.Probe next = _reflectionProbes.NextCapture(camera.Position);
                 if (next != null)
                 {
-                    CaptureReflectionProbe(next, meshMaterialLibrary, entities, pointLights, directionalLights, gameTime, camera);
-                    _reflectionProbes.StoreCapture(next, scene);
+                    using (FrameProfiler.Gpu("ReflectionProbe"))
+                    {
+                        CaptureReflectionProbe(next, meshMaterialLibrary, entities, pointLights, directionalLights, gameTime, camera);
+                        _reflectionProbes.StoreCapture(next, scene);
+                    }
                 }
             }
 
@@ -509,12 +521,18 @@ namespace Engine.Renderer
             //the culling to run again whenever the threshold changes)
             MeshMaterialLibrary.SizeCullThreshold = Math.Max(GameSettings.g_sizecullthreshold, 0);
             if (_lastSizeCull != MeshMaterialLibrary.SizeCullThreshold) { _lastSizeCull = MeshMaterialLibrary.SizeCullThreshold; camera.HasChanged = true; }
-            UpdateViewProjection(camera, meshMaterialLibrary, entities);
-            MeshMaterialLibrary.SizeCullThreshold = 0;
+            using (FrameProfiler.Gpu("Culling"))
+            {
+                UpdateViewProjection(camera, meshMaterialLibrary, entities);
+                MeshMaterialLibrary.SizeCullThreshold = 0;
+            }
 
             //Rebuild cookie textures before the frame targets contain scene colour or reconstructed depth.
             if (GameSettings.g_forwardenable)
-                _forwardRenderModule.PrepareCookies(_graphicsDevice, camera, _boundingFrustum, pointLights);
+                using (FrameProfiler.Gpu("Cookies"))
+                {
+                    _forwardRenderModule.PrepareCookies(_graphicsDevice, camera, _boundingFrustum, pointLights);
+                }
 
             //What render features read: camera, G-buffer, time
             _renderFeatureContext = new RenderFeatureRenderModule.Context
@@ -539,17 +557,27 @@ namespace Engine.Renderer
                 _gBufferRenderModule.StaticViewProjection = _staticViewProjection;
                 _gBufferRenderModule.PreviousStaticViewProjection = _hasLastStaticViewProjection ? _lastStaticViewProjection : _staticViewProjection;
                 meshMaterialLibrary.SkipOccluded = GameSettings.g_occlusionculling;
-                DrawGBuffer(meshMaterialLibrary);
+                using (FrameProfiler.Gpu("GBuffer"))
+                    DrawGBuffer(meshMaterialLibrary);
 
                 //Occlusion queries against this G-buffer's depth, read next frame
-                _occlusionCulling.Update(_graphicsDevice, meshMaterialLibrary, _staticViewProjection, camera.Position);
-                GameStats.OccludedMeshes = _occlusionCulling.Occluded;
+                using (FrameProfiler.Gpu("OcclusionQueries"))
+                {
+                    _occlusionCulling.Update(_graphicsDevice, meshMaterialLibrary, _staticViewProjection, camera.Position);
+                    GameStats.OccludedMeshes = _occlusionCulling.Occluded;
+                }
 
                 //Deferred Decals
-                DrawDecals(decals);
+                using (FrameProfiler.Gpu("Decals"))
+                {
+                    DrawDecals(decals);
+                }
 
                 //Baked lightmaps of Lightmap Static gameobjects: indirect light, AO and the static lights' shadow mask
-                DrawLightmaps(entities);
+                using (FrameProfiler.Gpu("Lightmaps"))
+                {
+                    DrawLightmaps(entities);
+                }
             }
             finally
             {
@@ -560,22 +588,40 @@ namespace Engine.Renderer
             try
             {
                 //Draw Screen Space reflections to a different render target
-                DrawScreenSpaceReflections(gameTime);
+                using (FrameProfiler.Gpu("SSR"))
+                {
+                    DrawScreenSpaceReflections(gameTime);
+                }
 
                 //SSAO
-                DrawScreenSpaceAmbientOcclusion(camera);
+                using (FrameProfiler.Gpu("SSAO"))
+                {
+                    DrawScreenSpaceAmbientOcclusion(camera);
+                }
 
                 //Upsample/blur our SSAO / screen space shadows
-                DrawBilateralBlur();
+                using (FrameProfiler.Gpu("BilateralBlur"))
+                {
+                    DrawBilateralBlur();
+                }
 
                 // Froxel fog: medium injection, temporal resolve and transport scan (composed in DeferredCompose)
-                DrawFroxelFog(camera, entities, pointLights, directionalLights, scene, gameTime);
+                using (FrameProfiler.Gpu("FroxelFog"))
+                {
+                    DrawFroxelFog(camera, entities, pointLights, directionalLights, scene, gameTime);
+                }
 
                 //Light the scene
-                _lightAccumulationModule.DrawLights(pointLights, directionalLights, camera.Position, gameTime, _renderTargetLightBinding, _renderTargetDiffuse);
+                using (FrameProfiler.Gpu("DeferredLights"))
+                {
+                    _lightAccumulationModule.DrawLights(pointLights, directionalLights, camera.Position, gameTime, _renderTargetLightBinding, _renderTargetDiffuse);
+                }
 
                 //Draw the environment cube map as a fullscreen effect on all meshes
-                DrawEnvironmentMap(envSample, camera, gameTime);
+                using (FrameProfiler.Gpu("EnvironmentMap"))
+                {
+                    DrawEnvironmentMap(envSample, camera, gameTime);
+                }
             }
             finally
             {
@@ -589,10 +635,16 @@ namespace Engine.Renderer
                 //DrawEmissiveEffect(camera, meshMaterialLibrary, gameTime);
 
                 //Planar Reflection panes: their mirror images for the forward pass
-                DrawPlanarReflections(meshMaterialLibrary, camera, pointLights);
+                using (FrameProfiler.Gpu("PlanarReflections"))
+                {
+                    DrawPlanarReflections(meshMaterialLibrary, camera, pointLights);
+                }
 
                 //Compose the scene by combining our lighting data with the gbuffer data
-                _currentOutput = Compose(); //-> output _renderTargetComposed
+                using (FrameProfiler.Gpu("Compose"))
+                {
+                    _currentOutput = Compose(); //-> output _renderTargetComposed
+                }
 
                 //Render features: After Opaques (the forward pass reconstructs the depth it needs afterwards)
                 _currentOutput = DrawRenderFeatures(RenderFeatureEvent.AfterOpaques, _currentOutput, inPlace: true);
@@ -600,46 +652,70 @@ namespace Engine.Renderer
                 ///*_currentOutput =*/ DrawSubsurfaceScattering(_renderTargetSSS, meshMaterialLibrary);
 
                 //Forward
-                _currentOutput = DrawForward(_currentOutput, meshMaterialLibrary, camera, pointLights);
-                // The opaque depth is reconstructed for both forward passes.
-                if (!GameSettings.g_forwardenable)
+                using (FrameProfiler.Gpu("Forward"))
                 {
-                    _graphicsDevice.SetRenderTarget(_currentOutput);
-                    ReconstructDepth();
+                    _currentOutput = DrawForward(_currentOutput, meshMaterialLibrary, camera, pointLights);
+                    // The opaque depth is reconstructed for both forward passes.
+                    if (!GameSettings.g_forwardenable)
+                    {
+                        _graphicsDevice.SetRenderTarget(_currentOutput);
+                        ReconstructDepth();
+                    }
                 }
                 // Splash rings (MainSceneLogic.WaterSplashes) and raindrop rings on the water surface.
                 Particles.WaterSplashes splashes = GameFlow.SceneLogic?.WaterSplashes;
                 _waterRenderModule.Splashes = splashes;
                 _waterRenderModule.RainRipples = _surfaceWetness.Ripples;
-                _waterRenderModule.Draw(_graphicsDevice, meshMaterialLibrary, _viewProjection,
-                    camera, _renderTargetCubeMap, directionalLights, gameTime, _renderTargetDepth, _view, _g_FarClip);
+                using (FrameProfiler.Gpu("Water"))
+                {
+                    _waterRenderModule.Draw(_graphicsDevice, meshMaterialLibrary, _viewProjection,
+                        camera, _renderTargetCubeMap, directionalLights, gameTime, _renderTargetDepth, _view, _g_FarClip);
+                }
 
                 // Particle System components: fire, smoke, sparks... fading into the depth they read.
                 // Splash droplets and the bursts of broken Breakables have no gameobject and are passed alongside.
-                _particleRenderModule.Draw(_graphicsDevice, entities, camera, _view, _viewProjection,
-                    _renderTargetCubeMap, directionalLights, _renderTargetDepth, _g_FarClip,
-                    EngineParticles(splashes, GameFlow.SceneLogic?.BreakBursts), pointLights);
+                using (FrameProfiler.Gpu("Particles"))
+                {
+                    _particleRenderModule.Draw(_graphicsDevice, entities, camera, _view, _viewProjection,
+                        _renderTargetCubeMap, directionalLights, _renderTargetDepth, _g_FarClip,
+                        EngineParticles(splashes, GameFlow.SceneLogic?.BreakBursts), pointLights);
+                }
 
                 // Rain, sandstorm or snow: haze and particles over the opaque and transparent scene.
                 // Paused (pause menu): the particles hang in the air.
-                _weatherRenderModule.Update(scene?.Environment, GameFlow.Paused ? 0 : gameTime.ElapsedGameTime.TotalSeconds);
-                _weatherRenderModule.Draw(_graphicsDevice, scene?.Environment, camera, _view, _viewProjection,
-                    _renderTargetCubeMap, directionalLights, _renderTargetDepth, _g_FarClip, _fullScreenTriangle, _surfaceWetness);
+                using (FrameProfiler.Gpu("Weather"))
+                {
+                    _weatherRenderModule.Update(scene?.Environment, GameFlow.Paused ? 0 : gameTime.ElapsedGameTime.TotalSeconds);
+                    _weatherRenderModule.Draw(_graphicsDevice, scene?.Environment, camera, _view, _viewProjection,
+                        _renderTargetCubeMap, directionalLights, _renderTargetDepth, _g_FarClip, _fullScreenTriangle, _surfaceWetness);
+                }
 
                 //Render features: After Transparents
                 _currentOutput = DrawRenderFeatures(RenderFeatureEvent.AfterTransparents, _currentOutput, inPlace: true);
                 
                 //Compose the image and add information from previous frames to apply temporal super sampling
-                _currentOutput = TonemapAndCombineTemporalAntialiasing(_currentOutput); // -> output: _temporalAAOffFrame ? _renderTargetTAA_2 : _renderTargetTAA_1
+                using (FrameProfiler.Gpu("TAA"))
+                {
+                    _currentOutput = TonemapAndCombineTemporalAntialiasing(_currentOutput); // -> output: _temporalAAOffFrame ? _renderTargetTAA_2 : _renderTargetTAA_1
+                }
 
                 //Do Bloom
-                _currentOutput = DrawBloom(_currentOutput); // -> output: _renderTargetBloom
+                using (FrameProfiler.Gpu("Bloom"))
+                {
+                    _currentOutput = DrawBloom(_currentOutput); // -> output: _renderTargetBloom
+                }
 
                 //Eye adaptation: meter the final HDR image here, once per frame (RenderMode runs twice)
-                UpdateAutoExposure(_currentOutput, gameTime);
+                using (FrameProfiler.Gpu("AutoExposure"))
+                {
+                    UpdateAutoExposure(_currentOutput, gameTime);
+                }
 
                 //Bright lights burn an afterimage in (Post Processing > Retina Burn)
-                UpdateRetinaBurn(_currentOutput, gameTime);
+                using (FrameProfiler.Gpu("RetinaBurn"))
+                {
+                    UpdateRetinaBurn(_currentOutput, gameTime);
+                }
 
                 //Render features: After Bloom. Not in place: the image can be the TAA history.
                 _currentOutput = DrawRenderFeatures(RenderFeatureEvent.AfterBloom, _currentOutput, inPlace: false);
@@ -653,7 +729,8 @@ namespace Engine.Renderer
             try
             {
                 //Draw the final rendered image, change the output based on user input to show individual buffers/rendertargets
-                RenderMode(_currentOutput);
+                using (FrameProfiler.Gpu("FinalImage"))
+                    RenderMode(_currentOutput);
             }
             finally
             {
@@ -662,47 +739,51 @@ namespace Engine.Renderer
             
             //Draw the elements that we are hovering over with outlines
             if(GameSettings.e_enableeditor && GameStats.e_EnableSelection)
-                _editorRender.DrawIds(meshMaterialLibrary, decals, sceneLights, sceneDirectionalLights, envSample, debugEntities, _staticViewProjection, _view, editorData);
+                using (FrameProfiler.Gpu("IdPass"))
+                {
+                    _editorRender.DrawIds(meshMaterialLibrary, decals, sceneLights, sceneDirectionalLights, envSample, debugEntities, _staticViewProjection, _view, editorData);
+                }
 
             //Draw the final rendered image, change the output based on user input to show individual buffers/rendertargets
-            RenderMode(_currentOutput);
+            using (FrameProfiler.Gpu("FinalImage"))
+                RenderMode(_currentOutput);
 
-            //Draw signed distance field functions
-            DrawSignedDistanceFieldFunctions(camera);
+            using (FrameProfiler.Gpu("EditorOverlays"))
+            {
+                //Draw signed distance field functions
+                DrawSignedDistanceFieldFunctions(camera);
             
-            //Editor ground grid (Anvil's viewport Grid button), under the outlines and gizmos
-            _gridRenderModule.Draw(_graphicsDevice, camera, _view, _staticViewProjection, _renderTargetDepth, _g_FarClip, _fullScreenTriangle);
+                //Editor ground grid (Anvil's viewport Grid button), under the outlines and gizmos
+                _gridRenderModule.Draw(_graphicsDevice, camera, _view, _staticViewProjection, _renderTargetDepth, _g_FarClip, _fullScreenTriangle);
 
-            //Additional editor elements that overlay our screen
+                //Additional editor elements that overlay our screen
             
-            RenderEditorOverlays(editorData, meshMaterialLibrary, decals, sceneLights, sceneDirectionalLights, envSample, debugEntities);
+                RenderEditorOverlays(editorData, meshMaterialLibrary, decals, sceneLights, sceneDirectionalLights, envSample, debugEntities);
             
 
-            //Debug ray marching
-                CpuRayMarch(camera);
+                //Debug ray marching
+                    CpuRayMarch(camera);
 
-            //Baked lighting probes / volume bounds (Inspector > Lighting > Show Probes)
-            if (GameSettings.e_enableeditor && _lightingSettings != null && _lightingSettings.ShowProbes)
-                _lighting?.DrawDebug(_lightingSettings, _lightingSettings.AutoBounds
-                    ? (BoundingBox?)null
-                    : new BoundingBox(_lightingSettings.BoundsMin, _lightingSettings.BoundsMax));
+                //Baked lighting probes / volume bounds (Inspector > Lighting > Show Probes)
+                if (GameSettings.e_enableeditor && _lightingSettings != null && _lightingSettings.ShowProbes)
+                    _lighting?.DrawDebug(_lightingSettings, _lightingSettings.AutoBounds
+                        ? (BoundingBox?)null
+                        : new BoundingBox(_lightingSettings.BoundsMin, _lightingSettings.BoundsMax));
 
-            //Draw debug geometry
-            _helperGeometryRenderModule.Draw(_graphicsDevice, _staticViewProjection);
+                //Draw debug geometry
+                _helperGeometryRenderModule.Draw(_graphicsDevice, _staticViewProjection);
             
+            }
             meshMaterialLibrary.SkipOccluded = false;
 
             //Set up the frustum culling for the next frame (and keep this frame's transforms for the motion vectors)
-            meshMaterialLibrary.FrustumCullingFinalizeFrame(entities);
+            using (FrameProfiler.Gpu("FinalizeFrame"))
+            {
+                meshMaterialLibrary.FrustumCullingFinalizeFrame(entities);
+            }
             _lastStaticViewProjection = _staticViewProjection;
             _hasLastStaticViewProjection = true;
 
-            //Performance Profiler
-            if (GameSettings.d_profiler)
-            {
-                long performanceCurrentTime = _performanceTimer.ElapsedTicks;
-                GameStats.d_profileTotalRender = performanceCurrentTime;
-            }
             
             //return data we have recovered from the editor id, so we know what entity gets hovered/clicked on and can manipulate in the update function
             return new EditorLogic.EditorReceivedData
@@ -843,14 +924,6 @@ namespace Engine.Renderer
                 Math.Clamp(GameSettings.g_reflectionprobesize, 32, 1024), _prefilteredGlobal);
             _deferredEnvironmentMapRenderModule.SetGlobalProbe(_prefilteredGlobal);
 
-            //Performance Profiler
-            if (GameSettings.d_profiler)
-            {
-                long performanceCurrentTime = _performanceTimer.ElapsedTicks;
-                GameStats.d_profileDrawCubeMap = performanceCurrentTime - _performancePreviousTime;
-
-                _performancePreviousTime = performanceCurrentTime;
-            }
         }
 
         /// <summary>Captures and prefilters one Reflection Probe component (its box centre, with the baked indirect light).</summary>
@@ -1005,17 +1078,6 @@ namespace Engine.Renderer
             GameStats.shadowMaps = 0;
             GameStats.activeShadowMaps = 0;
             GameStats.EmissiveMeshDraws = 0;
-
-            //Profiler
-            if (GameSettings.d_profiler)
-            {
-                _performanceTimer.Restart();
-                _performancePreviousTime = 0;
-            }
-            else if (_performanceTimer.IsRunning)
-            {
-                _performanceTimer.Stop();
-            }
         }
 
         /// <summary>
@@ -1035,12 +1097,6 @@ namespace Engine.Renderer
                 Shaders.ReconstructDepthParameter_FarClip.SetValue(_g_FarClip);
             }
 
-            if (_g_SSReflectionNoise != GameSettings.g_SSReflectionNoise)
-            {
-                _g_SSReflectionNoise = GameSettings.g_SSReflectionNoise;
-                if (!_g_SSReflectionNoise) Shaders.ScreenSpaceReflectionParameter_Time.SetValue(0.0f);
-            }
-            
             //if (_hologramDraw != GameSettings.g_HologramDraw)
             //{
             //    _hologramDraw = GameSettings.g_HologramDraw;
@@ -1076,14 +1132,6 @@ namespace Engine.Renderer
                 _ssr = GameSettings.g_SSReflection;
             }
 
-            //Performance Profiler
-            if (GameSettings.d_profiler)
-            {
-                long performanceCurrentTime = _performanceTimer.ElapsedTicks;
-                GameStats.d_profileRenderChanges = performanceCurrentTime - _performancePreviousTime;
-
-                _performancePreviousTime = performanceCurrentTime;
-            }
         }
 
         /// <summary>
@@ -1113,14 +1161,6 @@ namespace Engine.Renderer
                     break;
                 }
 
-            //Performance Profiler
-            if (GameSettings.d_profiler)
-            {
-                long performanceCurrentTime = _performanceTimer.ElapsedTicks;
-                GameStats.d_profileDrawShadows = performanceCurrentTime - _performancePreviousTime;
-
-                _performancePreviousTime = performanceCurrentTime;
-            }
         }
         
         /// <summary>
@@ -1216,14 +1256,6 @@ namespace Engine.Renderer
 
             _lightAccumulationModule.UpdateViewProjection(_boundingFrustum, _viewProjectionHasChanged, _view, _inverseView, _viewIT, _projection, _viewProjection, _inverseViewProjection);
 
-            //Performance Profiler
-            if (GameSettings.d_profiler)
-            {
-                long performanceCurrentTime = _performanceTimer.ElapsedTicks;
-                GameStats.d_profileUpdateViewProjection = performanceCurrentTime - _performancePreviousTime;
-
-                _performancePreviousTime = performanceCurrentTime;
-            }
         }
 
         /// <summary>
@@ -1317,14 +1349,6 @@ namespace Engine.Renderer
         {
             _gBufferRenderModule.Draw(_graphicsDevice, _renderTargetBinding, meshMaterialLibrary, _viewProjection, _view);
             
-            //Performance Profiler
-            if (GameSettings.d_profiler)
-            {
-                long performanceCurrentTime = _performanceTimer.ElapsedTicks;
-                GameStats.d_profileDrawGBuffer = performanceCurrentTime - _performancePreviousTime;
-
-                _performancePreviousTime = performanceCurrentTime;
-            }
         }
 
         /// <summary>
@@ -1393,21 +1417,18 @@ namespace Engine.Renderer
             Shaders.ScreenSpaceReflectionParameter_TargetMap.SetValue(_renderTargetComposed);
             }
 
-            if (GameSettings.g_SSReflectionNoise)
-                Shaders.ScreenSpaceReflectionParameter_Time.SetValue((float)gameTime.TotalGameTime.TotalSeconds % 1000);
+            //A frame counter, not the clock: the pattern must differ every frame at any frame rate
+            _ssrFrame = (_ssrFrame + 1) % 64;
+            Shaders.ScreenSpaceReflectionParameter_FrameIndex.SetValue(GameSettings.g_SSReflectionNoise ? _ssrFrame : 0);
+            //Last frame's image is read where the hit was then, so reflections don't lag behind a turning camera
+            Shaders.ScreenSpaceReflectionParameter_Reproject.SetValue(GameSettings.g_taa);
+            Shaders.ScreenSpaceReflectionParameter_CurrentViewToPreviousViewProjection.SetValue(_currentViewToPreviousViewProjection);
 
             Shaders.ScreenSpaceReflectionParameter_Projection.SetValue(_projection);
             
             Shaders.ScreenSpaceReflectionEffect.CurrentTechnique.Passes[0].Apply();
             _fullScreenTriangle.Draw(_graphicsDevice);
 
-            if (GameSettings.d_profiler)
-            {
-                long performanceCurrentTime = _performanceTimer.ElapsedTicks;
-                GameStats.d_profileDrawSSR = performanceCurrentTime - _performancePreviousTime;
-
-                _performancePreviousTime = performanceCurrentTime;
-            }
 
         }
 
@@ -1433,14 +1454,6 @@ namespace Engine.Renderer
             Shaders.ScreenSpaceEffect.CurrentTechnique.Passes[0].Apply();
             _fullScreenTriangle.Draw(_graphicsDevice);
             
-            //Performance Profiler
-            if (GameSettings.d_profiler)
-            {
-                long performanceCurrentTime = _performanceTimer.ElapsedTicks;
-                GameStats.d_profileDrawScreenSpaceEffect = performanceCurrentTime - _performancePreviousTime;
-
-                _performancePreviousTime = performanceCurrentTime;
-            }
         }
 
         /// <summary>
@@ -1490,14 +1503,6 @@ namespace Engine.Renderer
                 _spriteBatch.End();
             }
 
-            //Performance Profiler
-            if (GameSettings.d_profiler)
-            {
-                long performanceCurrentTime = _performanceTimer.ElapsedTicks;
-                GameStats.d_profileDrawBilateralBlur = performanceCurrentTime - _performancePreviousTime;
-
-                _performancePreviousTime = performanceCurrentTime;
-            }
         }
         
         /// <summary>
@@ -1529,14 +1534,6 @@ namespace Engine.Renderer
 
             _deferredEnvironmentMapRenderModule.DrawEnvironmentMap(_graphicsDevice, camera, _view, _fullScreenTriangle, envSample, gameTime, GameSettings.g_SSReflection_FireflyReduction, GameSettings.g_SSReflection_FireflyThreshold);
 
-            //Performance Profiler
-            if (GameSettings.d_profiler)
-            {
-                long performanceCurrentTime = _performanceTimer.ElapsedTicks;
-                GameStats.d_profileDrawEnvironmentMap = performanceCurrentTime - _performancePreviousTime;
-
-                _performancePreviousTime = performanceCurrentTime;
-            }
         }
 
         /// <summary>
@@ -1561,14 +1558,6 @@ namespace Engine.Renderer
             //Matrix transformedViewProjection = _view * newProjection;
 
             ////meshMatLib.DrawEmissive(_graphicsDevice, camera, _viewProjection, transformedViewProjection, _inverseViewProjection, _renderTargetEmissive, _renderTargetDiffuse, _renderTargetSpecular, _lightBlendState, _assets.Sphere.Meshes, gameTime);
-            ////Performance Profiler
-            //if (GameSettings.d_profiler)
-            //{
-            //    long performanceCurrentTime = _performanceTimer.ElapsedTicks;
-            //    GameStats.d_profileDrawEmissive = performanceCurrentTime - _performancePreviousTime;
-
-            //    _performancePreviousTime = performanceCurrentTime;
-            //}
         }
 
         /// <summary>
@@ -1676,14 +1665,6 @@ namespace Engine.Renderer
             Shaders.DeferredCompose.CurrentTechnique.Passes[0].Apply();
             _fullScreenTriangle.Draw(_graphicsDevice);
 
-            //Performance Profiler
-            if (GameSettings.d_profiler)
-            {
-                long performanceCurrentTime = _performanceTimer.ElapsedTicks;
-                GameStats.d_profileCompose = performanceCurrentTime - _performancePreviousTime;
-
-                _performancePreviousTime = performanceCurrentTime;
-            }
 
             return _renderTargetComposed;
         }
@@ -1774,6 +1755,7 @@ namespace Engine.Renderer
         private RenderTarget2D DrawRenderFeatures(RenderFeatureEvent at, RenderTarget2D image, bool inPlace)
         {
             if (!RenderFeatureRenderModule.HasActive(at)) return image;
+            using var scope = FrameProfiler.Gpu("RenderFeatures");
             GraphicsDeviceDebugMarkers.BeginEventGroup(_graphicsDevice, "Render Features: " + at);
             try
             {
@@ -1882,6 +1864,7 @@ namespace Engine.Renderer
             GameSettings.g_BloomScale = post.BloomScale;
             GameSettings.g_FogDensityScale = post.FogDensityScale;
             GameSettings.g_RetinaBurn = post.RetinaBurn;
+            LookDevCapture.ReapplyOverrides();
         }
 
         //Colour lookup textures of post profiles (EnvironmentSettings.Post.LutPath), by content path; null = failed
@@ -2019,14 +2002,6 @@ namespace Engine.Renderer
                 fullScreenTriangle: _fullScreenTriangle, 
                 currentViewToPreviousViewProjection: _currentViewToPreviousViewProjection);
             
-            //Performance Profiler
-            if (GameSettings.d_profiler)
-            {
-                long performanceCurrentTime = _performanceTimer.ElapsedTicks;
-                GameStats.d_profileCombineTemporalAntialiasing = performanceCurrentTime - _performancePreviousTime;
-
-                _performancePreviousTime = performanceCurrentTime;
-            }
             
             return GameSettings.g_taa_tonemapped ? input : output;
         }
@@ -2115,14 +2090,6 @@ namespace Engine.Renderer
             }
 
 
-            //Performance Profiler
-            if (GameSettings.d_profiler)
-            {
-                long performanceCurrentTime = _performanceTimer.ElapsedTicks;
-                GameStats.d_profileDrawFinalRender = performanceCurrentTime - _performancePreviousTime;
-
-                _performancePreviousTime = performanceCurrentTime;
-            }
         }
 
         /// <summary>

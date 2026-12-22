@@ -3,6 +3,7 @@
 Moved from `CLAUDE.md`; read when the task touches this area.
 
 - Start over with an empty project: Anvil > Edit > **Project Settings...** > Delete Project (red, asks for the project name, Edit mode only). `Engine/Recources/ProjectReset.cs` removes everything outside `ProjectReset.KeptPaths` (shaders, fonts, `System`, scripts, built-in models) with its Content.mgcb entries and built copies, writes default System settings and makes `Scenes/Main.obsc` the only scene; `IEditorBridge.EnqueueResetProject` swaps in the empty scene and unregisters imported models first, and Anvil sends the source files to the Recycle Bin. Content the engine loads at boot must stay in `KeptPaths`. `ProjectReset.Plan` lists what would go without deleting.
+- Publish the editor and MCP installer as a GitHub release: follow `Docs/markdown/Releasing.md`, including its rules for agents.
 - Build the standalone game: Anvil > File > **Build...** (Ctrl+Shift+B, asks for the folder) or **Build and Run** (Ctrl+B, last folder, `Builds/<window name>` at first; `Builds/` is git-ignored). `Editor/Anvil/Services/GameBuilder.cs` runs a self-contained win-x64 Release `dotnet publish` of `Engine/Engine.csproj` and renames `Engine.exe` after Game Settings > window name; the folder is remembered in `Content/System/BuildSettings.json`. Builds ship saved files only, and loose runtime files need `CopyToPublishDirectory` in `Engine.csproj`.
 - Load a scene behind a loading screen (or in the background): `GameFlow.LoadSceneAsync("Level2")` from a script; `loadingScreen: false` keeps the running scene visible (show `load.Progress` yourself); `AllowSceneActivation = false` holds the built scene at 90% ("press any key"). Restyle the screen in `Content/UI/LoadingScreen.xml`/`.css` (keep the ids `LoadingScreen.cs` fills) or point `GameFlow.LoadingScreenDocument` at your own. Tune the per-frame build time with `GameFlow.LoadBudgetMs`.
 - Change the startup scene or build order: Anvil > Game Settings > Scenes, or `Engine/Content/System/SceneList.json` (index 0 boots the standalone game). Scripts switch scenes with `GameFlow.LoadScene(...)`; in Anvil, Stop returns to the edited scene.
@@ -62,4 +63,14 @@ Moved from `CLAUDE.md`; read when the task touches this area.
 - Create a 3D model without Blender: Anvil > Window > **Model Editor** (or Assets > **New Model...**), then Import as Asset. By hand or over MCP: an `.omodel` file, see `Model_Authoring.md`.
 - Create a level: Anvil > Window > **Map Editor**, pick a template; save the scene to write `Content/Maps/<name>.omap`. Over MCP: `maps_create`, `maps_edit`, `maps_check`, `scene_save`. See `Map_Authoring.md`.
 - Add a model shape: parse it in `ModelSpecParser` (and its field table), build its `GenMesh` in `Shapes`, add it to the Model Editor palette, document it in `Model_Authoring.md` and add a check in `ModelSpecChecks`.
+- Check that a change didn't slow the engine: `python Tools/Bench/bench.py build`, `run --label before`, make the change, `build`, `run --label after`, `compare <before> <after>` (exit 1 on a regression). Time a new system with a `FrameProfiler.Cpu`/`Gpu` scope, and add it to `Tools/Bench/suites.json` or `scenes.py` if nothing loads it. See `Docs/markdown/Performance.md`.
 - Add a map node type: field table and parsing in `MapSpecParser`, build it in a `MapCompiler` part, a `PlanKind` shape in `MapPlan` (drawn by `MapPlanCanvas` and `PlanPicture`), a tool in the Map Editor if it is placed by hand, the node table in `Map_Authoring.md` and a check in `MapChecks`.
+
+## Animate a menu
+CSS first: `transition`, `@keyframes` + `animation`, `:hover`/`:focus`. For entrances and pointer effects add
+`data-use="reveal tilt magnetic"` or a text tag (`split-text`); no script needed. See `Docs/markdown/UI_Components.md`.
+
+## Add a UI component
+Subclass `Vista.UIComponent` in `Vista/Components/`, register it in `ComponentLibrary.cs` (tag or `data-use` name),
+add a tile to `Content/UI/ComponentGallery.xml` and a row to `Docs/markdown/UI_Components.md`. A new shader: see
+"Adding a UI shader" there.

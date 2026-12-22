@@ -84,3 +84,6 @@ Tools/TexGen/cache/
 Tools/TexGen/.venv/
 Tools/TexGen/texgen.json
 __pycache__/
+
+# Benchmark runs and generated stress scenes (Tools/Bench/bench.py)
+Tools/Bench/out/

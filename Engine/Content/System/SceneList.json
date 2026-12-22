@@ -20,6 +20,7 @@
     "Scenes/WaterTest.obsc",
     "Scenes/AudioTest.obsc",
     "Scenes/SceneLoadingTest.obsc",
-    "Scenes/SceneLoadingArena.obsc"
+    "Scenes/SceneLoadingArena.obsc",
+    "Scenes/UIShowcase.obsc"
   ]
 }

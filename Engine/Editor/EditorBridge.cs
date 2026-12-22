@@ -58,6 +58,12 @@ namespace Engine.Editor
         private int _framesSinceLastPublish;
         private const int PublishEveryNFrames = 6;
 
+        /// <summary>
+        /// False in the standalone game: no editor reads the snapshots there, and building one for a large scene
+        /// costs milliseconds. On by default, so a headless bridge (the component checks) still publishes.
+        /// </summary>
+        internal bool PublishSnapshots = true;
+
         public IReadOnlyList<EditorObjectSnapshot> Snapshot => _snapshot;
         public int? SelectedId => _selectedId;
         public Vector3 SpawnPoint => _spawnPoint;
@@ -1212,6 +1218,7 @@ namespace Engine.Editor
             }
 
             // 4. Throttle snapshot publication.
+            if (!PublishSnapshots) return;
             _framesSinceLastPublish++;
             if (_framesSinceLastPublish < PublishEveryNFrames) return;
             _framesSinceLastPublish = 0;

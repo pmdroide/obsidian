@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Engine.Components;
+using Engine.Diagnostics;
 using Engine.Editor;
 using Engine.Entities;
 using Engine.Recources;
@@ -123,14 +124,16 @@ namespace Engine.Logic
                 return;
             }
             var ctx = new ScriptContext { Scene = s };
+            int cursor = 0;
             foreach (var e in s.BasicEntities.ToArray())
             {
-                if (!s.BasicEntities.Contains(e)) continue;
+                if (!StillListed(s.BasicEntities, e, ref cursor)) continue;
                 foreach (var component in e.Components.ToArray())
                 {
                     if (!e.Components.Contains(component)) continue;
                     try
                     {
+                        using var scope = FrameProfiler.Cpu(component.GetType().Name);
                         if (e.IsEnabled && component.Enabled) component.OnUpdate(e, gameTime);
                         else component.OnStop();
                     }
@@ -140,7 +143,11 @@ namespace Engine.Logic
                 ctx.Owner = e;
                 for (int i = 0; i < e.Scripts.Count; i++)
                 {
-                    try { e.Scripts[i].OnUpdate(ctx, gameTime); }
+                    try
+                    {
+                        using var scope = FrameProfiler.Cpu(e.Scripts[i].GetType().Name);
+                        e.Scripts[i].OnUpdate(ctx, gameTime);
+                    }
                     catch (Exception ex) { EditorBridge.Log("Script.OnUpdate threw: " + ex); }
                 }
             }
@@ -155,6 +162,24 @@ namespace Engine.Logic
                     }
                     catch (Exception ex) { EditorBridge.Log("Camera component OnUpdate threw: " + ex); }
                 }
+        }
+
+        /// <summary>
+        /// Whether <paramref name="item"/>, the next one of a copy of <paramref name="list"/>, is still in the list
+        /// (scripts add and remove objects while the copy is walked). <paramref name="cursor"/> is where it should
+        /// be, so an unchanged list costs one comparison per item; only after a removal is the list searched.
+        /// </summary>
+        internal static bool StillListed<T>(List<T> list, T item, ref int cursor) where T : class
+        {
+            if (cursor < list.Count && ReferenceEquals(list[cursor], item))
+            {
+                cursor++;
+                return true;
+            }
+            int at = list.IndexOf(item);
+            if (at < 0) return false;
+            cursor = at + 1;
+            return true;
         }
 
         /// <summary>

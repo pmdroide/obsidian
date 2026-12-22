@@ -18,6 +18,7 @@ public static class ScriptRegistry
         Register<FreecamScript>(FreecamScript.ScriptId, "Freecam");
         Register<CameraBodyScript>(CameraBodyScript.ScriptId, "Camera Body");
         Register<MainMenuScript>(MainMenuScript.ScriptId, "Main Menu");
+        Register<UIShowcaseScript>(UIShowcaseScript.ScriptId, "UI Showcase");
         Register<MultiplayerTestScript>(MultiplayerTestScript.ScriptId, "Multiplayer Test");
         Register<CollisionTestPlayerScript>(CollisionTestPlayerScript.ScriptId, "Collision Test Player");
         Register<TriggerZoneScript>(TriggerZoneScript.ScriptId, "Trigger Zone");

@@ -44,8 +44,10 @@ namespace Engine.Logic
             mouseLastState = mouseState;
             keyboardLastState = keyboardState;
 
-            mouseState = FilterHostMouse(Mouse.GetState());
-            keyboardState = HostBridge != null && HostBridge.IsHostedByEditor && !HostBridge.IsHostPointerOverViewport
+            // In a --bench run the mouse and keyboard of the person at the PC don't reach the game.
+            mouseState = LookDevCapture.Benchmarking ? default : FilterHostMouse(Mouse.GetState());
+            keyboardState = LookDevCapture.Benchmarking ||
+                            HostBridge != null && HostBridge.IsHostedByEditor && !HostBridge.IsHostPointerOverViewport
                 ? default : Keyboard.GetState();
 
             // Editor camera gets the full DCC-style control set (RMB orbit, MMB pan,

@@ -15,6 +15,10 @@ namespace Engine
         static void Main(string[] args)
         {
             Logic.CrashHandler.Install("Obsidian", args);
+            // Content paths are relative to the game's folder, but `dotnet run` and shells start it elsewhere.
+            // File arguments are made absolute first (LookDevCapture reads them when first touched).
+            _ = Logic.LookDevCapture.Active;
+            System.IO.Directory.SetCurrentDirectory(AppContext.BaseDirectory);
             try
             {
                 using (var game = new Engine())

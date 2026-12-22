@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using AngleSharp;
 using AngleSharp.Dom;
 using AngleSharp.Css;
+using AngleSharp.Css.Dom;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
@@ -43,17 +44,31 @@ namespace Vista
         /// <summary>Raised on the calling thread after <see cref="Load"/> replaces the document.</summary>
         public event Action Loaded;
 
-        private Texture2D _blankTexture;
         private GraphicsDevice _graphicsDevice;
         private readonly Dictionary<IElement, UIElement> _views = new Dictionary<IElement, UIElement>();
-        private readonly Dictionary<string, Texture2D> _gradients = new Dictionary<string, Texture2D>();
-        private readonly Func<CssGradient, string, Texture2D> _gradientLookup;
+        private Dictionary<string, Keyframes> _keyframes = new Dictionary<string, Keyframes>();
+        private Dictionary<string, string> _rootVariables = new Dictionary<string, string>();
+        private readonly List<UIElement> _mounted = new List<UIElement>();
+        private bool _needsMount;
+        internal bool TreeChanged;
+
+        /// <summary>Where Vista reports component errors.</summary>
+        public static Action<string> Log = message => System.Diagnostics.Debug.WriteLine(message);
+        public UIPointer Pointer { get; } = new UIPointer();
+        /// <summary>The element with keyboard or gamepad focus (<c>[data-focus]</c>).</summary>
+        public UIElement Focused { get; private set; }
+        /// <summary>Raised with the element that was clicked (or activated while focused).</summary>
+        public event Action<IElement> Clicked;
+
+        private Vector2 _pointerViewport;
+        private bool _pointerDown, _pointerActive;
+        private int _wheel;
+        private UIElement _pressed;
 
         public UIManager(GraphicsDevice device, UIFontRegistry fonts = null)
         {
             _graphicsDevice = device;
             Fonts = fonts ?? new UIFontRegistry();
-            _gradientLookup = GetGradientTexture;
 
             var renderDevice = new VistaRenderDevice
             {
@@ -72,9 +87,6 @@ namespace Vista
                 .WithRenderDevice(renderDevice);
 
             _context = BrowsingContext.New(config);
-
-            _blankTexture = new Texture2D(device, 1, 1);
-            _blankTexture.SetData(new[] { Color.White });
         }
 
         /// <summary>
@@ -106,16 +118,31 @@ namespace Vista
         public async Task LoadUIAsync(string xmlPath, string cssPath)
         {
             string xmlContent = await File.ReadAllTextAsync(xmlPath).ConfigureAwait(false);
-            string cssContent = UIStyles.RewriteRadialGradients(await File.ReadAllTextAsync(cssPath).ConfigureAwait(false));
+            string cssContent = UICssRewriter.Rewrite(await File.ReadAllTextAsync(cssPath).ConfigureAwait(false));
+            xmlContent = RewriteStyleAttributes(xmlContent);
 
             // ConfigureAwait(false) prevents deadlocking on the game's main synchronization loop
             IDocument document = await _context.OpenAsync(req => req.Content($"<style>{BaseCss}\n{cssContent}</style>{xmlContent}"))
                                                .ConfigureAwait(false);
             if (document.Body == null) return;
 
+            var keyframes = new Dictionary<string, Keyframes>();
+            foreach (IStyleSheet sheet in document.StyleSheets)
+                if (sheet is ICssStyleSheet css)
+                    foreach (ICssRule rule in css.Rules)
+                        if (rule is ICssKeyframesRule frames) keyframes[frames.Name] = Keyframes.From(frames);
+            var variables = new Dictionary<string, string>();
+            var rootStyle = document.DefaultView?.GetStyleCollection().ComputeCascadedStyle(document.DocumentElement);
+            if (rootStyle != null)
+                foreach (ICssProperty property in rootStyle)
+                    if (property.Name.StartsWith("--") && !property.Name.StartsWith("--v-")) variables[property.Name] = property.Value;
+
             // Build the whole tree before publishing it, so the game thread never sees half of it.
             var views = new Dictionary<IElement, UIElement>();
             UIElement root = BuildTree(document.Body, null, views, null);
+            foreach (UIElement view in views.Values) view.Manager = this;
+            _keyframes = keyframes;
+            _rootVariables = variables;
             lock (_views)
             {
                 _views.Clear();
@@ -123,7 +150,18 @@ namespace Vista
             }
             Document = document;
             RootView = root;
+            _needsMount = true;
         }
+
+        private static string RewriteStyleAttributes(string xml) =>
+            System.Text.RegularExpressions.Regex.Replace(xml, "style=\"([^\"]*)\"", match =>
+            {
+                string rewritten = UICssRewriter.Rewrite("{" + match.Groups[1].Value + "}");
+                return "style=\"" + rewritten.Substring(1, rewritten.Length - 2) + "\"";
+            });
+
+        internal Keyframes FindKeyframes(string name) => name != null && _keyframes.TryGetValue(name, out var frames) ? frames : null;
+        internal string RootVariable(string name) => _rootVariables.TryGetValue(name, out string value) ? value : null;
 
         /// <summary>
         /// Loads the document on the calling thread (blocking). AngleSharp runs on the thread pool,
@@ -170,6 +208,8 @@ namespace Vista
                 _views.Clear();
                 foreach (var pair in views) _views[pair.Key] = pair.Value;
             }
+            foreach (UIElement view in views.Values) view.Manager = this;
+            _needsMount = true;
             // Selectors like :nth-child or :empty may now match differently: restyle everything
             // (cheap enough for an explicit, occasional call).
             root.MarkSubtreeDirty();
@@ -244,6 +284,15 @@ namespace Vista
             return RootView.HitTest(new Vector2(viewportPosition.X / Scale, viewportPosition.Y / Scale));
         }
 
+        /// <summary>The host's mouse for the next <see cref="Update"/>, in viewport pixels.</summary>
+        public void SetPointer(Vector2 viewportPosition, bool down, int wheel, bool active)
+        {
+            _pointerViewport = viewportPosition;
+            _pointerDown = down;
+            _wheel = wheel;
+            _pointerActive = active;
+        }
+
         public void Update(GameTime gameTime)
         {
             UIElement root = RootView;
@@ -251,63 +300,246 @@ namespace Vista
 
             Rectangle viewport = _graphicsDevice.Viewport.Bounds;
             Scale = ReferenceHeight > 0 ? Math.Max(0.01f, viewport.Height / ReferenceHeight) : 1f;
-            float dt = gameTime == null ? 0f : (float)gameTime.ElapsedGameTime.TotalSeconds;
-            root.CalculateLayout(new Vector4(0, 0, viewport.Width / Scale, viewport.Height / Scale), 1f, dt);
+            CanvasSize = new Vector2(viewport.Width / Scale, viewport.Height / Scale);
+            var canvas = new Vector4(0, 0, CanvasSize.X, CanvasSize.Y);
+            float dt = gameTime == null ? 0f : Math.Min(0.1f, (float)gameTime.ElapsedGameTime.TotalSeconds);
+            Time += UIMotion.Reduced ? 0 : dt;
+
+            if (_needsMount)
+            {
+                root.CalculateLayout(canvas, 1f, 0f);
+                Mount();
+                root = RootView;
+                root.CalculateLayout(canvas, 1f, 0f);
+            }
+            UpdatePointer(root);
+            ResetMotion(root);
+            foreach (UIElement element in _mounted)
+                foreach (UIComponent component in element.Components)
+                    component.Update(dt);
+            if (TreeChanged) { TreeChanged = false; Refresh(); }
+            RootView.CalculateLayout(canvas, 1f, dt);
         }
 
-        public void Draw(SpriteBatch spriteBatch)
+        /// <summary>Size of the canvas in UI units.</summary>
+        public Vector2 CanvasSize { get; private set; }
+        /// <summary>Seconds this document has been running (stops with reduced motion).</summary>
+        public float Time { get; private set; }
+
+        private static void ResetMotion(UIElement element)
+        {
+            element.MotionTransform = UITransform.Identity;
+            element.MotionOpacity = 1f;
+            element.MotionBlur = 0f;
+            foreach (UIElement child in element.Children) ResetMotion(child);
+        }
+
+        private void Mount()
+        {
+            _needsMount = false;
+            var all = new List<UIElement>();
+            Collect(RootView, all);
+            // Elements that left the tree lose their components; the ones that stay keep theirs.
+            for (int i = _mounted.Count - 1; i >= 0; i--)
+                if (!all.Contains(_mounted[i])) Unmount(i);
+            foreach (UIElement element in all)
+            {
+                if (element.Components != null) continue;
+                List<UIComponent> components = UIComponents.Create(element.DomNode);
+                if (components == null) continue;
+                element.Components = components;
+                _mounted.Add(element);
+                foreach (UIComponent component in components) component.Mount(element, this);
+            }
+            if (TreeChanged) { TreeChanged = false; Refresh(); Mount(); }
+        }
+
+        private void Unmount(int index)
+        {
+            foreach (UIComponent component in _mounted[index].Components) component.Unmount();
+            _mounted[index].Components = null;
+            _mounted.RemoveAt(index);
+        }
+
+        private static void Collect(UIElement element, List<UIElement> into)
+        {
+            into.Add(element);
+            foreach (UIElement child in element.Children) Collect(child, into);
+        }
+
+        ////////////////////////////////////////////////////////////////////////////////
+        //  POINTER AND FOCUS
+        ////////////////////////////////////////////////////////////////////////////////
+
+        private static bool IsInteractive(IElement e) =>
+            e.LocalName is "button" or "a" || e.HasAttribute("data-hover") || e.HasAttribute("data-use") || e.HasAttribute("data-focus");
+
+        private void UpdatePointer(UIElement root)
+        {
+            Vector2 position = _pointerViewport / Scale;
+            Pointer.Delta = position - Pointer.Position;
+            Pointer.Position = position;
+            Pointer.Pressed = _pointerDown && !Pointer.Down;
+            Pointer.Released = !_pointerDown && Pointer.Down;
+            Pointer.Down = _pointerDown;
+            Pointer.Wheel = _pointerActive ? _wheel : 0;
+            Pointer.Active = _pointerActive;
+
+            var chain = new HashSet<UIElement>();
+            for (UIElement e = _pointerActive ? root.HitTest(position) : null; e != null; e = e.Parent) chain.Add(e);
+            var left = new List<UIElement>();
+            foreach (UIElement e in Pointer.Hovered)
+                if (!chain.Contains(e)) left.Add(e);
+            foreach (UIElement e in left)
+            {
+                Pointer.Hovered.Remove(e);
+                Hover(e, false);
+            }
+            foreach (UIElement e in chain)
+                if (Pointer.Hovered.Add(e)) Hover(e, true);
+
+            // The mouse takes over from the keyboard focus when it moves.
+            if (Pointer.Delta.LengthSquared() > 4 && Focused != null) Focus(null);
+
+            if (Pointer.Pressed && _pointerActive)
+            {
+                _pressed = null;
+                foreach (UIElement e in chain)
+                {
+                    if (_pressed == null || e.Parent == _pressed || IsDescendant(e, _pressed)) _pressed = e;
+                    e.Components?.ForEach(c => c.Press());
+                    if (IsInteractive(e.DomNode)) SetClass(e.DomNode, "v-active", true);
+                }
+            }
+            if (Pointer.Released)
+            {
+                foreach (UIElement e in chain)
+                {
+                    e.Components?.ForEach(c => c.Release());
+                    if (IsInteractive(e.DomNode)) SetClass(e.DomNode, "v-active", false);
+                }
+                if (_pressed != null && chain.Contains(_pressed)) Click(_pressed);
+                _pressed = null;
+            }
+        }
+
+        private static bool IsDescendant(UIElement element, UIElement of)
+        {
+            for (UIElement e = element.Parent; e != null; e = e.Parent)
+                if (e == of) return true;
+            return false;
+        }
+
+        private void Hover(UIElement element, bool over)
+        {
+            if (element.Components != null)
+                foreach (UIComponent component in element.Components)
+                    if (over) component.Enter(); else component.Leave();
+            if (!IsInteractive(element.DomNode)) return;
+            SetClass(element.DomNode, "v-hover", over);
+            if (!over) SetClass(element.DomNode, "v-active", false);
+        }
+
+        private void Click(UIElement target)
+        {
+            for (UIElement e = target; e != null; e = e.Parent) e.Components?.ForEach(c => c.Click());
+            Clicked?.Invoke(target.DomNode);
+        }
+
+        public void Focus(UIElement element)
+        {
+            if (Focused == element) return;
+            if (Focused != null) SetClass(Focused.DomNode, "v-focus", false);
+            Focused = element;
+            if (element == null) return;
+            SetClass(element.DomNode, "v-focus", true);
+            for (UIElement e = element.Parent; e != null; e = e.Parent)
+                e.Components?.ForEach(c => (c as IScrollsIntoView)?.ScrollIntoView(element));
+        }
+
+        /// <summary>Moves the focus to the nearest <c>[data-focus]</c> element that way ((0,1) = down).</summary>
+        public void MoveFocus(Vector2 direction)
+        {
+            var candidates = new List<UIElement>();
+            foreach (IElement node in QueryAll("[data-focus]"))
+                if (Find(node) is { IsVisible: true } view) candidates.Add(view);
+            if (candidates.Count == 0) return;
+            if (Focused == null || !candidates.Contains(Focused)) { Focus(candidates[0]); return; }
+            Vector2 from = Focused.Position + Focused.Size * 0.5f;
+            UIElement best = null;
+            float bestScore = float.MaxValue;
+            foreach (UIElement candidate in candidates)
+            {
+                Vector2 to = candidate.Position + candidate.Size * 0.5f - from;
+                float along = Vector2.Dot(to, direction);
+                if (candidate == Focused || along <= 1) continue;
+                float score = along + Math.Abs(to.X * direction.Y - to.Y * direction.X) * 2;
+                if (score < bestScore) { best = candidate; bestScore = score; }
+            }
+            if (best != null) Focus(best);
+        }
+
+        /// <summary>Enter or gamepad A on the focused element.</summary>
+        public void ActivateFocused()
+        {
+            if (Focused != null) Click(Focused);
+        }
+
+        /// <summary>The component of the first element matching <paramref name="selector"/>.</summary>
+        public T Component<T>(string selector) where T : UIComponent => Get(selector)?.Component<T>();
+
+        ////////////////////////////////////////////////////////////////////////////////
+        //  DRAW
+        ////////////////////////////////////////////////////////////////////////////////
+
+        /// <summary>Renders what needs a texture first. Call before anything is drawn to the back buffer.</summary>
+        public void Prepare(UIRenderer renderer)
         {
             UIElement root = RootView;
             if (root == null) return;
-            root.Draw(spriteBatch, _blankTexture, Fonts, _gradientLookup);
+            UIElement backdrop = Get("[data-backdrop]");
+            float blur = 0;
+            foreach (IElement node in QueryAll("[data-glass]"))
+                blur = Math.Max(blur, Find(node)?.Style?.BackdropBlur ?? 0);
+            if (backdrop is { IsVisible: true } && blur > 0 && OnCanvas(backdrop))
+                renderer.PrepareBackdrop(backdrop, blur, Scale, CanvasSize);
+            PrepareBlurred(renderer, root);
         }
 
-        /// <summary>Bakes a gradient into a small texture that SpriteBatch stretches over the element.</summary>
-        private Texture2D GetGradientTexture(CssGradient gradient, string key)
-        {
-            if (_gradients.TryGetValue(key, out var cached)) return cached;
+        private bool OnCanvas(UIElement e) =>
+            e.Position.Y < CanvasSize.Y && e.Position.Y + e.Size.Y > 0 && e.Position.X < CanvasSize.X && e.Position.X + e.Size.X > 0;
 
-            Texture2D texture;
-            if (gradient.Kind == GradientKind.Radial)
+        private void PrepareBlurred(UIRenderer renderer, UIElement element)
+        {
+            if (!element.IsVisible) return;
+            if (element.EffectiveBlur > 0.5f)
             {
-                const int size = 128;
-                var data = new Color[size * size];
-                for (int y = 0; y < size; y++)
-                    for (int x = 0; x < size; x++)
-                    {
-                        // Ellipse reaching the corners (CSS's default farthest-corner).
-                        float u = (x + 0.5f) / size * 2f - 1f, v = (y + 0.5f) / size * 2f - 1f;
-                        data[y * size + x] = UIStyles.Premultiply(gradient.Sample(MathF.Sqrt(u * u + v * v) / MathF.Sqrt(2f)), 1f);
-                    }
-                texture = new Texture2D(_graphicsDevice, size, size);
-                texture.SetData(data);
+                if (OnCanvas(element)) renderer.PrepareBlur(element, Scale, CanvasSize);
+                return;
             }
-            else
-            {
-                const int steps = 256;
-                bool vertical = gradient.Angle == 0 || gradient.Angle == 180;
-                bool reverse = gradient.Angle == 0 || gradient.Angle == 270;
-                var data = new Color[steps];
-                for (int i = 0; i < steps; i++)
-                {
-                    float t = (i + 0.5f) / steps;
-                    data[i] = UIStyles.Premultiply(gradient.Sample(reverse ? 1f - t : t), 1f);
-                }
-                texture = vertical ? new Texture2D(_graphicsDevice, 1, steps) : new Texture2D(_graphicsDevice, steps, 1);
-                texture.SetData(data);
-            }
-            _gradients[key] = texture;
-            return texture;
+            foreach (UIElement child in element.Children) PrepareBlurred(renderer, child);
+        }
+
+        public void Draw(UIRenderer renderer)
+        {
+            UIElement root = RootView;
+            if (root == null) return;
+            renderer.Begin(Scale, CanvasSize);
+            root.Draw(renderer);
+            renderer.End();
         }
 
         public void Dispose()
         {
-            foreach (var texture in _gradients.Values) texture.Dispose();
-            _gradients.Clear();
-            _blankTexture?.Dispose();
-            _blankTexture = null;
+            for (int i = _mounted.Count - 1; i >= 0; i--) Unmount(i);
             _context?.Dispose();
             _context = null;
         }
+    }
+
+    /// <summary>A component that can bring one of its descendants into view.</summary>
+    public interface IScrollsIntoView
+    {
+        void ScrollIntoView(UIElement element);
     }
 }

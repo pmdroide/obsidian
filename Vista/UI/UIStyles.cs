@@ -28,24 +28,60 @@ namespace Vista
 
     public enum GradientKind { Linear, Radial }
 
-    /// <summary>
-    /// A parsed <c>linear-gradient</c>/<c>radial-gradient</c>. Linear angles snap to the nearest axis
-    /// (to top/right/bottom/left); colour stops are spaced evenly (stop positions are ignored).
-    /// </summary>
+    /// <summary>A <c>box-shadow</c> layer.</summary>
+    public struct BoxShadow
+    {
+        public Vector2 Offset;
+        public float Blur, Spread;
+        public Vector4 Color;
+        public bool Inset;
+    }
+
+    /// <summary>A parsed <c>linear-gradient</c>/<c>radial-gradient</c>. Stops without a position are spread evenly.</summary>
     public sealed class CssGradient
     {
         public GradientKind Kind;
         /// <summary>Linear only: 0 = to top, 90 = to right, 180 = to bottom, 270 = to left.</summary>
-        public int Angle = 180;
+        public float Angle = 180;
         /// <summary>Straight (non-premultiplied) RGBA stops, 0..1.</summary>
         public readonly List<Vector4> Stops = new List<Vector4>();
+        /// <summary>Position of each stop, 0..1; NaN until <see cref="SpreadPositions"/> fills it in.</summary>
+        public readonly List<float> Positions = new List<float>();
+
+        /// <summary>True when the angle is one of the four axes and the stops are evenly spaced.</summary>
+        public bool IsSimple
+        {
+            get
+            {
+                if (Angle % 90 != 0) return false;
+                for (int i = 0; i < Positions.Count; i++)
+                    if (Stops.Count > 1 && MathF.Abs(Positions[i] - i / (float)(Stops.Count - 1)) > 0.005f) return false;
+                return true;
+            }
+        }
+
+        internal void SpreadPositions()
+        {
+            if (Positions.Count == 0) return;
+            if (float.IsNaN(Positions[0])) Positions[0] = 0;
+            if (float.IsNaN(Positions[^1])) Positions[^1] = 1;
+            for (int i = 1; i < Positions.Count; i++)
+            {
+                if (!float.IsNaN(Positions[i])) continue;
+                int next = i;
+                while (float.IsNaN(Positions[next])) next++;
+                for (int k = i; k < next; k++)
+                    Positions[k] = MathHelper.Lerp(Positions[i - 1], Positions[next], (k - i + 1f) / (next - i + 1f));
+            }
+        }
 
         public Vector4 Sample(float t)
         {
-            if (Stops.Count == 1) return Stops[0];
-            t = MathHelper.Clamp(t, 0f, 1f) * (Stops.Count - 1);
-            int i = Math.Min((int)t, Stops.Count - 2);
-            return Vector4.Lerp(Stops[i], Stops[i + 1], t - i);
+            if (Stops.Count == 1 || t <= Positions[0]) return Stops[0];
+            for (int i = 1; i < Stops.Count; i++)
+                if (t <= Positions[i])
+                    return Vector4.Lerp(Stops[i - 1], Stops[i], (t - Positions[i - 1]) / Math.Max(0.0001f, Positions[i] - Positions[i - 1]));
+            return Stops[^1];
         }
     }
 
@@ -176,15 +212,21 @@ namespace Vista
             for (int i = 0; i < parts.Count; i++)
             {
                 string part = parts[i].Trim();
-                if (i == 0 && TryParseDirection(part, kind, out int angle, out bool radialMarker))
+                if (i == 0 && TryParseDirection(part, kind, out float angle, out bool radialMarker))
                 {
                     gradient.Angle = angle;
                     if (radialMarker) gradient.Kind = GradientKind.Radial;
                     continue;
                 }
                 string colorToken = FirstColorToken(part);
-                if (colorToken != null) gradient.Stops.Add(ParseColorVector(colorToken));
+                if (colorToken == null) continue;
+                gradient.Stops.Add(ParseColorVector(colorToken));
+                float position = float.NaN;
+                string rest = part.Replace(colorToken, " ").Trim();
+                if (rest.EndsWith("%") && TryFloat(rest.Split(' ')[0].TrimEnd('%'), out float percent)) position = percent / 100f;
+                gradient.Positions.Add(position);
             }
+            gradient.SpreadPositions();
             return gradient.Stops.Count > 0 ? gradient : null;
         }
 
@@ -259,7 +301,41 @@ namespace Vista
             return sb.ToString();
         }
 
-        private static bool TryParseDirection(string part, GradientKind kind, out int angle, out bool radialMarker)
+        /// <summary>Parses up to two <c>box-shadow</c> layers; null for <c>none</c>.</summary>
+        public static List<BoxShadow> ParseBoxShadows(string cssValue)
+        {
+            if (string.IsNullOrWhiteSpace(cssValue)) return null;
+            string v = cssValue.Trim().ToLowerInvariant();
+            if (v == "none" || v == "initial") return null;
+            var shadows = new List<BoxShadow>();
+            foreach (string layer in SplitTopLevel(v, ','))
+            {
+                string rest = layer;
+                var shadow = new BoxShadow { Color = new Vector4(0, 0, 0, 0.5f) };
+                string colorToken = FirstColorToken(rest);
+                if (colorToken != null)
+                {
+                    shadow.Color = ParseColorVector(colorToken);
+                    rest = rest.Replace(colorToken, " ");
+                }
+                var lengths = new List<float>();
+                foreach (string token in rest.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    if (token == "inset") { shadow.Inset = true; continue; }
+                    CssLength length = ParseLength(token);
+                    if (length.Unit == LengthUnit.Pixels) lengths.Add(length.Value);
+                }
+                if (lengths.Count < 2) continue;
+                shadow.Offset = new Vector2(lengths[0], lengths[1]);
+                shadow.Blur = lengths.Count > 2 ? Math.Max(0, lengths[2]) : 0;
+                shadow.Spread = lengths.Count > 3 ? lengths[3] : 0;
+                if (shadow.Color.W > 0) shadows.Add(shadow);
+                if (shadows.Count == 2) break;
+            }
+            return shadows.Count > 0 ? shadows : null;
+        }
+
+        private static bool TryParseDirection(string part, GradientKind kind, out float angle, out bool radialMarker)
         {
             angle = 180;
             radialMarker = false;
@@ -279,8 +355,7 @@ namespace Vista
             else if (part.EndsWith("rad") && TryFloat(part.Substring(0, part.Length - 3), out float rad)) degrees = MathHelper.ToDegrees(rad);
             else return false;
             radialMarker = Math.Abs(degrees - RadialMarkerDegrees) < 0.05f;
-            int snapped =(int)Math.Round(((degrees % 360f) + 360f) % 360f / 90f) % 4;
-            angle = snapped * 90;
+            angle = radialMarker ? 0 : ((degrees % 360f) + 360f) % 360f;
             return true;
         }
 
@@ -306,7 +381,7 @@ namespace Vista
             return null;
         }
 
-        private static List<string> SplitTopLevel(string text, char separator)
+        internal static List<string> SplitTopLevel(string text, char separator)
         {
             var parts = new List<string>();
             int depth = 0, start = 0;
@@ -325,7 +400,7 @@ namespace Vista
             return parts;
         }
 
-        private static bool TryFloat(string s, out float value) =>
+        internal static bool TryFloat(string s, out float value) =>
             float.TryParse(s.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out value);
     }
 }

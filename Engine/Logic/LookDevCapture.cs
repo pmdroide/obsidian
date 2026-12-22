@@ -5,8 +5,10 @@ using Engine.Components;
 using Engine.Editor;
 using Engine.Entities;
 using Engine.Recources;
+using Engine.Scripting;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Input;
 
 namespace Engine.Logic
 {
@@ -24,6 +26,10 @@ namespace Engine.Logic
     public static class LookDevCapture
     {
         public static bool Active { get; private set; }
+        /// <summary>A --bench run: the frame profiler is on and the capture ends with the benchmark's JSON.</summary>
+        public static bool Benchmarking => Active && Bench != null;
+        /// <summary>The benchmark options of this run; null without --bench.</summary>
+        public static BenchmarkOptions Bench { get; private set; }
         public static string ScenePath { get; private set; }
         public static string ShotPath { get; private set; }
         public static int Frames { get; private set; } = 90;
@@ -45,28 +51,40 @@ namespace Engine.Logic
         public const string MaterialTargetPrefix = "MaterialLab.Target";
         private static MainSceneLogic _sceneLogic;
         private static readonly System.Collections.Generic.List<(string Name, string Value)> Overrides = new();
+        // The parsed overrides, ready to set again without allocating.
+        private static readonly System.Collections.Generic.List<Action> Applied = new();
         private static bool _bakeStarted;
 
         private static int _frame;
+        private static BenchmarkRun _benchmark;
+        /// <summary>The scene's file, for loading it again.</summary>
+        internal static string FullScenePath { get; private set; }
 
         static LookDevCapture() => Parse(Environment.GetCommandLineArgs());
 
-        /// <summary>Reads the capture options; <see cref="Active"/> when a scene and a shot path are both given.</summary>
+        /// <summary>Reads the capture options; <see cref="Active"/> when a scene and a shot or benchmark path are given.</summary>
         public static void Parse(string[] args)
         {
+            var bench = new BenchmarkOptions();
             for (int i = 0; i < args.Length; i++)
             {
                 string next = i + 1 < args.Length ? args[i + 1] : null;
                 switch (args[i])
                 {
                     case "--scene": ScenePath = next; i++; break;
-                    case "--shot": ShotPath = next; i++; break;
+                    case "--shot": ShotPath = Full(next); i++; break;
                     case "--frames": if (int.TryParse(next, out int frames)) Frames = Math.Max(1, frames); i++; break;
                     case "--play": Play = true; break;
+                    case "--bench": bench.OutPath = Full(next); i++; break;
+                    case "--bench-warmup": if (int.TryParse(next, out int warmup)) bench.Warmup = Math.Max(1, warmup); i++; break;
+                    case "--bench-frames": if (int.TryParse(next, out int measured)) bench.Frames = Math.Max(1, measured); i++; break;
+                    case "--bench-label": bench.Label = next ?? ""; i++; break;
+                    case "--bench-seconds": if (double.TryParse(next, NumberStyles.Float, CultureInfo.InvariantCulture, out double seconds)) bench.Seconds = seconds; i++; break;
+                    case "--bench-reloads": if (int.TryParse(next, out int reloads)) bench.Reloads = reloads; i++; break;
                     case "--bake": Bake = true; break;
                     case "--save": Save = true; break;
                     case "--material": MaterialPath = next; i++; break;
-                    case "--import-generated": ImportGeneratedPath = next; i++; break;
+                    case "--import-generated": ImportGeneratedPath = Full(next); i++; break;
                     case "--tiling":
                         if (float.TryParse(next, NumberStyles.Float, CultureInfo.InvariantCulture, out float tiling) && tiling > 0)
                             Tiling = tiling;
@@ -98,8 +116,11 @@ namespace Engine.Logic
                         break;
                 }
             }
-            Active = !string.IsNullOrEmpty(ScenePath) && !string.IsNullOrEmpty(ShotPath);
+            Bench = string.IsNullOrEmpty(bench.OutPath) ? null : bench;
+            Active = !string.IsNullOrEmpty(ScenePath) && (!string.IsNullOrEmpty(ShotPath) || Bench != null);
         }
+
+        private static string Full(string path) => string.IsNullOrEmpty(path) ? path : System.IO.Path.GetFullPath(path);
 
         private static float[] ParseFloats(string text)
         {
@@ -124,8 +145,24 @@ namespace Engine.Logic
             GameSettings.e_enableeditor = false;
             GameSettings.e_showgrid = false;
             GameSettings.u_showdisplayinfo = 0;
+            if (Benchmarking) ScriptRandom.Seed(1);
             if (RenderMode is Renderer.Renderer.RenderModes renderMode) GameSettings.g_rendermode = renderMode;
+            Applied.Clear();
             foreach (var (name, value) in Overrides) ApplyOverride(name, value);
+            if (Benchmarking)
+            {
+                //A VSync or frame cap from GameInfo.json would be measured instead of the frame
+                GameSettings.g_vsync = false;
+                GameSettings.g_fixedfps = 0;
+                //Nor do gamepads reach the game (Input.Update skips the keyboard and mouse)
+                for (int pad = 0; pad < GameInput.Pads.Length; pad++) GameInput.OverrideGamePad(pad, default(GamePadState));
+            }
+        }
+
+        /// <summary>Sets the --set values again: the scene's post processing overwrites some of them every frame.</summary>
+        public static void ReapplyOverrides()
+        {
+            for (int i = 0; i < Applied.Count; i++) Applied[i]();
         }
 
         private static void ApplyOverride(string name, string text)
@@ -138,7 +175,9 @@ namespace Engine.Logic
             try
             {
                 object value = type.IsEnum ? Enum.Parse(type, text, true) : Convert.ChangeType(text, type, CultureInfo.InvariantCulture);
-                if (field != null) field.SetValue(null, value); else property.SetValue(null, value);
+                Action set = field != null ? () => field.SetValue(null, value) : () => property.SetValue(null, value);
+                set();
+                Applied.Add(set);
             }
             catch (Exception e) { EditorBridge.Log($"LookDevCapture: --set {name}={text}: {e.Message}"); }
         }
@@ -155,6 +194,8 @@ namespace Engine.Logic
                 return false;
             }
             _sceneLogic = sceneLogic;
+            FullScenePath = path;
+            if (Benchmarking) _benchmark = new BenchmarkRun(Bench, sceneLogic);
             ApplyMaterial(sceneLogic);
             if (Bake) _bakeStarted = sceneLogic.Lighting.StartBake(sceneLogic.ActiveScene);
             if (Play) sceneLogic.PlayMode.Play();
@@ -224,7 +265,13 @@ namespace Engine.Logic
                     EditorBridge.Log("LookDevCapture: saved " + path + ": " + _sceneLogic.SceneManager.SaveScene(path));
                 }
             }
-            if (++_frame < Frames) return false;
+            if (_benchmark != null)
+            {
+                //The picture, if asked for, is taken after the last measured frame
+                if (!_benchmark.Update()) return false;
+                if (string.IsNullOrEmpty(ShotPath)) return true;
+            }
+            else if (++_frame < Frames) return false;
             if (renderer != null)
                 EditorBridge.Log($"LookDevCapture: auto exposure {renderer.ReadAutoExposureEV():0.00} EV, " +
                     $"compensation {GameSettings.Exposure:0.00} EV, metering {GameSettings.g_ExposureMetering}");

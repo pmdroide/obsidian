@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Engine.Animation;
 using Engine.Components;
+using Engine.Diagnostics;
 using Engine.Editor;
 using Engine.Entities;
 using Engine.Physics;
@@ -404,34 +405,64 @@ namespace Engine.Logic
 
             // Scene loads requested by scripts (GameFlow.LoadScene / LoadSceneAsync): a blocking one runs
             // whole here, an async one advances a step (worker read, a time slice of building, the swap).
-            GameFlow.UpdateLoad(_assets, ActivateLoadedScene);
+            using (FrameProfiler.Cpu("SceneLoad"))
+            {
+                GameFlow.UpdateLoad(_assets, ActivateLoadedScene);
+            }
 
             //Upd
             Input.Update(gameTime, Camera);
             GameInput.Update((float)gameTime.ElapsedGameTime.TotalSeconds);
 
             // Scripts tick only in Play mode.
-            PlayMode?.UpdateScripts(gameTime);
+            using (FrameProfiler.Cpu("Scripts"))
+            {
+                PlayMode?.UpdateScripts(gameTime);
+            }
             // A playing cutscene (Cutscenes.Play) moves the game camera after the scripts, so it wins over camera scripts.
-            if (PlayMode?.Mode == GameMode.Play) Cutscenes.Update((float)gameTime.ElapsedGameTime.TotalSeconds);
+            using (FrameProfiler.Cpu("Cutscenes"))
+            {
+                if (PlayMode?.Mode == GameMode.Play) Cutscenes.Update((float)gameTime.ElapsedGameTime.TotalSeconds);
+            }
             // Particle systems also play while editing, so effects show in Anvil's viewport (Play runs them as components).
-            if (PlayMode?.Mode != GameMode.Play) ParticleSystemComponent.UpdatePreviews(ActiveScene?.BasicEntities, gameTime);
+            using (FrameProfiler.Cpu("ParticlePreview"))
+            {
+                if (PlayMode?.Mode != GameMode.Play) ParticleSystemComponent.UpdatePreviews(ActiveScene?.BasicEntities, gameTime);
+            }
             // Trees with a Foliage Wind component sway in the scene wind while editing too; the pause menu holds them.
-            FoliageWindComponent.UpdateAll(ActiveScene?.BasicEntities,
-                GameFlow.Paused ? 0 : (float)gameTime.ElapsedGameTime.TotalSeconds, WeatherProfile.Wind(ActiveScene?.Environment));
+            using (FrameProfiler.Cpu("FoliageWind"))
+            {
+                FoliageWindComponent.UpdateAll(ActiveScene?.BasicEntities,
+                    GameFlow.Paused ? 0 : (float)gameTime.ElapsedGameTime.TotalSeconds, WeatherProfile.Wind(ActiveScene?.Environment));
+            }
             // Bottles with a Liquid component slosh when moved (editor gizmo included); the pause menu holds them.
-            LiquidComponent.UpdateAll(ActiveScene?.BasicEntities, GameFlow.Paused ? 0 : (float)gameTime.ElapsedGameTime.TotalSeconds,
-                _scenePhysics?.Gravity ?? new Vector3(0, 0, -9.81f));
+            using (FrameProfiler.Cpu("Liquid"))
+            {
+                LiquidComponent.UpdateAll(ActiveScene?.BasicEntities, GameFlow.Paused ? 0 : (float)gameTime.ElapsedGameTime.TotalSeconds,
+                    _scenePhysics?.Gravity ?? new Vector3(0, 0, -9.81f));
+            }
             // Posed bones (Anvil Hierarchy > Armature) skin their mesh unless an Animator or Ragdoll already does.
-            BonePose.UpdateAll(ActiveScene?.BasicEntities);
+            using (FrameProfiler.Cpu("BonePose"))
+            {
+                BonePose.UpdateAll(ActiveScene?.BasicEntities);
+            }
             // Material components linked to a material asset (.mat) follow edits of the file, in Edit and Play.
-            MaterialAsset.SyncScene(ActiveScene?.BasicEntities);
+            using (FrameProfiler.Cpu("MaterialSync"))
+            {
+                MaterialAsset.SyncScene(ActiveScene?.BasicEntities);
+            }
             // Splash droplets and water rings; paused (pause menu) they hang where they are.
-            WaterSplashes.Update(GameFlow.Paused ? 0 : (float)gameTime.ElapsedGameTime.TotalSeconds,
-                _scenePhysics?.Gravity ?? new Vector3(0, 0, -9.81f), WeatherProfile.Wind(ActiveScene?.Environment));
+            using (FrameProfiler.Cpu("Splashes"))
+            {
+                WaterSplashes.Update(GameFlow.Paused ? 0 : (float)gameTime.ElapsedGameTime.TotalSeconds,
+                    _scenePhysics?.Gravity ?? new Vector3(0, 0, -9.81f), WeatherProfile.Wind(ActiveScene?.Environment));
+            }
             // Dust and blood of broken Breakables.
-            BreakBursts.Update(GameFlow.Paused ? 0 : (float)gameTime.ElapsedGameTime.TotalSeconds,
-                _scenePhysics?.Gravity ?? new Vector3(0, 0, -9.81f), WeatherProfile.Wind(ActiveScene?.Environment), _scenePhysics);
+            using (FrameProfiler.Cpu("BreakBursts"))
+            {
+                BreakBursts.Update(GameFlow.Paused ? 0 : (float)gameTime.ElapsedGameTime.TotalSeconds,
+                    _scenePhysics?.Gravity ?? new Vector3(0, 0, -9.81f), WeatherProfile.Wind(ActiveScene?.Environment), _scenePhysics);
+            }
 
             //VolumeTexture.RotationMatrix = testEntity.WorldTransform.InverseWorld;
             //VolumeTexture.Scale = testEntity.WorldTransform.Scale;
@@ -505,14 +536,23 @@ namespace Engine.Logic
         {
             // Voxel world first: settings changes, a new scene's world and script edits become meshes and
             // colliders before the step (also while paused, so the Environment panel still applies).
-            Voxels?.Update(ActiveScene, PlayMode?.Mode == GameMode.Play);
+            using (FrameProfiler.Cpu("Voxels"))
+            {
+                Voxels?.Update(ActiveScene, PlayMode?.Mode == GameMode.Play);
+            }
             // Destructible structures: built while editing too, simulated only in Play (and not while paused).
-            Destructibles?.Update(ActiveScene, PlayMode?.Mode == GameMode.Play, GameFlow.Paused ? 0f : dt);
+            using (FrameProfiler.Cpu("Destructibles"))
+            {
+                Destructibles?.Update(ActiveScene, PlayMode?.Mode == GameMode.Play, GameFlow.Paused ? 0f : dt);
+            }
 
             // Paused: bodies hold their pose and velocity until the game resumes.
             if (GameFlow.Paused && PlayMode?.Mode == GameMode.Play) return;
             bool simulate = !GameSettings.e_enableeditor && GameSettings.p_physics;
-            _scenePhysics?.Update(BasicEntities, dt, simulate, time);
+            using (FrameProfiler.Cpu("ScenePhysics"))
+            {
+                _scenePhysics?.Update(BasicEntities, dt, simulate, time);
+            }
         }
 
 

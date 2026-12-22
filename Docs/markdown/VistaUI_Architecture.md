@@ -3,6 +3,8 @@
 Vista draws XML/CSS documents with MonoGame's `SpriteBatch`. AngleSharp parses the document and
 computes the CSS; Vista mirrors the DOM as a tree of `UIElement`s, lays it out, and draws it.
 
+Animated components (text effects, shader backgrounds, tilt, scrolling) are in [UI_Components.md](UI_Components.md).
+
 It draws the **game UI layers** opened by scripts with `GameUI.Open("UI/MainMenu")`: menus and HUDs,
 drawn over the scene and under the engine's debug stats. The MainMenu sample scene uses one; see
 [Scenes_and_Game_Flow.md](Scenes_and_Game_Flow.md).
@@ -19,6 +21,10 @@ viewport **Stats** button and the sample menus' "Performance overlay" setting sw
 | `Vista/UI/UIElement.cs` | One element: layout box, transitions, background/gradient/border/text drawing, hit testing. |
 | `Vista/UI/UIComputedStyle.cs` | The CSS one element uses, parsed once from AngleSharp's styles. |
 | `Vista/UI/UIStyles.cs` | Parsers: lengths, colours, times, gradients, `text-shadow`. |
+| `Vista/UI/UICssRewriter.cs` | Renames the properties AngleSharp drops or fails on (`transform` → `--v-transform`, ...) and `:hover` → `.v-hover`. |
+| `Vista/Motion/` | Easing, springs, transforms, `@keyframes`. |
+| `Vista/Render/UIRenderer.cs` | Batches, shader quads, clipping, and the textures for blur and glass. |
+| `Vista/Components/` | `UIComponent` and the component library. |
 | `Vista/UI/UIFontRegistry.cs` | CSS `font-family` names → `SpriteFont`s. Shared by every document. |
 | `Engine/Logic/GameUI.cs` | Script-facing layers: open/close, update, draw, hot reload. |
 
@@ -28,7 +34,9 @@ viewport **Stats** button and the sample menus' "Performance overlay" setting sw
    Vista caches styles instead of recomputing every element each frame.
 2. **Layout.** `UIManager.Update` lays the tree out inside the viewport (or the virtual canvas, see
    *Scaling*), advancing transitions by the frame time.
-3. **Draw.** `UIManager.Draw` draws in document order: later elements are on top.
+3. **Prepare.** Blurred elements and the glass backdrop are rendered to textures before the frame
+   (`GameUI.Prepare`).
+4. **Draw.** `UIManager.Draw` draws in document order (`z-index` among siblings): later elements are on top.
 
 Changes made through `UIManager` restyle the affected subtree automatically: `SetClass`, `SetVariable`.
 `SetText` needs no restyle. After editing the DOM directly, call:
@@ -59,9 +67,11 @@ geometry from the cascaded (declared) style instead.
 | --- | --- |
 | Visibility | `display: none` (removed from layout, drawing and hit testing), `visibility: hidden`, `opacity` (multiplies down the tree), `pointer-events: none` |
 | Background | `background-color`; `background-image: linear-gradient(...)` and `radial-gradient(...)` |
-| Border | `border`, `border-<side>`, `border-<side>-width/-color/-style` (solid fills; no radius) |
+| Border | `border`, `border-<side>`, `border-<side>-width/-color/-style` (solid fills), `border-radius` |
+| Effects | `box-shadow` (two, `inset`), `transform` (`translate`, `scale`, `rotate`, `rotateX/Y`, `perspective`), `transform-origin`, `filter: blur()`, `backdrop-filter: blur()`, `mix-blend-mode` (screen, plus-lighter), `background-clip: text`, `overflow: hidden`, `z-index` |
+| Animation | `@keyframes` + `animation` (opacity, transform, blur, colour, background colour), `:hover`/`:active`/`:focus` on `button`, `a`, `[data-hover]`, `[data-use]`, `[data-focus]`, custom properties and `var()` |
 | Text | `color`, `font-family`, `text-align` (left/center/right), `vertical-align` (top/middle/bottom), `letter-spacing`, `line-height` (px or a multiplier), `text-transform` (uppercase/lowercase), `white-space` (`nowrap`, `pre-line` keeps line breaks), `text-shadow` (first shadow; blur is approximated) |
-| Motion | `transition-property` / `transition-duration` (or the `transition` shorthand) for `opacity`, `background-color`, `color`, `border-*-color`, `left/top/right/bottom` and `width/height` |
+| Motion | `transition-property` / `transition-duration` (or the `transition` shorthand) for `opacity`, `background-color`, `color`, `border-*-color`, `left/top/right/bottom` `width/height`, `transform` and `filter`, with `transition-timing-function` and `transition-delay` |
 
 Details:
 
@@ -70,11 +80,10 @@ Details:
   the children.
 - **`vertical-align: middle`** centres the capital letters, not the line box, so single-line labels
   in buttons look centred.
-- **Gradients**: linear angles snap to the nearest axis (to top/right/bottom/left). Colour stops are
-  spaced evenly; stop positions are ignored. Repeat a stop to hold a colour
-  (`transparent, transparent, black`). A radial gradient is an ellipse reaching the corners.
-- **Transitions** ease out towards the new value, covering about 99% of the change in the duration.
-  Timing functions and delays are ignored. Nothing animates on the first layout, or when an element
+- **Gradients**: any linear angle; percentage stop positions are used. A radial gradient is an ellipse
+  reaching the corners.
+- **Transitions** without a timing function or delay ease out towards the new value, covering about 99%
+  of the change in the duration. Nothing animates on the first layout, or when an element
   reappears after `display: none`, so fade elements in with an `opacity` class instead.
 - **Colours**: `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `rgb()`/`rgba()` and a few names. Vista
   premultiplies them for SpriteBatch's blending.

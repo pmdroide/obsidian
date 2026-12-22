@@ -1,12 +1,16 @@
 import {
-  Boxes, Code2, Image, Joystick, Monitor, PackageOpen, Pencil,
+  Bot, Boxes, Code2, Image, Joystick, Monitor, PackageOpen, Pencil,
   PersonStanding, Rocket, Volume2, BookOpen,
 } from 'lucide-react';
 
 export const GITHUB_URL = 'https://github.com/pmdroide/obsidian';
 
+export const RELEASES_URL = `${GITHUB_URL}/releases/latest`;
+export const REPO_API_URL = 'https://api.github.com/repos/pmdroide/obsidian';
+
 export const TOPICS = [
   { id: 'getting-started', label: 'Getting Started', icon: Rocket },
+  { id: 'mcp', label: 'AI & MCP', icon: Bot },
   { id: 'scene', label: 'Scene', icon: Boxes },
   { id: 'code', label: 'Code', icon: Code2 },
   { id: 'editor', label: 'Editor', icon: Pencil },
@@ -37,7 +41,7 @@ const PAGE_METADATA: Record<string, PageMetadata> = {
   'Persistent_GameObjects.md': { topic: 'scene', slug: 'persistent-gameobjects', title: 'Persistent GameObjects' },
   'Script_Behaviours.md': { topic: 'code', slug: 'script-behaviours', title: 'Script Behaviours' },
   'Editor_Architecture.md': { topic: 'editor', slug: 'architecture', title: 'Anvil Editor Architecture' },
-  'Editor_MCP.md': { topic: 'editor', slug: 'mcp', title: 'Editor MCP Server' },
+  'Editor_MCP.md': { topic: 'mcp', slug: 'reference', title: 'MCP Server Reference' },
   'Importing Structure.md': { topic: 'assets', slug: 'importing', title: 'Importing Assets' },
   'Material_Component.md': { topic: 'rendering', slug: 'materials', title: 'Materials & Water' },
   'Scene_Lighting_and_Fog.md': { topic: 'rendering', slug: 'lighting-and-fog', title: 'Scene Lighting & Fog' },
@@ -85,12 +89,25 @@ const starterPages: DocPage[] = Object.entries(STARTER_MARKDOWN).map(([path, con
   };
 });
 
+const mcpInstall = import.meta.glob('./markdown/mcp/install.md', {
+  query: '?raw', import: 'default', eager: true,
+}) as Record<string, string>;
+
+const mcpPages: DocPage[] = Object.values(mcpInstall).map((content) => ({
+  slug: 'mcp/install', topic: 'mcp', title: 'Install the MCP server',
+  content, filename: 'mcp/install.md', source: 'Docs/website/src/markdown/mcp/install.md',
+}));
+
+/** Addresses that moved, so old bookmarks keep working. */
+export const DOC_ALIASES: Record<string, string> = { 'editor/mcp': 'mcp/reference' };
+
 const STARTER_ORDER = ['getting-started/introduction', 'getting-started/first-steps', 'getting-started/reporting-issues'];
 
-export const DOC_PAGES = [...starterPages, ...enginePages].sort((a, b) => {
+export const DOC_PAGES = [...starterPages, ...mcpPages, ...enginePages].sort((a, b) => {
   const topicOrder = TOPICS.findIndex((topic) => topic.id === a.topic) - TOPICS.findIndex((topic) => topic.id === b.topic);
   if (topicOrder) return topicOrder;
   if (a.topic === 'getting-started') return STARTER_ORDER.indexOf(a.slug) - STARTER_ORDER.indexOf(b.slug);
+  if (a.topic === 'mcp') return Number(b.slug === 'mcp/install') - Number(a.slug === 'mcp/install');
   return a.title.localeCompare(b.title);
 });
 

@@ -54,6 +54,11 @@ if (args.Contains("--cutscenes"))
     CutsceneChecks.Run();
     return;
 }
+if (args.Contains("--profiler"))
+{
+    FrameProfilerChecks.Run();
+    return;
+}
 if (args.Contains("--liquid"))
 {
     LiquidChecks.Run();
@@ -690,6 +695,8 @@ TexGenChecks.Run();
 TexGenChecks.RunBridge(bridge, Publish);
 TexGenMcpChecks.Run(bridge, Publish);
 PauseChecks.Run();
+FrameProfilerChecks.Run();
+PlayLoopChecks.Run();
 BuildChecks.Run();
 if (args.Contains("--input-native")) InputDeviceChecks.RunNative();
 if (args.Contains("--steam-native")) SteamChecks.RunNative();

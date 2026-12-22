@@ -1093,3 +1093,76 @@
 /processorParam:MakeSquare=False
 /processorParam:TextureFormat=Color
 /build:GameObjects/Textures/Ground/Bricks_Normal_FlipG.png
+
+#begin Shaders/UI/Aurora.fx
+/importer:EffectImporter
+/processor:EffectProcessor
+/processorParam:DebugMode=Auto
+/build:Shaders/UI/Aurora.fx
+
+#begin Shaders/UI/MeshGradient.fx
+/importer:EffectImporter
+/processor:EffectProcessor
+/processorParam:DebugMode=Auto
+/build:Shaders/UI/MeshGradient.fx
+
+#begin Shaders/UI/DotGrid.fx
+/importer:EffectImporter
+/processor:EffectProcessor
+/processorParam:DebugMode=Auto
+/build:Shaders/UI/DotGrid.fx
+
+#begin Shaders/UI/LightRays.fx
+/importer:EffectImporter
+/processor:EffectProcessor
+/processorParam:DebugMode=Auto
+/build:Shaders/UI/LightRays.fx
+
+#begin Shaders/UI/LiquidMetal.fx
+/importer:EffectImporter
+/processor:EffectProcessor
+/processorParam:DebugMode=Auto
+/build:Shaders/UI/LiquidMetal.fx
+
+#begin Shaders/UI/NoiseOverlay.fx
+/importer:EffectImporter
+/processor:EffectProcessor
+/processorParam:DebugMode=Auto
+/build:Shaders/UI/NoiseOverlay.fx
+
+#begin Shaders/UI/Dissolve.fx
+/importer:EffectImporter
+/processor:EffectProcessor
+/processorParam:DebugMode=Auto
+/build:Shaders/UI/Dissolve.fx
+
+#begin Shaders/UI/UIBox.fx
+/importer:EffectImporter
+/processor:EffectProcessor
+/processorParam:DebugMode=Auto
+/build:Shaders/UI/UIBox.fx
+
+#begin Shaders/UI/UIBlur.fx
+/importer:EffectImporter
+/processor:EffectProcessor
+/processorParam:DebugMode=Auto
+/build:Shaders/UI/UIBlur.fx
+
+#begin Shaders/UI/UITextGradient.fx
+/importer:EffectImporter
+/processor:EffectProcessor
+/processorParam:DebugMode=Auto
+/build:Shaders/UI/UITextGradient.fx
+
+#begin Shaders/UI/UIFx.fx
+/importer:EffectImporter
+/processor:EffectProcessor
+/processorParam:DebugMode=Auto
+/build:Shaders/UI/UIFx.fx
+
+#begin Fonts/UI/Hero.spritefont
+/importer:FontDescriptionImporter
+/processor:FontDescriptionProcessor
+/processorParam:PremultiplyAlpha=True
+/processorParam:TextureFormat=Color
+/build:Fonts/UI/Hero.spritefont

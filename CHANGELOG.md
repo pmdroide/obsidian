@@ -1,5 +1,74 @@
 # Changelog
 
+## Changed: website and docs redesign (2026-12-22)
+
+- `Docs/website`: the colours and font of the Anvil editor, a new home page with an editor screenshot, dark by default.
+- Header: GitHub button with a live star count, Download button to the latest GitHub release.
+- Docs: new **AI & MCP** topic with an install guide; the MCP server reference moved there (old `editor/mcp` links still work).
+- Claude
+
+## Added: release guide (2026-12-22)
+
+- Added `Docs/markdown/Releasing.md`: how people and agents build, package, test and publish the Anvil editor and the MCP installer on GitHub. Linked from the README, `Engine_Wiring.md` and `Docs/Agent/Recipes.md`.
+- Claude
+
+## Fixed: speckle and stripes on reflective surfaces (2026-12-22)
+
+- Screen-space reflections: 32 steps and 6 bisections instead of 3 and 3, 0.3 m thickness instead of 70, rays that follow the material's GGX lobe, a frame counter for the noise, and the hit read where it was last frame (with TAA).
+- Resolve: weighted by normal and roughness, no blur on mirrors, wider step with TAA off.
+- Anvil: **Thickness (m)** next to the SSR sample fields.
+- LookDev: pixels changing between two frames fell from 3 888 to 416; SSR costs 0.58 ms at 1920x1080 on an RTX 3060 (was 0.12 ms), and the resolve about 0.17 ms more.
+- Plan `Docs/Research/ReflectionNoise/PLAN.md`. A moving camera has not been tried.
+- Version: Obsidian 1.21.1, Editor 1.16.1.
+- Claude
+
+## Planned: reflection noise fix (2026-12-22)
+
+- Added `Docs/Research/ReflectionNoise/PLAN.md` with a tested prototype shader: the speckle and stripes on reflective surfaces come from screen-space reflections (3 march steps, depth constants of 50-70 m, poor random rays). No engine code changed.
+- Claude
+
+## Added: animated UI components and showcase (2026-12-22)
+
+- Vista: transforms, `@keyframes`, rounded corners, box shadows, blur, glass, gradient text, custom properties, pointer and focus handling, and a component system (`Docs/markdown/UI_Components.md`).
+- Components: animated text, six shader backgrounds, reveal/tilt/spotlight/magnetic and other behaviours, scroll view, marquee, dock, slider, page transition, focus ring.
+- Example: `Scenes/UIShowcase.obsc`, a landing page for a made-up game, and `UI/ComponentGallery.xml`.
+- Fixed: the standalone game crashed writing `cube.sdft` when started from another folder (`dotnet run` from the repo root).
+- No automated checks were written or run (owner's request); looked at in captured pictures only.
+- Version: Obsidian 1.21.0.
+- Claude
+
+## Faster: script update and standalone editor snapshots (2026-12-22)
+
+- The script update no longer searches the entity list for every entity: 4 000 static cubes went from 22.6 to 7.2 ms a frame.
+- The standalone game no longer builds editor snapshots every 6th frame, which removes a spike of up to 30 ms in large scenes.
+- Measurements in `Docs/Research/Performance/RESULTS.md` (phase 4). Checks: `Tests/Components/PlayLoopChecks.cs`.
+- Version: Obsidian 1.20.1.
+- Claude
+
+## Added: frame profiler, benchmark runs and stress tests (2026-12-22)
+
+- Plan `Docs/Research/Performance/PLAN.md` phases 1-3. Numbers and a proposed fix order are in `Docs/Research/Performance/RESULTS.md`; nothing is optimised yet.
+- Engine: a CPU and GPU frame profiler with scopes over update, physics, components and every render pass, listed on screen with `d_profiler`; `Engine.exe --bench` writes frame times, scopes and memory to JSON and CSV.
+- `Tools/Bench/`: `bench.py` (run, compare, report, stress, sweep, soak), `scenes.py` (12 stress scenarios), `suites.json`.
+- Removed the old `d_profile*` settings and the commented-out timers in the renderer.
+- Fixed: `--set` of a setting that writes into a shader (such as `g_ssao_draw`) crashed the engine at start.
+- Checks: `Tests/Components/FrameProfilerChecks.cs`. Docs: `Docs/markdown/Performance.md`.
+- Version: Obsidian 1.20.0 (Editor unchanged).
+- Claude
+
+## Planned: animated UI components and showcase (2026-12-22)
+
+- `Docs/Research/AnimatedUI/PLAN.md`: transforms, keyframes, rounded corners, blur and shaders for Vista, a component library (animated text, shader backgrounds, tilt, reveal, scrolling) and a landing-page style example scene. Nothing is built yet.
+- No version change (plan only).
+- Claude
+
+## Planned: performance benchmark and stress tests (2026-12-22)
+
+- `Docs/Research/Performance/PLAN.md`: a CPU and GPU frame profiler, `Engine.exe --bench`, a runner that compares builds and finds the engine's limits, then fixes ordered by what the numbers show. Nothing in the engine is built yet.
+- `ISSUES.md`: three likely performance problems found by reading the code, not measured.
+- No version change (plan only).
+- Claude
+
 ## Added: texture painting for 3D models, Move/Rotate/Size buttons (2026-12-21)
 
 - Plan `Docs/Research/ModelGen/PLAN.md` phases 11-13. Gaps are in `Docs/Research/ModelGen/PROGRESS.md`.

@@ -40,8 +40,8 @@ cd obsidian
 ### Engine and Editor
 Engine and Editor use the following version format: `MAJOR.MINOR.PATCH`
 
-- Obsidian 1.19.0
-- Editor 1.16.0
+- Obsidian 1.21.1
+- Editor 1.16.1
 
 ### Tools and frameworks
 
@@ -94,6 +94,8 @@ Run these scripts from the repository root:
 | [clean.ps1](Tools/Scripts/clean.ps1) | Remove project and content build output; use `-WhatIf` to preview. |
 | [install-mcp.ps1](Tools/Scripts/install-mcp.ps1) | Configure Anvil MCP for Claude Code, Cursor, Codex or VS Code. |
 
+To publish the editor and the MCP installer on GitHub, follow [Releasing.md](Docs/markdown/Releasing.md).
+
 ## Troubleshooting
 
 Sometimes the game might fail due to old packages or assets that were in old build of the game, to fix this use the [clean.ps1](Tools/Scripts/clean.ps1) file to cleanup the old build.
@@ -102,9 +104,6 @@ Sometimes the game might fail due to old packages or assets that were in old bui
 .\Tools\Scripts\clean.ps1          # delete
 .\Tools\Scripts\clean.ps1 -WhatIf  # just list what would go
 ```
-
-## Contributing 
-If you want to contribute to the engine, please check the [contributing guide](CONTRIBUTING.md).
 
 ## Star History
 

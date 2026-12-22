@@ -1,4 +1,5 @@
 using System;
+using Engine.Diagnostics;
 using System.Collections.Generic;
 using System.Linq;
 using Engine.Editor;
@@ -333,6 +334,7 @@ namespace Engine.Physics
             bool resetAll = _wasSimulating && !simulate;
             _wasSimulating = simulate;
 
+            var syncScope = FrameProfiler.Cpu("PhysicsSync");
             for (int i = 0; i < entities.Count; i++)
             {
                 BasicEntity e = entities[i];
@@ -364,6 +366,7 @@ namespace Engine.Physics
             for (int i = _fractures.Count - 1; i >= 0; i--)
                 if (_fractures[i].Owner.PhysicsFrame != _frame) RemoveFracture(_fractures[i]);
             for (int i = 0; i < _fractures.Count; i++) _fractures[i].BeginFrame();
+            syncScope.Dispose();
 
             if (!simulate)
             {
@@ -377,9 +380,13 @@ namespace Engine.Physics
             float step = Math.Min(dt, MaxStep);
             // Without a step there are no fresh contacts, so the current touches stand.
             if (!(step > 0)) return;
-            ApplyBuoyancy(entities, time, step);
-            for (int i = 0; i < _ragdolls.Count; i++) _ragdolls[i].BeforeStep(step);
-            _physics.Step(step);
+            using (FrameProfiler.Cpu("PhysicsStep"))
+            {
+                ApplyBuoyancy(entities, time, step);
+                for (int i = 0; i < _ragdolls.Count; i++) _ragdolls[i].BeforeStep(step);
+                _physics.Step(step);
+            }
+            using var eventsScope = FrameProfiler.Cpu("PhysicsEvents");
 
             for (int i = 0; i < _attached.Count; i++)
                 if (_attached[i].AttachedPhysicsType == PhysicsBodyType.Dynamic)

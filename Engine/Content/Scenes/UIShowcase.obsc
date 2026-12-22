@@ -1,0 +1,9 @@
+{
+  "Version": 2,
+  "Name": "UIShowcase",
+  "Entities": [],
+  "PointLights": [],
+  "DirectionalLights": [],
+  "Decals": [],
+  "MainCamera": {"Position":[0,-3.7,1.1],"Forward":[0,0.99982,-0.01892],"FieldOfView":0.7,"Components":[{"Type":"script-behaviour","InstanceId":"fe29da64-6fd1-489d-8369-1618d550b7f7","Data":{"ScriptId":"ui-showcase","Enabled":true}}]}
+}

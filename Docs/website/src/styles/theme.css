@@ -18,43 +18,55 @@
   --radius: 0.5rem;
 }
 
-/* Dark — white and gray on a charcoal base; also used before JS runs. */
+/* The palette of the Anvil editor (Editor/Anvil/App.axaml). Dark is the editor itself. */
 :root, [data-theme='dark'] {
-  --background: #111111;
-  --foreground: #eeeeee;
-  --card: #1a1a1a;
-  --primary: #e5e5e5;
-  --primary-foreground: #171717;
-  --secondary: #222222;
-  --muted-foreground: #a3a3a3;
-  --accent: #2b2b2b;
-  --border: #303030;
-  --input: #1a1a1a;
-  --ring: var(--primary);
+  --background: #1b1b1b;
+  --chrome: #151515;
+  --foreground: #e8e8e8;
+  --card: #232323;
+  --primary: #3273eb;
+  --primary-hover: #4a85ee;
+  --primary-foreground: #ffffff;
+  --link: #7fb6fa;
+  --secondary: #2d2d2d;
+  --muted-foreground: #a6a6a6;
+  --accent: #2d2d2d;
+  --border: #313131;
+  --border-strong: #3b3b3b;
+  --input: #161616;
+  --ring: #5d9cf7;
   --sidebar: var(--background);
   --sidebar-border: var(--border);
   --sidebar-accent: var(--secondary);
-  --art-line: #a3a3a3;
+  --tone-mesh: #a4abff;
+  --tone-script: #4ed18a;
+  --tone-light: #e0c34e;
   color-scheme: dark;
 }
 
-/* Light — black and gray on a soft white base. */
+/* The same accent on light greys. */
 [data-theme='light'] {
-  --background: #fafafa;
-  --foreground: #171717;
+  --background: #f5f5f5;
+  --chrome: #ffffff;
+  --foreground: #1b1b1b;
   --card: #ffffff;
-  --primary: #262626;
+  --primary: #1f62dc;
+  --primary-hover: #1452c4;
   --primary-foreground: #ffffff;
-  --secondary: #f0f0f0;
-  --muted-foreground: #666666;
-  --accent: #ebebeb;
-  --border: #dedede;
+  --link: #1452c4;
+  --secondary: #ebebeb;
+  --muted-foreground: #5c5c5c;
+  --accent: #e6e6e6;
+  --border: #dcdcdc;
+  --border-strong: #c6c6c6;
   --input: #ffffff;
-  --ring: var(--primary);
+  --ring: #1f62dc;
   --sidebar: var(--background);
   --sidebar-border: var(--border);
   --sidebar-accent: var(--secondary);
-  --art-line: #737373;
+  --tone-mesh: #4a50b8;
+  --tone-script: #187a47;
+  --tone-light: #86700a;
   color-scheme: light;
 }
 
@@ -99,7 +111,7 @@
 
   body {
     @apply bg-background text-foreground;
-    font-family: 'JetBrains Mono', monospace;
+    font-family: Inter, 'Segoe UI', system-ui, sans-serif;
     /* Animate palette swaps for a smooth transition between themes */
     transition: background-color 0.3s ease, color 0.3s ease;
   }

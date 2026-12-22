@@ -1373,13 +1373,15 @@
                                         <CheckBox Content="Stochastic Distribution" IsChecked="{Binding SsrStochastic, Mode=TwoWay}" />
                                         <CheckBox Content="Temporal Noise" IsChecked="{Binding SsrTemporalNoise, Mode=TwoWay}" />
                                         <CheckBox Content="Firefly Reduction" IsChecked="{Binding SsrFireflyReduction, Mode=TwoWay}" />
-                                        <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
+                                        <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6">
                                             <TextBlock Grid.Row="0" Grid.Column="0" Text="Firefly Thr." Classes="muted" FontSize="11" VerticalAlignment="Center" />
                                             <NumericUpDown Grid.Row="0" Grid.Column="1" Classes="field" Minimum="0" Maximum="5" Increment="0.05" Value="{Binding SsrFireflyThreshold, Mode=TwoWay}" ShowButtonSpinner="False" FormatString="0.00" />
                                             <TextBlock Grid.Row="1" Grid.Column="0" Text="Samples" Classes="muted" FontSize="11" VerticalAlignment="Center" />
                                             <NumericUpDown Grid.Row="1" Grid.Column="1" Classes="field" Minimum="1" Maximum="100" Increment="1" Value="{Binding SsrSamples, Mode=TwoWay}" ShowButtonSpinner="False" FormatString="0" />
                                             <TextBlock Grid.Row="2" Grid.Column="0" Text="Search Samples" Classes="muted" FontSize="11" VerticalAlignment="Center" />
                                             <NumericUpDown Grid.Row="2" Grid.Column="1" Classes="field" Minimum="1" Maximum="100" Increment="1" Value="{Binding SsrRefinementSamples, Mode=TwoWay}" ShowButtonSpinner="False" FormatString="0" />
+                                            <TextBlock Grid.Row="3" Grid.Column="0" Text="Thickness (m)" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                            <NumericUpDown Grid.Row="3" Grid.Column="1" Classes="field" Minimum="0.01" Maximum="5" Increment="0.05" Value="{Binding SsrThickness, Mode=TwoWay}" ShowButtonSpinner="False" FormatString="0.00" />
                                         </Grid>
                                     </StackPanel>
                                 </Expander>
