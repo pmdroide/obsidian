@@ -18,6 +18,8 @@ namespace Engine
             // Content paths are relative to the game's folder, but `dotnet run` and shells start it elsewhere.
             // File arguments are made absolute first (LookDevCapture reads them when first touched).
             _ = Logic.LookDevCapture.Active;
+            Logic.ModelCommand.Parse(args);
+            Networking.NetworkTestOptions.Parse(args);
             System.IO.Directory.SetCurrentDirectory(AppContext.BaseDirectory);
             try
             {

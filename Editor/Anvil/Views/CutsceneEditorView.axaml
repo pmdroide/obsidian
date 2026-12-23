@@ -117,31 +117,47 @@
                               ToolTip.Tip="Black bars top and bottom while it plays" />
                     <CheckBox Content="Skippable" IsChecked="{Binding Skippable}" Margin="0,0,10,0"
                               ToolTip.Tip="Enter, Space, gamepad A or Start skips to the end" />
-                    <CheckBox Content="Restore Camera" IsChecked="{Binding RestoreCamera}"
+                    <CheckBox Content="Restore Camera" IsChecked="{Binding RestoreCamera}" Margin="0,0,14,0"
                               ToolTip.Tip="Put the game camera back where it was when the cutscene ends" />
+                    <TextBlock Text="Scene" Classes="label" Margin="0,0,6,0" />
+                    <ComboBox Width="200" ItemsSource="{Binding SceneFiles}" SelectedItem="{Binding SceneFile}"
+                              PlaceholderText="(none)" MaxDropDownHeight="300"
+                              ToolTip.Tip="The scene this cutscene is for. It opens by itself when no scene is loaded. Save sets it to the open scene when empty." />
                 </WrapPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <Button Classes="small" Content="Undo" Command="{Binding UndoCommand}" ToolTip.Tip="Ctrl+Z" />
+                    <Button Classes="small" Content="Redo" Command="{Binding RedoCommand}" ToolTip.Tip="Ctrl+Y" />
                     <Button Classes="small" Content="Revert" Command="{Binding RevertCommand}" />
                     <Button Classes="small primary" Content="Save" Command="{Binding SaveCommand}" />
                 </StackPanel>
             </Grid>
 
             <!-- Transport -->
-            <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" Margin="0,8,0,6">
+            <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto,Auto" Margin="0,6,0,6">
                 <Button Grid.Column="0" Classes="small" Content="|&lt;" Command="{Binding RewindCommand}"
                         ToolTip.Tip="Back to the start" Width="34" />
                 <Button Grid.Column="1" Classes="small primary" Content="{Binding PlayButtonLabel}"
                         Command="{Binding TogglePlayCommand}" Margin="6,0,0,0" Width="64"
                         ToolTip.Tip="Preview in the viewport: editor camera, subtitles, fades and sounds (the scene itself stays still)" />
-                <TextBlock Grid.Column="2" Text="{Binding PlayheadLabel}" Classes="label" Margin="12,0,0,0"
-                           FontFamily="Consolas, monospace" />
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" Margin="6,0,0,0">
+                    <Button Classes="small" Content="&lt;" Width="28" Command="{Binding PreviousMarkerCommand}"
+                            ToolTip.Tip="Previous key or event (Ctrl+Left). Left/Right steps 0.1 s, with Shift 1 s" />
+                    <Button Classes="small" Content="&gt;" Width="28" Command="{Binding NextMarkerCommand}"
+                            ToolTip.Tip="Next key or event (Ctrl+Right)" />
+                    <Button Classes="small" Content="Duplicate" Command="{Binding DuplicateCommand}"
+                            ToolTip.Tip="Copies the selected key or event to the playhead (Ctrl+D)" />
+                    <TextBlock Text="{Binding PlayheadLabel}" Classes="label" Margin="8,0,0,0"
+                               FontFamily="Consolas, monospace" />
+                </StackPanel>
                 <CheckBox Grid.Column="4" Content="Camera follows timeline" IsChecked="{Binding CameraFollowsTimeline}"
                           Margin="0,0,14,0"
                           ToolTip.Tip="Scrubbing moves the viewport camera to the shot. Turn off to look around freely." />
                 <CheckBox Grid.Column="5" Content="Stop Play when done" IsChecked="{Binding StopPlayWhenDone}"
                           Margin="0,0,8,0"
                           ToolTip.Tip="When Play with Scene started Play, Stop it again when the cutscene ends" />
-                <Button Grid.Column="6" Classes="small primary" Content="Play with Scene" Command="{Binding PlayWithSceneCommand}"
+                <CheckBox Grid.Column="6" Content="From playhead" IsChecked="{Binding PlayFromPlayhead}" Margin="0,0,8,0"
+                          ToolTip.Tip="Play with Scene starts at the playhead: the messages before it run first, the sounds don't" />
+                <Button Grid.Column="7" Classes="small primary" Content="Play with Scene" Command="{Binding PlayWithSceneCommand}"
                         ToolTip.Tip="Enters Play (scripts, physics, Audio components run) and plays the cutscene on the game camera with its sounds and messages" />
             </Grid>
 
@@ -155,14 +171,18 @@
             <Grid Grid.Row="3" ColumnDefinitions="*,12,*" Margin="0,8,0,0">
 
                 <Grid Grid.Column="0" RowDefinitions="Auto,*,Auto">
-                    <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,6">
-                        <TextBlock Text="Camera Keys" Classes="section" />
+                    <Grid ColumnDefinitions="*,Auto,Auto,Auto" Margin="0,0,0,4">
+                        <TextBlock Text="Camera Keys" Classes="section"
+                                   ToolTip.Tip="Untick Camera follows timeline, fly the viewport camera (right mouse + WASD), move the playhead, then + Key from View (K)" />
                         <Button Grid.Column="1" Classes="small primary" Content="+ Key from View"
                                 Command="{Binding AddKeyFromViewCommand}"
                                 ToolTip.Tip="Adds a key at the playhead from the viewport camera (re-poses a key already there)" />
-                        <Button Grid.Column="2" Classes="small" Content="Set Selected from View" Margin="6,0,0,0"
+                        <Button Grid.Column="2" Classes="small" Content="Set from View" Margin="6,0,0,0"
                                 Command="{Binding SetKeyFromViewCommand}"
                                 ToolTip.Tip="Moves the selected key to the viewport camera, keeping its time" />
+                        <Button Grid.Column="3" Classes="small" Content="Aim at Selection" Margin="6,0,0,0"
+                                Command="{Binding AimAtSelectionCommand}"
+                                ToolTip.Tip="Turns the selected key to look at the gameobject selected in the Hierarchy" />
                     </Grid>
                     <Border Grid.Row="1" CornerRadius="3" BorderThickness="1"
                             Background="{StaticResource AnvilInputBackgroundBrush}"
@@ -171,37 +191,37 @@
                                  SelectedItem="{Binding SelectedKey}">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="vm:CutsceneKeyItemViewModel">
-                                    <Grid ColumnDefinitions="118,8,100,8,Auto,Auto,*,Auto,Auto" RowDefinitions="Auto,Auto">
+                                    <Grid ColumnDefinitions="66,6,52,Auto,Auto,*,Auto,Auto">
                                         <NumericUpDown Grid.Column="0" Minimum="0" Maximum="3600" Increment="0.1"
                                                        FormatString="0.00" Value="{Binding Time, Mode=TwoWay}"
-                                                       ToolTip.Tip="Time (s)" />
+                                                       ShowButtonSpinner="False" ToolTip.Tip="Time (s)" />
                                         <NumericUpDown Grid.Column="2" Minimum="5" Maximum="150" Increment="1"
                                                        FormatString="0" Value="{Binding Fov, Mode=TwoWay}"
-                                                       ToolTip.Tip="Field of view (degrees)" />
-                                        <CheckBox Grid.Column="4" Content="Cut" IsChecked="{Binding Cut}" Margin="8,0,0,0"
-                                                  ToolTip.Tip="Jump to this shot instead of moving from the previous key" />
-                                        <CheckBox Grid.Column="5" Content="Ease" IsChecked="{Binding Smooth}" Margin="6,0,0,0"
-                                                  ToolTip.Tip="Slow in and out of this key" />
-                                        <Button Grid.Column="7" Classes="small" Content="Go" Margin="6,0,0,0"
+                                                       ShowButtonSpinner="False" ToolTip.Tip="Field of view (degrees)" />
+                                        <CheckBox Grid.Column="3" Content="Cut" IsChecked="{Binding Cut}" Margin="8,0,0,0"
+                                                  MinWidth="0" ToolTip.Tip="Jump to this shot instead of moving from the previous key" />
+                                        <CheckBox Grid.Column="4" Content="Ease" IsChecked="{Binding Smooth}" Margin="6,0,0,0"
+                                                  MinWidth="0" ToolTip.Tip="Slow in and out of this key" />
+                                        <TextBlock Grid.Column="5" Text="{Binding PoseLabel}" ToolTip.Tip="{Binding PoseLabel}"
+                                                   Classes="hint" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                                   VerticalAlignment="Center" Margin="8,0,0,0" />
+                                        <Button Grid.Column="6" Classes="small" Content="Go" Margin="6,0,0,0"
                                                 Command="{Binding $parent[ListBox].((vm:CutscenesViewModel)DataContext).GoToKeyCommand}"
                                                 CommandParameter="{Binding}" ToolTip.Tip="Move the playhead to this key" />
-                                        <Button Grid.Column="8" Classes="small" Content="x" Margin="4,0,0,0"
+                                        <Button Grid.Column="7" Classes="small" Content="x" Margin="4,0,0,0"
                                                 Command="{Binding $parent[ListBox].((vm:CutscenesViewModel)DataContext).RemoveKeyCommand}"
                                                 CommandParameter="{Binding}" ToolTip.Tip="Remove this key" />
-                                        <TextBlock Grid.Row="1" Grid.ColumnSpan="9" Text="{Binding PoseLabel}"
-                                                   Classes="hint" Margin="2,3,0,0" />
                                     </Grid>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
                     </Border>
-                    <TextBlock Grid.Row="2" Classes="hint" Margin="2,6,0,0"
-                               Text="Untick Camera follows timeline, fly the viewport camera (right mouse + WASD), move the playhead, then + Key from View. Drag diamonds on the timeline to retime them." />
                 </Grid>
 
                 <Grid Grid.Column="2" RowDefinitions="Auto,*,Auto">
                     <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,6">
-                        <TextBlock Text="Events" Classes="section" />
+                        <TextBlock Text="Events" Classes="section"
+                                   ToolTip.Tip="Events start at the playhead. Scripts: Cutscenes.Play(&quot;Name&quot;), Cutscenes.EventFired, Cutscenes.Finished; or the Cutscene Trigger script." />
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
                             <Button Classes="small primary" Content="+ Subtitle" Command="{Binding AddEventCommand}" CommandParameter="Subtitle" />
                             <Button Classes="small" Content="+ Fade Out" Command="{Binding AddEventCommand}" CommandParameter="FadeOut" />
@@ -217,23 +237,23 @@
                                  SelectedItem="{Binding SelectedEvent}">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="vm:CutsceneEventItemViewModel">
-                                    <Grid ColumnDefinitions="118,6,120,6,108,*,Auto" RowDefinitions="Auto,Auto">
+                                    <Grid ColumnDefinitions="66,6,106,6,54,6,*,Auto">
                                         <NumericUpDown Grid.Column="0" Minimum="0" Maximum="3600" Increment="0.1"
                                                        FormatString="0.00" Value="{Binding Time, Mode=TwoWay}"
-                                                       ToolTip.Tip="Start time (s)" />
+                                                       ShowButtonSpinner="False" ToolTip.Tip="Start time (s)" />
                                         <ComboBox Grid.Column="2" ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind}"
                                                   HorizontalAlignment="Stretch" />
                                         <NumericUpDown Grid.Column="4" Minimum="0" Maximum="600" Increment="0.25"
                                                        FormatString="0.##" Value="{Binding Duration, Mode=TwoWay}"
-                                                       IsEnabled="{Binding UsesDuration}" ToolTip.Tip="Duration (s)" />
-                                        <TextBox Grid.Row="1" Grid.ColumnSpan="7" Margin="0,4,0,0" Text="{Binding Text}"
-                                                 PlaceholderText="{Binding TextHint}" IsEnabled="{Binding UsesText}"
-                                                 IsVisible="{Binding IsNotSound}" />
-                                        <ComboBox Grid.Row="1" Grid.ColumnSpan="7" Margin="0,4,0,0" HorizontalAlignment="Stretch"
+                                                       ShowButtonSpinner="False" IsEnabled="{Binding UsesDuration}"
+                                                       ToolTip.Tip="Duration (s)" />
+                                        <TextBox Grid.Column="6" Text="{Binding Text}" PlaceholderText="{Binding TextHint}"
+                                                 IsEnabled="{Binding UsesText}" IsVisible="{Binding IsNotSound}" />
+                                        <ComboBox Grid.Column="6" HorizontalAlignment="Stretch"
                                                   ItemsSource="{Binding SoundNames}" SelectedItem="{Binding Text}"
                                                   PlaceholderText="Pick a sound from Content/Audio" IsVisible="{Binding IsSound}"
                                                   MaxDropDownHeight="300" />
-                                        <Button Grid.Column="6" Classes="small" Content="x" Margin="4,0,0,0"
+                                        <Button Grid.Column="7" Classes="small" Content="x" Margin="4,0,0,0"
                                                 Command="{Binding $parent[ListBox].((vm:CutscenesViewModel)DataContext).RemoveEventCommand}"
                                                 CommandParameter="{Binding}" ToolTip.Tip="Remove this event" />
                                     </Grid>
@@ -241,8 +261,6 @@
                             </ListBox.ItemTemplate>
                         </ListBox>
                     </Border>
-                    <TextBlock Grid.Row="2" Classes="hint" Margin="2,6,0,0"
-                               Text="Events start at the playhead. Scripts: Cutscenes.Play(&quot;Name&quot;), Cutscenes.EventFired, Cutscenes.Finished; or the Cutscene Trigger script." />
                 </Grid>
             </Grid>
         </Grid>

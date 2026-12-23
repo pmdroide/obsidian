@@ -5,7 +5,8 @@
 Writes Engine/Content/Scenes/PunchDemolition.obsc (the PunchEnemy prefab comes from generate_punch_scene.py). Z is up.
 A house to punch holes in, a three-storey building on four pillars with enemies on its roof (knock out a pillar and it comes
 down, and they burst when they land), and a water tower on wooden legs. The Part A waves run with at most 5 enemies at once;
-a building brought down scores 500. The roof-fall check of the rooftop level is off here (RoofHeight 0).
+a building brought down scores 500. The player also has a
+pistol and a shotgun (PunchGunScript, keys 1-3). The roof-fall check of the rooftop level is off here (RoofHeight 0).
 """
 import json
 import os
@@ -54,6 +55,7 @@ def build():
         g.comp("material", g.material((0.31, 0.64, 1.0), 0.45), "player"),
         g.comp("script-behaviour", {"ScriptId": "punch-player", "Enabled": True,
                                     "Fields": {"RoofHeight": 0.0, "BunnyHop": False}}, "player"),
+        g.comp("script-behaviour", {"ScriptId": "punch-gun", "Enabled": True, "Fields": {}}, "player-gun"),
         g.comp("script-behaviour", {"ScriptId": "pause-menu", "Enabled": True, "Fields": {}}, "player-pause"),
     ]))
     ents.append(g.entity("Game Manager", "Cube", (0, 0, 6.0), (0.05, 0.05, 0.05), components=[

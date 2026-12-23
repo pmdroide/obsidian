@@ -15,6 +15,7 @@ namespace Engine.Scripting;
 ///   torso, light punch        staggers back about 2.5 m/s; the third hit within 4 s makes it limp
 ///   torso, heavy punch        limp at once, launched at about 9 m/s along the punch and 2.5 m/s up
 ///   already limp              the same part rules, so bodies on the floor can still be popped (the torso gets an impulse)
+///   shot (PunchGunScript)     every shot has a force; it adds up per head, arm, leg and torso until that one gives way
 ///   limp and lands hard       Dismemberment bursts every part (fall burst)
 ///   no ground for 0.35 s      goes limp (walking or being shoved off an edge counts as a fall)
 /// A limp enemy never gets back up. <see cref="PunchGameScript"/> listens to the static events.
@@ -36,6 +37,14 @@ public sealed class PunchEnemyScript : ScriptBehaviour
     public float WindUp = 0.35f;
     [Tooltip("Damage of one hit with both arms")]
     public float Damage = 12f;
+    [Tooltip("Shot force that takes the head off (the pistol has 5, a shotgun pellet 2)")]
+    public float HeadToughness = 4f;
+    [Tooltip("Shot force that takes an arm off")]
+    public float ArmToughness = 8f;
+    [Tooltip("Shot force that takes a leg off")]
+    public float LegToughness = 10f;
+    [Tooltip("Shot force to the torso that knocks it out")]
+    public float TorsoToughness = 14f;
 
     public enum EnemyState { Fighting, Staggered, Defeated }
 
@@ -62,6 +71,8 @@ public sealed class PunchEnemyScript : ScriptBehaviour
     private bool _attacking;
     private Vector3 _lungeDirection;
     private bool _leftArmGone, _rightArmGone;
+    // Shot force taken so far, by BodyRegion.
+    private readonly float[] _wounds = new float[Enum.GetValues<BodyRegion>().Length];
     private Vector3 _lastPosition;
     private float _movedSpeed;
 
@@ -73,6 +84,7 @@ public sealed class PunchEnemyScript : ScriptBehaviour
         DefeatReason = null;
         ArmsLeft = 2;
         _leftArmGone = _rightArmGone = false;
+        Array.Clear(_wounds);
         _npc = GetComponent<NpcComponent>();
         _ragdoll = GetComponent<RagdollComponent>();
         _dismember = GetComponent<DismemberComponent>();
@@ -163,13 +175,7 @@ public sealed class PunchEnemyScript : ScriptBehaviour
             case BodyRegion.LeftArm:
             case BodyRegion.RightArm:
                 Pop(part, hit.Point, direction, region);
-                if (region == BodyRegion.LeftArm) _leftArmGone = true; else _rightArmGone = true;
-                ArmsLeft = (_leftArmGone ? 0 : 1) + (_rightArmGone ? 0 : 1);
-                if (ArmsLeft == 0 && State != EnemyState.Defeated && _npc != null && !Dummy)
-                {
-                    _npc.Reaction = NpcReaction.Flee;
-                    AlertPlayer();
-                }
+                LoseArm(region);
                 return true;
             case BodyRegion.LeftLeg:
             case BodyRegion.RightLeg:
@@ -181,6 +187,101 @@ public sealed class PunchEnemyScript : ScriptBehaviour
                 TorsoPunch(body, part, hit.Point, direction, heavy, limp);
                 return true;
         }
+    }
+
+    ////////////////////////////////////////////////////////////////////////////////
+    //  BEING SHOT
+    ////////////////////////////////////////////////////////////////////////////////
+
+    /// <summary>
+    /// A shot (or all pellets of one blast that met the same region) with <paramref name="force"/>. A limb comes off
+    /// once the force it has taken reaches its toughness; twice the toughness in one go takes the whole limb, from
+    /// the shoulder or hip.
+    /// </summary>
+    public bool TakeShot(RaycastHit hit, Vector3 direction, float force)
+    {
+        if (_dismember == null || _ragdoll?.Ragdoll is not { } body || force <= 0f) return false;
+        if (direction.LengthSquared() < 1e-6f) direction = Forward;
+        direction.Normalize();
+        int part = hit.RagdollPart ?? body.NearestPart(hit.Point);
+        if (!body.IsPartAlive(part)) return false;
+        BodyRegion region = _dismember.RegionOf(part);
+        bool limp = body.IsActive;
+        if (!limp && !Dummy) AlertPlayer();
+        float wound = _wounds[(int)region] += force;
+        Vector3 flat = new Vector3(direction.X, direction.Y, 0f);
+        if (flat.LengthSquared() > 1e-6f) flat.Normalize();
+
+        float toughness = region switch
+        {
+            BodyRegion.Head => HeadToughness,
+            BodyRegion.LeftArm or BodyRegion.RightArm => ArmToughness,
+            BodyRegion.LeftLeg or BodyRegion.RightLeg => LegToughness,
+            _ => TorsoToughness,
+        };
+        if (region is BodyRegion.Torso or BodyRegion.Other)
+        {
+            if (limp) _ragdoll.AddImpulse(flat * body.Mass * Math.Min(force * 0.25f, LaunchSpeed), hit.Point);
+            else if (wound >= toughness)
+            {
+                GoLimp();
+                // A blast that does it all at once throws the body; several small hits just drop it.
+                if (force >= toughness) Launch(body, flat);
+                else _ragdoll.AddImpulse(flat * body.Mass * StaggerSpeed, hit.Point);
+                Defeat("knockout");
+            }
+            else Stagger(flat);
+            return true;
+        }
+        if (wound < toughness)
+        {
+            if (!limp) Stagger(flat);
+            return true;
+        }
+
+        if (force >= toughness * 2f && region != BodyRegion.Head)
+        {
+            // Up to the top of the limb.
+            for (int up = body.Rig.Parts[part].Parent; up >= 0 && body.IsPartAlive(up) && _dismember.RegionOf(up) == region;
+                 up = body.Rig.Parts[up].Parent)
+                part = up;
+        }
+        _wounds[(int)region] = 0f;
+        Pop(part, hit.Point, direction, region);
+        switch (region)
+        {
+            case BodyRegion.Head:
+                Defeat("head");
+                break;
+            case BodyRegion.LeftLeg:
+            case BodyRegion.RightLeg:
+                GoLimp();
+                Defeat("leg");
+                break;
+            default:
+                LoseArm(region);
+                break;
+        }
+        return true;
+    }
+
+    private void Stagger(Vector3 flat)
+    {
+        State = State == EnemyState.Defeated ? State : EnemyState.Staggered;
+        if (State == EnemyState.Defeated) return;
+        _staggerTimer = 0.35f;
+        _attacking = false;
+        if (_npc != null && !Dummy) _npc.Enabled = false;
+        Velocity = new Vector3(flat.X * StaggerSpeed, flat.Y * StaggerSpeed, Velocity.Z);
+    }
+
+    private void LoseArm(BodyRegion region)
+    {
+        if (region == BodyRegion.LeftArm) _leftArmGone = true; else _rightArmGone = true;
+        ArmsLeft = (_leftArmGone ? 0 : 1) + (_rightArmGone ? 0 : 1);
+        if (ArmsLeft != 0 || State == EnemyState.Defeated || _npc == null || Dummy) return;
+        _npc.Reaction = NpcReaction.Flee;
+        AlertPlayer();
     }
 
     private void TorsoPunch(Ragdoll body, int part, Vector3 point, Vector3 direction, bool heavy, bool limp)
@@ -215,12 +316,7 @@ public sealed class PunchEnemyScript : ScriptBehaviour
             Defeat("knockout");
             return;
         }
-        State = EnemyState.Staggered;
-        _staggerTimer = 0.35f;
-        _attacking = false;
-        if (_npc != null && !Dummy) _npc.Enabled = false;
-        Vector3 v = Velocity;
-        Velocity = new Vector3(flat.X * StaggerSpeed, flat.Y * StaggerSpeed, v.Z);
+        Stagger(flat);
     }
 
     private void Launch(Ragdoll body, Vector3 flat)

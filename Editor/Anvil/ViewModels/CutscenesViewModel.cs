@@ -53,8 +53,8 @@ public partial class CutsceneKeyItemViewModel : ObservableObject
         Time = (float)Time, Position = Position, Yaw = Yaw, Pitch = Pitch, Fov = (float)Fov, Cut = Cut, Smooth = Smooth,
     };
 
-    partial void OnTimeChanged(double value) => _root.OnTrackEdited(camera: true);
-    partial void OnFovChanged(double value) => _root.OnTrackEdited(camera: true);
+    partial void OnTimeChanged(double value) => _root.OnTrackEdited(camera: true, (this, nameof(Time)));
+    partial void OnFovChanged(double value) => _root.OnTrackEdited(camera: true, (this, nameof(Fov)));
     partial void OnCutChanged(bool value) => _root.OnTrackEdited(camera: true);
     partial void OnSmoothChanged(bool value) => _root.OnTrackEdited(camera: true);
     partial void OnIsSelectedChanged(bool value) => _root.RaiseTimelineChanged();
@@ -99,9 +99,9 @@ public partial class CutsceneEventItemViewModel : ObservableObject
 
     public CutsceneEvent ToEvent() => new() { Time = (float)Time, Duration = (float)Duration, Kind = Kind, Text = Text ?? "" };
 
-    partial void OnTimeChanged(double value) => _root.OnTrackEdited(camera: false);
-    partial void OnDurationChanged(double value) => _root.OnTrackEdited(camera: false);
-    partial void OnTextChanged(string value) => _root.OnTrackEdited(camera: false);
+    partial void OnTimeChanged(double value) => _root.OnTrackEdited(camera: false, (this, nameof(Time)));
+    partial void OnDurationChanged(double value) => _root.OnTrackEdited(camera: false, (this, nameof(Time)));
+    partial void OnTextChanged(string value) => _root.OnTrackEdited(camera: false, (this, nameof(Text)));
     partial void OnIsSelectedChanged(bool value) => _root.RaiseTimelineChanged();
 
     partial void OnKindChanged(CutsceneEventKind value)
@@ -128,6 +128,19 @@ public partial class CutscenesViewModel : ObservableObject
     private readonly Func<bool> _isPlayMode;
     private readonly Action<string, bool>? _log;
     private readonly Action? _startPlayMode, _stopPlayMode;
+    private readonly Func<int?>? _selectedObject;
+    // Undo history: whole copies of the cutscene. _state is the one on screen.
+    private const int MaxUndo = 100;
+    private readonly List<Cutscene> _undo = new(), _redo = new();
+    private Cutscene? _state;
+    private string _savedSignature = "";
+    private object? _lastEditSource;
+    private DateTime _lastEdit;
+    private bool _batching;
+    // Play with Scene: the timer follows the playing cutscene instead of previewing.
+    private Cutscene? _following;
+    private bool _followStarted;
+    private int _followWait;
     // Set by TickPreview: the playhead before this step, so the preview plays the Sound events it passed.
     private double? _playedFrom;
     private readonly DispatcherTimer _playTimer = new() { Interval = TimeSpan.FromMilliseconds(33) };
@@ -146,15 +159,20 @@ public partial class CutscenesViewModel : ObservableObject
     [ObservableProperty] private bool _letterbox = true;
     [ObservableProperty] private bool _skippable = true;
     [ObservableProperty] private bool _restoreCamera = true;
+    [ObservableProperty] private string? _sceneFile;
     [ObservableProperty] private double _playhead;
     [ObservableProperty] private bool _isPreviewPlaying;
     [ObservableProperty] private bool _cameraFollowsTimeline = true;
     [ObservableProperty] private bool _stopPlayWhenDone = true;
+    [ObservableProperty] private bool _playFromPlayhead;
     [ObservableProperty] private bool _isDirty;
     [ObservableProperty] private bool _confirmingDelete;
     [ObservableProperty] private string _status = "";
     [ObservableProperty] private CutsceneKeyItemViewModel? _selectedKey;
     [ObservableProperty] private CutsceneEventItemViewModel? _selectedEvent;
+
+    /// <summary>Scenes in Content a cutscene can belong to (Content-relative paths), for the Scene picker.</summary>
+    public IReadOnlyList<string> SceneFiles { get; } = ListScenes();
 
     public bool HasCutscene => SelectedName != null;
     public string PlayheadLabel => $"{Playhead:0.00} s / {Duration:0.00} s";
@@ -169,8 +187,9 @@ public partial class CutscenesViewModel : ObservableObject
     /// <param name="startPlayMode">Enters Play like the toolbar's Play button (Play with Scene).</param>
     /// <param name="stopPlayMode">Leaves Play like the toolbar's Stop button.</param>
     public CutscenesViewModel(IEditorBridge? bridge, Func<bool> isPlayMode, Action<string, bool>? log,
-        Action? startPlayMode = null, Action? stopPlayMode = null)
+        Action? startPlayMode = null, Action? stopPlayMode = null, Func<int?>? selectedObject = null)
     {
+        _selectedObject = selectedObject;
         _bridge = bridge;
         _isPlayMode = isPlayMode;
         _log = log;
@@ -193,7 +212,9 @@ public partial class CutscenesViewModel : ObservableObject
     /// <summary>The panel was shown again: put the preview back at the playhead.</summary>
     public void ResumePreview()
     {
-        if (SelectedName != null) PushPreview(moveCamera: true);
+        if (SelectedName == null) return;
+        LoadSceneFor(SceneFile);
+        PushPreview(moveCamera: true);
     }
 
     /// <summary>Shows the cutscene at a Content path or name (Assets double-click), re-reading the folder first.</summary>
@@ -204,6 +225,45 @@ public partial class CutscenesViewModel : ObservableObject
             Status = $"Unsaved changes to {SelectedName} were dropped.";
         if (string.Equals(SelectedName, name, StringComparison.OrdinalIgnoreCase)) return;
         Refresh(name);
+    }
+
+    private static IReadOnlyList<string> ListScenes()
+    {
+        try
+        {
+            string root = GameInfo.SourceContentRoot;
+            string folder = Path.Combine(root, "Scenes");
+            if (!Directory.Exists(folder)) return Array.Empty<string>();
+            return Directory.EnumerateFiles(folder, "*.obsc", SearchOption.AllDirectories)
+                .Select(f => Path.GetRelativePath(root, f).Replace(Path.DirectorySeparatorChar, '/'))
+                .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+        catch { return Array.Empty<string>(); }
+    }
+
+    // The open scene as a Content-relative path, or null when it was never saved or lives outside Content.
+    private string? OpenScene()
+    {
+        string? path = _bridge?.CurrentScenePath?.Replace('\\', '/');
+        if (string.IsNullOrEmpty(path)) return null;
+        int at = path.LastIndexOf("/Content/", StringComparison.OrdinalIgnoreCase);
+        return at < 0 ? null : path[(at + "/Content/".Length)..];
+    }
+
+    /// <summary>With no scene loaded (none open, nothing unsaved), opens the one the cutscene was made for.</summary>
+    private void LoadSceneFor(string? scene)
+    {
+        if (_bridge == null || string.IsNullOrWhiteSpace(scene) || _isPlayMode()) return;
+        if (!string.IsNullOrEmpty(_bridge.CurrentScenePath) || _bridge.IsSceneDirty) return;
+        string full = GameInfo.ResolveContentFile(scene);
+        if (!File.Exists(full))
+        {
+            Status = $"This cutscene's scene, {scene}, is missing.";
+            return;
+        }
+        _bridge.EnqueueLoadScene(full);
+        Status = $"Opened {scene}, the scene of this cutscene.";
     }
 
     private static IReadOnlyList<string> ListSounds()
@@ -253,12 +313,16 @@ public partial class CutscenesViewModel : ObservableObject
             Letterbox = cutscene.Letterbox;
             Skippable = cutscene.Skippable;
             RestoreCamera = cutscene.RestoreCamera;
+            SceneFile = cutscene.Scene;
             foreach (var key in cutscene.SortedKeys()) Keys.Add(new CutsceneKeyItemViewModel(this, key));
             foreach (var e in cutscene.Events.OrderBy(e => e.Time)) Events.Add(new CutsceneEventItemViewModel(this, e));
         }
         Playhead = 0;
         _loading = false;
         IsDirty = false;
+        ResetHistory();
+        // Before the preview, so it frames the loaded scene.
+        LoadSceneFor(cutscene?.Scene);
         if (cutscene != null) PushPreview(moveCamera: Keys.Count > 0);
         else EndPreview();
         RaiseTimelineChanged();
@@ -272,6 +336,7 @@ public partial class CutscenesViewModel : ObservableObject
         Letterbox = Letterbox,
         Skippable = Skippable,
         RestoreCamera = RestoreCamera,
+        Scene = string.IsNullOrEmpty(SceneFile) ? null : SceneFile,
         CameraKeys = Keys.OrderBy(k => k.Time).Select(k => k.ToKey()).ToList(),
         Events = Events.OrderBy(e => e.Time).Select(e => e.ToEvent()).ToList(),
     };
@@ -292,7 +357,7 @@ public partial class CutscenesViewModel : ObservableObject
         }
         try
         {
-            var cutscene = new Cutscene();
+            var cutscene = new Cutscene { Scene = OpenScene() };
             cutscene.Events.Add(new CutsceneEvent { Time = 0, Duration = 1, Kind = CutsceneEventKind.FadeIn });
             cutscene.Save(name);
             NewName = "";
@@ -303,6 +368,7 @@ public partial class CutscenesViewModel : ObservableObject
             CaptureKey(0, replaceSelected: false, done: () =>
             {
                 Save();
+                ResetHistory();
                 Status = created;
             });
             _log?.Invoke($"Cutscene created: Cutscenes/{name}{Cutscene.Extension}", false);
@@ -319,7 +385,11 @@ public partial class CutscenesViewModel : ObservableObject
         if (SelectedName == null) return;
         try
         {
-            string rel = Build().Save();
+            // A cutscene without a scene yet takes the one it is being made in.
+            if (string.IsNullOrEmpty(SceneFile)) SceneFile = OpenScene();
+            var saved = Build();
+            string rel = saved.Save();
+            _savedSignature = Signature(saved);
             IsDirty = false;
             Status = $"Saved {rel}.";
             _log?.Invoke($"Cutscene saved: {rel} ({Keys.Count} camera keys, {Events.Count} events)", false);
@@ -371,6 +441,7 @@ public partial class CutscenesViewModel : ObservableObject
     partial void OnLetterboxChanged(bool value) => OnSettingChanged();
     partial void OnSkippableChanged(bool value) => OnSettingChanged();
     partial void OnRestoreCameraChanged(bool value) => OnSettingChanged();
+    partial void OnSceneFileChanged(string? value) => OnSettingChanged();
     partial void OnIsDirtyChanged(bool value) => OnPropertyChanged(nameof(TitleLabel));
     partial void OnIsPreviewPlayingChanged(bool value) => OnPropertyChanged(nameof(PlayButtonLabel));
 
@@ -378,8 +449,10 @@ public partial class CutscenesViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(PlayheadLabel));
         if (_loading) return;
+        if (!Changed()) return;
         IsDirty = true;
         if (Playhead > Duration) Playhead = Duration;
+        Commit((this, "settings"));
         PushPreview(moveCamera: false);
         RaiseTimelineChanged();
     }
@@ -410,6 +483,7 @@ public partial class CutscenesViewModel : ObservableObject
             Dispatcher.UIThread.Post(() =>
             {
                 var existing = target ?? Keys.FirstOrDefault(k => Math.Abs(k.Time - time) < 0.01);
+                _batching = true;
                 if (existing != null)
                 {
                     existing.SetPose(key);
@@ -426,7 +500,9 @@ public partial class CutscenesViewModel : ObservableObject
                     if (item.Time > Duration) Duration = Math.Ceiling(item.Time);
                     Status = $"Camera key added at {item.Time:0.00} s.";
                 }
+                _batching = false;
                 IsDirty = true;
+                Commit(null);
                 RaiseTimelineChanged();
                 done?.Invoke();
             });
@@ -513,15 +589,200 @@ public partial class CutscenesViewModel : ObservableObject
     }
 
     /// <summary>A key or event changed: mark unsaved, redraw the timeline, refresh the preview.</summary>
-    public void OnTrackEdited(bool camera)
+    public void OnTrackEdited(bool camera, object? source = null)
     {
-        if (_loading) return;
+        if (_loading || _batching || !Changed()) return;
+        Commit(source);
         IsDirty = true;
         PushPreview(moveCamera: camera);
         RaiseTimelineChanged();
     }
 
     public void RaiseTimelineChanged() => TimelineChanged?.Invoke();
+
+    // ------------------------------------------------------------------
+    //  Undo
+    // ------------------------------------------------------------------
+
+    private void ResetHistory()
+    {
+        _undo.Clear();
+        _redo.Clear();
+        _lastEditSource = null;
+        _state = SelectedName == null ? null : Build();
+        _savedSignature = _state == null ? "" : Signature(_state);
+        NotifyHistory();
+    }
+
+    // Everything a cutscene holds, rounded to what the fields show.
+    private static string Signature(Cutscene c) => string.Join("|",
+        new[] { FormattableString.Invariant($"{c.Duration:0.###} {c.Letterbox} {c.Skippable} {c.RestoreCamera} {c.Scene}") }
+            .Concat(c.CameraKeys.Select(k => FormattableString.Invariant(
+                $"{k.Time:0.###} {k.Position.X:0.###} {k.Position.Y:0.###} {k.Position.Z:0.###} {k.Yaw:0.###} {k.Pitch:0.###} {k.Fov:0.###} {k.Cut} {k.Smooth}")))
+            .Concat(c.Events.Select(e => FormattableString.Invariant($"{e.Time:0.###} {e.Duration:0.###} {e.Kind} {e.Text}"))));
+
+    /// <summary>False when nothing differs from the state on screen: number fields write their value back when shown.</summary>
+    private bool Changed() => _state == null || Signature(Build()) != Signature(_state);
+
+    // Records the state before an edit. Edits from the same source in quick succession (a drag, typing) are one step.
+    private void Commit(object? source)
+    {
+        if (_state == null || _batching || !Changed()) return;
+        DateTime now = DateTime.UtcNow;
+        bool merge = source != null && source.Equals(_lastEditSource) && (now - _lastEdit).TotalSeconds < 1;
+        _lastEditSource = source;
+        _lastEdit = now;
+        if (!merge)
+        {
+            _undo.Add(_state);
+            if (_undo.Count > MaxUndo) _undo.RemoveAt(0);
+            _redo.Clear();
+        }
+        _state = Build();
+        NotifyHistory();
+    }
+
+    private bool CanUndo => _undo.Count > 0;
+    private bool CanRedo => _redo.Count > 0;
+
+    private void NotifyHistory()
+    {
+        UndoCommand.NotifyCanExecuteChanged();
+        RedoCommand.NotifyCanExecuteChanged();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanUndo))]
+    private void Undo() => Step(_undo, _redo);
+
+    [RelayCommand(CanExecute = nameof(CanRedo))]
+    private void Redo() => Step(_redo, _undo);
+
+    private void Step(List<Cutscene> from, List<Cutscene> to)
+    {
+        if (from.Count == 0 || _state == null) return;
+        to.Add(_state);
+        _state = from[^1];
+        from.RemoveAt(from.Count - 1);
+        _lastEditSource = null;
+
+        _loading = true;
+        SelectedKey = null;
+        SelectedEvent = null;
+        Keys.Clear();
+        Events.Clear();
+        Duration = _state.Duration;
+        Letterbox = _state.Letterbox;
+        Skippable = _state.Skippable;
+        RestoreCamera = _state.RestoreCamera;
+        SceneFile = _state.Scene;
+        foreach (var key in _state.CameraKeys) Keys.Add(new CutsceneKeyItemViewModel(this, key));
+        foreach (var e in _state.Events) Events.Add(new CutsceneEventItemViewModel(this, e));
+        Playhead = Math.Min(Playhead, Duration);
+        _loading = false;
+        OnPropertyChanged(nameof(PlayheadLabel));
+        IsDirty = Signature(_state) != _savedSignature;
+        PushPreview(moveCamera: true);
+        RaiseTimelineChanged();
+        NotifyHistory();
+    }
+
+    // ------------------------------------------------------------------
+    //  Editing helpers
+    // ------------------------------------------------------------------
+
+    /// <summary>Deletes the selected camera key or event.</summary>
+    [RelayCommand]
+    private void RemoveSelected()
+    {
+        if (SelectedKey != null) RemoveKey(SelectedKey);
+        else if (SelectedEvent != null) RemoveEvent(SelectedEvent);
+    }
+
+    /// <summary>Copies the selected camera key or event to the playhead.</summary>
+    [RelayCommand]
+    private void Duplicate()
+    {
+        double time = Math.Round(Playhead, 2);
+        if (SelectedKey is { } key)
+        {
+            // Two keys can't share a time: move past the ones already there.
+            while (Keys.Any(k => Math.Abs(k.Time - time) < 0.01)) time = Math.Round(time + 0.5, 2);
+            var copy = key.ToKey();
+            copy.Time = (float)time;
+            var item = new CutsceneKeyItemViewModel(this, copy);
+            Keys.Insert(Keys.TakeWhile(k => k.Time < item.Time).Count(), item);
+            SelectKey(item);
+        }
+        else if (SelectedEvent is { } e)
+        {
+            var copy = e.ToEvent();
+            copy.Time = (float)time;
+            var item = new CutsceneEventItemViewModel(this, copy);
+            Events.Insert(Events.TakeWhile(other => other.Time <= item.Time).Count(), item);
+            SelectEvent(item);
+        }
+        else
+        {
+            Status = "Select a camera key or an event to duplicate.";
+            return;
+        }
+        _batching = true;
+        if (time > Duration) Duration = Math.Ceiling(time);
+        _batching = false;
+        OnTrackEdited(camera: false);
+    }
+
+    private IEnumerable<double> Markers => Keys.Select(k => k.Time).Concat(Events.Select(e => e.Time));
+
+    [RelayCommand]
+    private void PreviousMarker() =>
+        Playhead = Markers.Where(t => t < Playhead - 0.005).DefaultIfEmpty(0).Max();
+
+    [RelayCommand]
+    private void NextMarker() =>
+        Playhead = Markers.Where(t => t > Playhead + 0.005).DefaultIfEmpty(Duration).Min();
+
+    public void StepPlayhead(double seconds) => Playhead = Math.Clamp(Math.Round(Playhead + seconds, 2), 0, Duration);
+
+    /// <summary>Turns the selected camera key to look at the gameobject selected in the Hierarchy.</summary>
+    [RelayCommand]
+    private void AimAtSelection()
+    {
+        var key = SelectedKey ?? Keys.FirstOrDefault(k => Math.Abs(k.Time - Playhead) < 0.01);
+        if (key == null)
+        {
+            Status = "Select a camera key first.";
+            return;
+        }
+        if (_bridge == null || _selectedObject?.Invoke() is not int id)
+        {
+            Status = "Select a gameobject in the Hierarchy to aim at.";
+            return;
+        }
+        _bridge.EnqueueGameThreadAction(() =>
+        {
+            var at = Cutscenes.PositionOf(id);
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (at is { } point) Aim(key, point);
+                else Status = "That selection can't be aimed at: pick a gameobject.";
+            });
+        });
+    }
+
+    /// <summary>Points <paramref name="key"/> at a world position (Z is up).</summary>
+    public void Aim(CutsceneKeyItemViewModel key, Microsoft.Xna.Framework.Vector3 target)
+    {
+        var to = target - key.Position;
+        if (to.LengthSquared() < 1e-6f) return;
+        var pose = key.ToKey();
+        pose.Yaw = Microsoft.Xna.Framework.MathHelper.ToDegrees(MathF.Atan2(to.Y, to.X));
+        pose.Pitch = Microsoft.Xna.Framework.MathHelper.ToDegrees(MathF.Atan2(to.Z, MathF.Sqrt(to.X * to.X + to.Y * to.Y)));
+        key.SetPose(pose);
+        SelectKey(key);
+        OnTrackEdited(camera: true);
+        Status = $"Key at {key.Time:0.00} s now looks at the selection.";
+    }
 
     // ------------------------------------------------------------------
     //  Preview
@@ -549,6 +810,7 @@ public partial class CutscenesViewModel : ObservableObject
     private void TogglePlay()
     {
         if (SelectedName == null) return;
+        _following = null;
         IsPreviewPlaying = !IsPreviewPlaying;
         if (IsPreviewPlaying)
         {
@@ -569,8 +831,42 @@ public partial class CutscenesViewModel : ObservableObject
         Playhead = 0;
     }
 
+    // Moves the playhead with the cutscene Play with Scene started.
+    private void Follow(Cutscene cutscene)
+    {
+        _bridge?.EnqueueGameThreadAction(() =>
+        {
+            float? time = Cutscenes.Current == cutscene ? Cutscenes.Time : null;
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (_following != cutscene) return;
+                if (time is { } t)
+                {
+                    _followStarted = true;
+                    // The playhead only: a preview would draw over the game.
+                    _loading = true;
+                    Playhead = t;
+                    _loading = false;
+                }
+                // Entering Play can take a few seconds before the cutscene starts.
+                else if (_followStarted || ++_followWait > 300) StopFollowing();
+            });
+        });
+    }
+
+    private void StopFollowing()
+    {
+        _following = null;
+        _playTimer.Stop();
+    }
+
     private void TickPreview()
     {
+        if (_following != null)
+        {
+            Follow(_following);
+            return;
+        }
         DateTime now = DateTime.UtcNow;
         double dt = (now - _lastTick).TotalSeconds;
         _lastTick = now;
@@ -607,6 +903,7 @@ public partial class CutscenesViewModel : ObservableObject
     {
         if (_bridge == null || SelectedName == null) return;
         if (IsPreviewPlaying) TogglePlay();
+        float startAt = PlayFromPlayhead && Playhead < Duration - 0.01 ? (float)Playhead : 0f;
         bool started = false;
         if (!_isPlayMode())
         {
@@ -627,8 +924,12 @@ public partial class CutscenesViewModel : ObservableObject
                 if (stopAfter) Dispatcher.UIThread.Post(() => { if (_isPlayMode()) _stopPlayMode?.Invoke(); });
             };
             Cutscenes.Finished += onFinished;
-            if (!Cutscenes.Play(cutscene)) Cutscenes.Finished -= onFinished;
+            if (!Cutscenes.Play(cutscene, startAt)) Cutscenes.Finished -= onFinished;
         });
+        _following = cutscene;
+        _followStarted = false;
+        _followWait = 0;
+        _playTimer.Start();
         Status = started
             ? "Playing the scene with the cutscene" + (stopAfter ? " (Play stops when it ends)." : ".") + " Enter/Space skips when Skippable."
             : "Playing the cutscene in game. Enter/Space skips when Skippable.";
@@ -647,7 +948,7 @@ public partial class CutscenesViewModel : ObservableObject
     /// <summary>Window closed: stop playback and clear the viewport overlay.</summary>
     public void EndPreview()
     {
-        _playTimer.Stop();
+        StopFollowing();
         IsPreviewPlaying = false;
         _bridge?.EnqueueGameThreadAction(Cutscenes.EndPreview);
     }

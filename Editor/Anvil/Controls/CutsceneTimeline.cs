@@ -12,7 +12,7 @@ namespace Anvil.Controls;
 
 /// <summary>
 /// Timeline of the Cutscenes window: a seconds ruler, the camera track (a diamond per key, a bar for a cut) and
-/// the event track (a bar per event), with the playhead. Click or drag on empty space to scrub; drag a key or
+/// a lane per kind of event (subtitles, fades, sounds, messages; a bar per event), with the playhead. Click or drag on empty space to scrub; drag a key or
 /// event to move it in time; drag an event's right edge to lengthen or shorten it, its left edge to move its start
 /// (the end stays); drag the end handle (after the last second) to make the cutscene longer or shorter. Drags snap
 /// to 0.05 s, or 0.1 s with Shift. Draws <see cref="CutscenesViewModel"/>.
@@ -21,7 +21,8 @@ public class CutsceneTimeline : Control
 {
     private const double LabelWidth = 64;
     private const double RulerHeight = 22;
-    private const double TrackHeight = 30;
+    private const double TrackHeight = 20;
+    private static readonly string[] Lanes = { "Subtitle", "Fade", "Sound", "Message" };
 
     private static readonly IBrush Background = new SolidColorBrush(Color.Parse("#1A1A1A"));
     private static readonly IBrush TrackBrush = new SolidColorBrush(Color.Parse("#232323"));
@@ -56,7 +57,7 @@ public class CutsceneTimeline : Control
     {
         ClipToBounds = true;
         Focusable = true;
-        Height = RulerHeight + TrackHeight * 2 + 10;
+        Height = RulerHeight + TrackHeight * (1 + Lanes.Length) + 6;
     }
 
     protected override void OnDataContextChanged(EventArgs e)
@@ -74,6 +75,14 @@ public class CutsceneTimeline : Control
     private double TimeAt(double x) => Math.Clamp((x - LabelWidth) / TrackWidth * Duration, 0, Duration);
     private static double CameraY => RulerHeight + 4;
     private static double EventsY => RulerHeight + 4 + TrackHeight;
+    private static double LaneY(CutsceneEventKind kind) => EventsY + TrackHeight * kind switch
+    {
+        CutsceneEventKind.Subtitle => 0,
+        CutsceneEventKind.FadeIn or CutsceneEventKind.FadeOut => 1,
+        CutsceneEventKind.Sound => 2,
+        _ => 3,
+    };
+    private double BarWidth(CutsceneEventItemViewModel e) => e.UsesDuration ? Math.Max(6, e.Duration / Duration * TrackWidth) : 6;
 
     public override void Render(DrawingContext context)
     {
@@ -95,13 +104,17 @@ public class CutsceneTimeline : Control
         }
 
         // Tracks
-        context.FillRectangle(TrackBrush, new Rect(LabelWidth, CameraY, TrackWidth, TrackHeight - 4));
-        context.FillRectangle(TrackBrush, new Rect(LabelWidth, EventsY, TrackWidth, TrackHeight - 4));
-        DrawText(context, "Camera", new Point(8, CameraY + 6), LabelBrush, 11);
-        DrawText(context, "Events", new Point(8, EventsY + 6), LabelBrush, 11);
+        context.FillRectangle(TrackBrush, new Rect(LabelWidth, CameraY, TrackWidth, TrackHeight - 2));
+        DrawText(context, "Camera", new Point(8, CameraY + 2), LabelBrush, 11);
+        for (int i = 0; i < Lanes.Length; i++)
+        {
+            double y = EventsY + TrackHeight * i;
+            context.FillRectangle(TrackBrush, new Rect(LabelWidth, y, TrackWidth, TrackHeight - 2));
+            DrawText(context, Lanes[i], new Point(8, y + 2), LabelBrush, 11);
+        }
 
         var keys = _vm.Keys.OrderBy(k => k.Time).ToList();
-        double mid = CameraY + (TrackHeight - 4) / 2;
+        double mid = CameraY + (TrackHeight - 2) / 2;
         for (int i = 0; i + 1 < keys.Count; i++)
             if (!keys[i + 1].Cut)
                 context.DrawLine(CurvePen, new Point(X(keys[i].Time), mid), new Point(X(keys[i + 1].Time), mid));
@@ -122,22 +135,25 @@ public class CutsceneTimeline : Control
 
         foreach (var e in _vm.Events)
         {
-            double x0 = X(e.Time);
-            double width = e.UsesDuration ? Math.Max(6, e.Duration / Duration * TrackWidth) : 6;
-            var rect = new Rect(x0, EventsY + 3, width, TrackHeight - 10);
+            double x0 = X(e.Time), y = LaneY(e.Kind);
+            double width = BarWidth(e);
+            var rect = new Rect(x0, y + 1, width, TrackHeight - 4);
             context.FillRectangle(BrushFor(e.Kind), rect, 3);
             if (e.IsSelected)
             {
                 context.DrawRectangle(null, SelectedPen, rect, 3, 3);
                 if (e.UsesDuration)
                 {
-                    context.FillRectangle(HandleBrush, new Rect(rect.Left + 1, rect.Top + 4, 3, rect.Height - 8));
-                    context.FillRectangle(HandleBrush, new Rect(rect.Right - 4, rect.Top + 4, 3, rect.Height - 8));
+                    context.FillRectangle(HandleBrush, new Rect(rect.Left + 1, rect.Top + 3, 3, rect.Height - 6));
+                    context.FillRectangle(HandleBrush, new Rect(rect.Right - 4, rect.Top + 3, 3, rect.Height - 6));
                 }
             }
+            // The label stops where the next event of the lane starts.
+            double next = _vm.Events.Where(o => o != e && LaneY(o.Kind) == y && o.Time > e.Time)
+                .Select(o => X(o.Time)).DefaultIfEmpty(Bounds.Width).Min();
             string label = e.Kind == CutsceneEventKind.Subtitle || string.IsNullOrWhiteSpace(e.Text) ? Short(e) : e.Text;
-            using (context.PushClip(new Rect(x0, EventsY, Math.Max(width, 90), TrackHeight)))
-                DrawText(context, label, new Point(x0 + 4, EventsY + 7), TextBrush, 10);
+            using (context.PushClip(new Rect(x0, y, Math.Max(0, (e.UsesDuration ? Math.Min(x0 + width, next) : next) - x0 - 2), TrackHeight)))
+                DrawText(context, label, new Point(x0 + (e.UsesDuration ? 5 : 9), y + 3), TextBrush, 10);
         }
 
         // End handle: drag to change the cutscene's length.
@@ -196,6 +212,8 @@ public class CutsceneTimeline : Control
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
+        // The panel's keyboard shortcuts work once the timeline has been clicked.
+        Focus();
         if (_vm == null || !_vm.HasCutscene || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
         Point p = e.GetPosition(this);
         (_mode, _dragging) = HitTest(p);
@@ -298,13 +316,14 @@ public class CutsceneTimeline : Control
                 .OrderBy(k => Math.Abs(X(k.Time) - p.X)).FirstOrDefault();
             return key != null ? (DragMode.MoveKey, key) : (DragMode.None, null);
         }
-        if (p.Y >= EventsY && p.Y < EventsY + TrackHeight)
+        if (p.Y >= EventsY && p.Y < EventsY + TrackHeight * Lanes.Length)
         {
             // The selected event first, so its edges win over a neighbour's body.
             foreach (var ev in _vm.Events.OrderBy(ev => ev.IsSelected ? 0 : 1).ThenByDescending(ev => _vm.Events.IndexOf(ev)))
             {
+                if (p.Y < LaneY(ev.Kind) || p.Y >= LaneY(ev.Kind) + TrackHeight) continue;
                 double x0 = X(ev.Time);
-                double width = ev.UsesDuration ? Math.Max(6, ev.Duration / Duration * TrackWidth) : 6;
+                double width = BarWidth(ev);
                 if (p.X < x0 - 3 || p.X > x0 + width + 3) continue;
                 if (ev.UsesDuration && width >= 14)
                 {

@@ -178,3 +178,16 @@
     color: #F1ECE4;
     text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
 }
+
+/* ---------------------------------------------------------------- weapon (scenes with guns) */
+
+#weapon {
+    right: 40px;
+    bottom: 40px;
+    width: 700px;
+    height: 32px;
+    text-align: right;
+    white-space: nowrap;
+    color: rgba(241, 236, 228, 0.9);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}

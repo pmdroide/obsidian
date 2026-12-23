@@ -1,5 +1,7 @@
 # Current Issues
 
+- Cutscenes panel: Aim at Selection has not been tried by hand in Anvil. With the panel open in a small window the Hierarchy shows only a few rows (resize the panel by the line above it).
+
 - Texture painting: layers reorder with buttons, not drag; the flat texture replaces the 3D view instead of sitting beside it; there is no brush outline under the mouse or pixel grid in the editor; unused brush files are never deleted; a painted material's `.mat` colour and textures are not used as the base; one large part takes about 50 ms to repaint (goal 30) on the game thread. See `Docs/Research/ModelGen/PROGRESS.md`.
 - `Tests/Components` MCP checks leave `checked.modelrecovery` files in `%LOCALAPPDATA%\Anvil\Recovery`, so **Recover unsaved** offers test models.
 - Model Editor: the part tree has no drag to reorder or group and no hide, clicking an issue does not focus its field, and the template picker has no pictures. The MCP tools have not been tried from a real assistant client while a person edits. See `Docs/Research/ModelGen/PROGRESS.md`.
@@ -7,7 +9,7 @@
 - `Model_Editor.md` and `Map_Editor.md` are new; the screenshots in `Docs/Research/ModelGen/shots/` cover only models.
 - Destruction check "a million-cell grid ... is analysed in under 50 ms" is timing-based and can fail on a loaded machine (59 ms once).
 
-- Networking scripting currently uses one shared Steam lobby session per process. It has messages, RPCs and host-written variables, but no automatic network spawn/ownership, prediction/rollback, dedicated-server transport or host migration. A lobby owner change ends the scripting session; explicitly host/join again. Real Steam relay behavior still needs two-account/two-PC testing; the automated checks use an in-memory transport. See `Docs/markdown/Networking_Scripting.md`.
+- Networking scripting currently uses one shared Steam lobby session per process. It has messages, RPCs and host-written variables, but no automatic network spawn/ownership, prediction/rollback, dedicated-server transport or host migration. A lobby owner change ends the scripting session; explicitly host/join again. Real Steam relay behavior still needs two-account/two-PC testing; the automated checks use an in-memory transport. The scripted two-player test (`--net-test`) is ready but has not run over Steam (`Docs/Research/SteamP2P/RESULTS.md`). See `Docs/markdown/Networking_Scripting.md`.
 
 - NPC targets/patrol points and particle sub-emitter targets still resolve by gameobject name. Their new drop slots preserve this format: duplicate names remain ambiguous, renaming requires dropping the target again, and patrol marker names cannot contain commas. Script gameobject fields use scene IDs and survive renames.
 

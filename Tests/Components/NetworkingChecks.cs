@@ -11,6 +11,94 @@ internal static class NetworkingChecks
         Serialization();
         Sessions();
         Lifecycle();
+        Probe();
+        PlayerActions();
+    }
+
+    // Two MultiplayerTestProbes (the two-player test's measurements) over the memory transport, on simulated time.
+    private static void Probe()
+    {
+        var clean = RunProbes(null);
+        Check(clean.Host.Count == 0 && clean.Client.Count == 0,
+            "two probes over a sound link pass: " + string.Join("; ", clean.Host.Concat(clean.Client)));
+        int numbered = 0;
+        var lossy = RunProbes(packet => System.Text.Encoding.UTF8.GetString(packet).Contains("test/reliable") && ++numbered == 5);
+        Check(lossy.Client.Any(f => f.Contains("reliable messages missing")), "the probe reports a lost reliable message");
+    }
+
+    private static (List<string> Host, List<string> Client) RunProbes(Func<byte[], bool> dropFromHost)
+    {
+        var bus = new List<MemoryTransport>();
+        var hostTransport = new MemoryTransport(bus, 1) { Drop = dropFromHost };
+        using var host = new NetworkSession(hostTransport);
+        using var client = new NetworkSession(new MemoryTransport(bus, 2));
+        var hostProbe = new MultiplayerTestProbe(host);
+        var clientProbe = new MultiplayerTestProbe(client);
+        double time = 0;
+        hostProbe.Clock = clientProbe.Clock = () => time;
+        host.Host();
+        client.Join(1);
+        for (int i = 0; i < 300; i++)
+        {
+            time += 0.05;
+            Step(host, client);
+            clientProbe.StopRequests = i >= 260;
+            hostProbe.Update(0.05f);
+            clientProbe.Update(0.05f);
+        }
+        for (int i = 0; i < 5; i++) Step(host, client); // what is still on its way
+        return (hostProbe.Evaluate(false, players: false), clientProbe.Evaluate(true, players: false));
+    }
+
+    // The MultiplayerTest player protocol: state byte, dash and the host-checked push.
+    private static void PlayerActions()
+    {
+        var bus = new List<MemoryTransport>();
+        using var host = new NetworkSession(new MemoryTransport(bus, 1));
+        var clientTransport = new MemoryTransport(bus, 2);
+        using var client = new NetworkSession(clientTransport);
+        var hostActions = new MultiplayerActions(host);
+        var clientActions = new MultiplayerActions(client);
+        var positions = new Dictionary<ulong, Vector3> { [1] = Vector3.Zero, [2] = new Vector3(1.5f, 0, 0) };
+        hostActions.PositionOf = id => positions.TryGetValue(id, out Vector3 p) ? p : null;
+        var states = new List<PlayerState>();
+        var hostPushes = new List<(ulong Pusher, ulong Target)>();
+        var clientPushes = new List<(ulong Pusher, ulong Target)>();
+        int dashes = 0;
+        hostActions.StateReceived += (_, _, _, state) => states.Add(state);
+        hostActions.Dashed += _ => dashes++;
+        hostActions.Pushed += (pusher, target, _, _) => hostPushes.Add((pusher, target));
+        clientActions.Pushed += (pusher, target, _, _) => clientPushes.Add((pusher, target));
+        host.Host();
+        client.Join(1);
+        Step(host, client);
+
+        void Run(Action send)
+        {
+            send();
+            Step(host, client);
+            Step(host, client);
+        }
+
+        Run(() => clientActions.SendState(Vector3.One, 0f, PlayerState.Dance));
+        Run(() => clientActions.SendState(Vector3.One, 0f, (PlayerState)200));
+        Check(states.SequenceEqual(new[] { PlayerState.Dance }), "a player's state arrives and an unknown state byte is dropped");
+        Run(clientActions.SendDash);
+        Run(clientActions.SendDash);
+        Check(dashes == 2, "each dash is received once");
+
+        positions[2] = new Vector3(5, 0, 0);
+        Run(() => clientActions.RequestPush(1));
+        Check(hostPushes.Count == 0 && clientPushes.Count == 0, "a push from out of range is refused");
+        positions[2] = new Vector3(1.5f, 0, 0);
+        Run(() => clientActions.RequestPush(1));
+        Run(() => clientActions.RequestPush(1));
+        Check(hostPushes.SequenceEqual(new[] { (2UL, 1UL) }) && clientPushes.SequenceEqual(new[] { (2UL, 1UL) }) &&
+              hostActions.PushesAccepted == 1, "an accepted push reaches both players once; one inside the cooldown is refused");
+        hostActions.Update(MultiplayerActions.PushCooldown + 0.1f);
+        Run(() => hostActions.RequestPush(2));
+        Check(hostPushes.Count == 2 && clientPushes.Count == 2 && clientPushes[1] == (1UL, 2UL),
+            "the host can push too, and applies it itself");
     }
 
     private static void Serialization()
@@ -249,6 +337,7 @@ internal static class NetworkingChecks
         public readonly List<(ulong Sender, byte[] Packet)> Incoming = new();
         public readonly List<(ulong Peer, byte[] Packet, bool Reliable)> Sent = new();
         public bool FailSends, Disposed;
+        public Func<byte[], bool> Drop;
         public ulong Server;
         public bool IsConnected { get; private set; }
         public ulong LocalId { get; }
@@ -271,6 +360,7 @@ internal static class NetworkingChecks
             if (!IsConnected || destination == null) return false;
             byte[] packet = data.AsSpan(0, length).ToArray();
             Sent.Add((peer, packet, reliable));
+            if (Drop?.Invoke(packet) == true) return true; // lost on the way
             destination.Inject(LocalId, packet);
             return true;
         }

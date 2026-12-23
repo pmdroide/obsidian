@@ -236,9 +236,12 @@ namespace Engine.Renderer.Helper
                 int half = size / 2;
                 var sheet = new Color[size * size];
                 string[] cells = { "front", "right", "top", "iso" };
+                // The person for scale beside the front view would shrink a hand-sized prop to a few pixels.
+                Vector3 extent = _bounds.Max - _bounds.Min;
+                bool figure = Math.Max(extent.X, extent.Z) >= 0.3f;
                 for (int i = 0; i < 4; i++)
                 {
-                    Color[] cell = View(cells[i], half, options with { ScaleFigure = i == 0, Grid = i == 3 });
+                    Color[] cell = View(cells[i], half, options with { ScaleFigure = figure && i == 0, Grid = i == 3 });
                     for (int y = 0; y < half; y++)
                         Array.Copy(cell, y * half, sheet, (i / 2 * half + y) * size + i % 2 * half, half);
                 }

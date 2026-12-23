@@ -51,6 +51,37 @@ internal static class CutsceneChecks
         Check(loaded.CameraKeys.Count == 3 && loaded.CameraKeys[0].Position == new Vector3(10, 0, 0) && loaded.CameraKeys[2].Cut
               && loaded.Events[1].Kind == CutsceneEventKind.Subtitle && json.Contains("\"Subtitle\""),
             "cutscenes round-trip through JSON with event kinds saved by name");
+
+        EditorChecks();
+    }
+
+    // The cutscene maker's editing without a game: undo / redo, duplicate and aim. Nothing is saved.
+    private static void EditorChecks()
+    {
+        var vm = new Anvil.ViewModels.CutscenesViewModel();
+        if (!vm.HasCutscene) return;
+        int events = vm.Events.Count, keys = vm.Keys.Count;
+        vm.AddEventCommand.Execute("Subtitle");
+        vm.AddEventCommand.Execute("Message");
+        Check(vm.Events.Count == events + 2 && vm.IsDirty, "cutscene maker: events are added");
+        vm.UndoCommand.Execute(null);
+        Check(vm.Events.Count == events + 1, "cutscene maker: undo takes back one step");
+        vm.RedoCommand.Execute(null);
+        Check(vm.Events.Count == events + 2, "cutscene maker: redo puts it back");
+        vm.UndoCommand.Execute(null);
+        vm.UndoCommand.Execute(null);
+        Check(vm.Events.Count == events && !vm.UndoCommand.CanExecute(null) && !vm.IsDirty, "cutscene maker: undo goes back to the loaded file");
+
+        if (keys == 0) return;
+        vm.SelectKey(vm.Keys[0]);
+        vm.DuplicateCommand.Execute(null);
+        Check(vm.Keys.Count == keys + 1 && vm.Keys.Select(k => k.Time).Distinct().Count() == keys + 1,
+            "cutscene maker: a duplicated key gets its own time");
+        var key = vm.SelectedKey!;
+        vm.Aim(key, key.Position + new Vector3(0, 5, 5));
+        Check(Math.Abs(key.Yaw - 90) < 1e-3f && Math.Abs(key.Pitch - 45) < 1e-3f, "cutscene maker: aim turns a key to the target");
+        vm.RemoveSelectedCommand.Execute(null);
+        Check(vm.Keys.Count == keys, "cutscene maker: the selection can be removed");
     }
 
     private static void Check(bool condition, string description)

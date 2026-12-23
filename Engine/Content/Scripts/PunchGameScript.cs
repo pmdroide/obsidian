@@ -37,7 +37,7 @@ public sealed class PunchGameScript : ScriptBehaviour
     private int _aliveCount;
     private int _wave;               // 0 = warm-up, 1..3
     private int _toSpawn;            // enemies of this wave still to come out
-    private float _spawnTimer, _waveTimer, _warmup;
+    private float _spawnTimer, _waveTimer, _warmup, _hintDelay;
     private bool _waveWaiting, _won, _started;
     private float _lastScoreTime = -100f;
     private int _limbs, _falls;
@@ -76,7 +76,7 @@ public sealed class PunchGameScript : ScriptBehaviour
             destructibles.Collapsing += OnCollapsing;
         }
         _lastCollapse = -100f;
-        After(0.5f, () => PunchState.Show("AIM FOR THE LIMBS", 4f));
+        _hintDelay = 0.5f;
     }
 
     public override void Stop()
@@ -92,8 +92,10 @@ public sealed class PunchGameScript : ScriptBehaviour
     public override void Update()
     {
         _player ??= FindGameObject("Player");
-        if (_won) return;
+        // The game waits for the intro (or any other cutscene).
+        if (_won || Cutscenes.IsPlaying) return;
         float dt = DeltaTime;
+        if (_hintDelay > 0f && (_hintDelay -= dt) <= 0f) PunchState.Show("AIM FOR THE LIMBS", 4f);
 
         // The multiplier falls back when no defeat came for a while.
         if (PunchState.Multiplier > 1 && Time - _lastScoreTime > ComboWindow) { PunchState.Multiplier = 1; PunchState.Version++; }

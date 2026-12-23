@@ -1,5 +1,64 @@
 # Changelog
 
+## Added: animated players and a scripted two-player test for Steam P2P (2026-12-23)
+
+- The standalone game keeps updating in the background while in a lobby, and ignores keyboard, mouse and gamepad there.
+- **MultiplayerTest**: players are animated characters in their colour (capsules when the model is missing): walk, run (Shift), walk back, dance (F), dash (Q), and a push (E) that the host checks. Lobby key is now `obsidian-players-v3`.
+- `--net-test host|join [--net-seconds n] [--net-report file]`: runs the scene by itself and writes a JSON report.
+- Checks: the probe over a sound and a lossy link, the state byte, dash and push rules.
+- Not run over Steam yet; see `Docs/Research/SteamP2P/RESULTS.md`.
+- Versions: Obsidian 1.28.0.
+- Claude
+
+## Added: Steam P2P test plan (2026-12-23)
+
+- `Docs/Research/SteamP2P/PLAN.md`: how to test `NetworkSession` between two real Steam accounts with the MultiplayerTest scene. Plan only, no code changed.
+- Claude
+
+## Added: model tool from the command line; painted guns (2026-12-23)
+
+- `Engine.exe --model <spec or name>... [--preview out.png] [--import] [--size n]`: build report, preview and import without the editor.
+- The preview "sheet" leaves out the 1.75 m figure for models under 0.3 m wide and tall, so small props are no longer a few pixels.
+- The pistol and shotgun are painted (brushed and worn metal, wood grain, grip checkering, slide and pump grooves).
+- Removed the duplicate `Content/ModelSpecs/pistol.omodel` and `shotgun.omodel`; the sources are beside the imported models.
+- Versions: Obsidian 1.27.0, Editor 1.19.1.
+- Claude
+
+## Added: pistol and shotgun, Anvil Docs link, resizable sidebar (2026-12-23)
+
+- **PunchDemolition** has a pistol and a shotgun (`punch-gun` script): 1 fists, 2 pistol, 3 shotgun, click to fire. Shot force adds up per head, arm and leg until it comes off; twice a limb's toughness at once takes the whole limb. Walls break and props are thrown.
+- Gun models `pistol` and `shotgun` (made with the model tool); sounds `pistol.wav`, `shotgun.wav`.
+- Anvil: **Help > Anvil Docs** opens the documentation site. The right sidebar (Hierarchy and Inspector) is resizable.
+- Versions: Obsidian 1.26.0, Editor 1.19.0.
+- Claude
+
+## Added: cutscene scene auto-load, minimizable bottom panels (2026-12-23)
+
+- A cutscene records its scene (**Scene** box, `"Scene"` in the file). Opening one while no scene is loaded loads it; Save fills an empty box with the open scene.
+- The preview at 0 s no longer draws the opening fade, so the first shot is visible.
+- Anvil: Console and Assets have a minimize button (also **Window > Console / Assets**).
+- Versions: Obsidian 1.25.0, Editor 1.18.0.
+- Claude
+
+## Improved: cutscene maker (2026-12-23)
+
+- Timeline: separate Subtitle, Fade, Sound and Message lanes, so labels no longer cover each other.
+- Camera key and event rows are one line each and the panel opens taller, so about three of each show instead of one.
+- The playhead follows **Play with Scene**, and **From playhead** starts it part-way (`Cutscenes.Play(cutscene, startAt)`).
+- Added undo/redo, **Duplicate**, previous/next marker buttons, **Aim at Selection** and keyboard shortcuts ([Cutscenes.md](Docs/markdown/Cutscenes.md)). **Set Selected from View** is now **Set from View**.
+- Punch intro: the player now has a jump pose and bends its knees on landing, posed from bones (`PunchIntroScript.cs`).
+- Versions: Obsidian 1.24.0, Editor 1.17.0.
+- Claude
+
+## Added: intro cutscene for the punch game (2026-12-23)
+
+- `PunchTest` opens with `Content/Cutscenes/PunchIntro.cutscene` (8 s, skippable): a portal opens at the edge of the roof, the player jumps out of it, and the camera moves into the first-person view as the game starts.
+- New script **Punch Intro** (`PunchIntroScript.cs`, on the Game Manager): builds the portal and a Y Bot stand-in from the cutscene's Message events. New sound `Audio/Punch/portal.wav`.
+- The player (input, HUD, fists, capsule) and the waves wait while a cutscene plays. Restarting with R skips the intro.
+- Fixed: Anvil's **Play with Scene** stopped Play after about a second when a script in the scene played the same cutscene. `Cutscenes.Play(name)` now keeps a copy of that file which started in the same frame.
+- Version: Obsidian 1.23.0.
+- Claude
+
 ## Added: setup program (2026-12-23)
 
 - `Tools/Setup` (`obsidian-setup.exe`): downloads the source, installs Git and the .NET SDK if missing, installs or builds the Anvil editor, adds the FMOD DLLs and a desktop shortcut. `--check` reports what is missing, `--fmod-only` repairs an existing checkout.

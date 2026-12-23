@@ -15,6 +15,9 @@ Open **Window > Cutscenes**, or double-click a `.cutscene` file in Assets (they 
    edit their time, duration and text in the Events list.
 4. Press **Play** to preview in the viewport, then **Save**.
 
+To point a shot at something, select the key, select the gameobject in the Hierarchy and press **Aim at Selection**.
+The key keeps its position and turns to look at the gameobject.
+
 | Control | What it does |
 |---|---|
 | Duration | Length in seconds. The cutscene ends here. |
@@ -22,12 +25,16 @@ Open **Window > Cutscenes**, or double-click a `.cutscene` file in Assets (they 
 | Skippable | Enter, Space, gamepad A or Start jumps to the end. |
 | Restore Camera | Puts the game camera back where it was when the cutscene ends. |
 | Camera follows timeline | When ticked, scrubbing and editing keys move the viewport camera to the shot. Untick it to look around freely. |
-| Play with Scene | Enters Play mode, so scripts, physics and Audio components run, and plays the edited (unsaved) cutscene on the game camera with its sounds and messages. If Play is already on, it just plays the cutscene. |
+| Play with Scene | Enters Play mode, so scripts, physics and Audio components run, and plays the edited (unsaved) cutscene on the game camera with its sounds and messages. If Play is already on, it just plays the cutscene. The playhead follows it. |
+| From playhead | Play with Scene starts at the playhead. The Message events before it run first, in order, so scripts reach their state; the Sound events before it are skipped. |
+| Undo / Redo | Steps back and forward through your edits (up to 100). Opening or reverting a cutscene clears the history. |
+| Duplicate | Copies the selected key or event to the playhead. A key moves past a time that already has one. |
+| < and > | Jump to the previous or next key or event. |
 | Stop Play when done | If Play with Scene started Play, Play stops again when the cutscene ends. |
 | Revert / Delete | Revert reloads the saved file. Delete needs a second click to confirm. |
 
 **Timeline.** The top row shows seconds. The **Camera** track has a green diamond for each key and a yellow diamond
-for a cut. The **Events** track has a bar for each event. Click empty space to scrub. Drag a diamond or bar to retime
+for a cut. Below it are the **Subtitle**, **Fade**, **Sound** and **Message** lanes, with a bar for each event. Click empty space to scrub. Drag a diamond or bar to retime
 it. To change how long a subtitle or fade lasts, drag the right edge of its bar. Drag the left edge to move its start while the end stays put. To make the whole cutscene longer or shorter, drag the grey handle at the end of the tracks. An event can't be stretched past the end, so drag the end handle first. The cursor turns into a resize arrow over these edges. Drags snap to 0.05 s, or to 0.1 s with Shift held.
 
 **Camera keys.** Each key has Time, FOV (degrees) and two options:
@@ -35,9 +42,25 @@ it. To change how long a subtitle or fade lasts, drag the right edge of its bar.
 - **Cut** jumps straight to this shot. The previous shot holds until the cut.
 - **Ease** slows the camera down as it arrives at this key and as it leaves it.
 
-**Set Selected from View** gives the selected key the viewport camera's pose and keeps its time. **Go** moves the playhead to the key.
+**Set from View** gives the selected key the viewport camera's pose and keeps its time. **Go** moves the playhead to the key.
 
-**The preview in Edit mode** moves the editor camera, draws the letterbox, subtitles and fades, and plays the Sound events as the playhead passes them. Pausing or closing the panel stops those sounds. The scene itself doesn't run, so Audio components, scripts and physics stay still. Use **Play with Scene** to hear and see everything together. It raises no messages. Closing the panel clears the overlay and puts the editor camera back where it was before the preview moved it. While Camera follows timeline is ticked, scrubbing and key edits move the viewport camera, so untick it while you frame a new shot.
+**Scene.** The **Scene** box says which scene the cutscene is for. If you open a cutscene while no scene is loaded (none
+opened and nothing unsaved), Anvil loads that scene. **Save** fills an empty box with the open scene.
+
+**The preview in Edit mode** (at 0 s it leaves out the opening fade, so you can see the first shot) moves the editor camera, draws the letterbox, subtitles and fades, and plays the Sound events as the playhead passes them. Pausing or closing the panel stops those sounds. The scene itself doesn't run, so Audio components, scripts and physics stay still. Use **Play with Scene** to hear and see everything together. It raises no messages. Closing the panel clears the overlay and puts the editor camera back where it was before the preview moved it. While Camera follows timeline is ticked, scrubbing and key edits move the viewport camera, so untick it while you frame a new shot.
+
+**Shortcuts** work while the panel has the focus (click the timeline), except while you type in a field:
+
+| Key | Action |
+|---|---|
+| Space | Play or pause the preview |
+| K | + Key from View |
+| Delete | Remove the selected key or event |
+| Ctrl+D | Duplicate |
+| Ctrl+Z / Ctrl+Y | Undo / redo |
+| Ctrl+S | Save |
+| Left / Right | Move the playhead 0.1 s (with Shift, 1 s; with Ctrl, to the previous or next key or event) |
+| Home / End | Start / end |
 
 ## Events
 
@@ -84,6 +107,8 @@ While a cutscene plays, it moves the game camera after the scripts have run, so 
 - **Required Tag**: only a gameobject with this tag starts it. The default is `Player`.
 - **Once**: plays it at most once per Play session.
 
+**Sample:** `Scenes/PunchTest.obsc` opens with `Cutscenes/PunchIntro.cutscene`. `Content/Scripts/PunchIntroScript.cs` acts out its Message events (a portal and a jumping player), and the player and game scripts wait while `Cutscenes.IsPlaying`. Calling `Cutscenes.Play(name)` for a file that started in the same frame keeps the one already playing, so **Play with Scene** plays your unsaved edits.
+
 ## File format
 
 `Content/Cutscenes/<Name>.cutscene` is a JSON file. It is written in the same format as scenes, so vectors are `[x,y,z]`, and event kinds are
@@ -96,6 +121,7 @@ saved by name. Engine.csproj copies these files into builds.
   "Letterbox": true,
   "Skippable": true,
   "RestoreCamera": true,
+  "Scene": "Scenes/PunchTest.obsc",
   "CameraKeys": [
     { "Time": 0, "Position": [-20, 0, 4], "Yaw": 0, "Pitch": -5, "Fov": 45, "Cut": false, "Smooth": true }
   ],

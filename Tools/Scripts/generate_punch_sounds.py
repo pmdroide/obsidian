@@ -7,6 +7,8 @@ thud1/2.wav     low body thump: a punch landing on a torso or a prop
 pop1/2/3.wav    wet pop: a limb bursting (noise burst plus a falling squelch tone)
 burst.wav       big burst: a whole body bursting after a fall
 grunt.wav       a short voiced grunt (enemy wind-up)
+portal.wav      a rising swirl: the intro's portal opening
+pistol.wav      a sharp crack; shotgun.wav a heavier blast (PunchDemolition's guns)
 
 Also writes the destruction sounds into Engine/Content/Audio/Destruction:
 crumble1-3.wav, wood_crack1-2.wav, creak1-2.wav, collapse_rumble.wav, rubble_thud1-3.wav
@@ -90,6 +92,28 @@ def grunt(length):
     return formant * env * 0.8
 
 
+def portal(length):
+    x = t(length)
+    n = len(x)
+    r = np.random.default_rng(7)
+    f = 70 + 260 * (x / length) ** 2 + 14 * np.sin(2 * np.pi * 7 * x)
+    phase = 2 * np.pi * np.cumsum(f) / RATE
+    hum = np.sin(phase) + 0.5 * np.sin(phase * 2.01) + 0.25 * np.sin(phase * 3.02)
+    noise = r.normal(0, 1, n)
+    air = (lowpass(noise, 2500) - lowpass(noise, 500)) * (0.5 + 0.5 * np.sin(2 * np.pi * (3 + 4 * x / length) * x))
+    env = np.clip(x / 0.25, 0, 1) * np.clip((length - x) / 0.6, 0, 1)
+    return (hum * 0.3 + air * 0.9) * env * 0.8
+
+
+def gunshot(seed, length, boom, decay):
+    r = np.random.default_rng(seed)
+    x = t(length)
+    crack = lowpass(r.normal(0, 1, len(x)), 6000) * np.exp(-x * 80)
+    body = np.sin(2 * np.pi * (boom * (1 + 2 * np.exp(-x * 50))) * x) * np.exp(-x * decay)
+    tail = lowpass(r.normal(0, 1, len(x)), 1500) * np.exp(-x * decay * 0.8) * 0.6
+    return (crack * 1.4 + body * 0.8 + tail) * 0.9
+
+
 write("whoosh1.wav", whoosh(1, 0.22))
 write("whoosh2.wav", whoosh(2, 0.28))
 write("thud1.wav", thud(70, 0.28))
@@ -99,6 +123,9 @@ write("pop2.wav", pop(210, 0.4))
 write("pop3.wav", pop(310, 0.33))
 write("burst.wav", big_burst(0.9))
 write("grunt.wav", grunt(0.4))
+write("portal.wav", portal(2.2))
+write("pistol.wav", gunshot(61, 0.3, 110, 22))
+write("shotgun.wav", gunshot(62, 0.7, 60, 8))
 
 
 # ---- destruction ----

@@ -25,6 +25,8 @@
         <div id="multiplier"></div>
     </div>
 
+    <div id="weapon"></div>
+
     <div id="speed">SPEED 0.0 m/s</div>
 
     <div id="keys">WASD move  ·  Shift run  ·  Space jump  ·  Click punch  ·  Hold click for a heavy punch  ·  V camera  ·  F pick up / throw a crate  ·  Q drop  ·  R restart</div>

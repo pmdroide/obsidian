@@ -698,7 +698,8 @@
                                   CommandParameter="MapEditor" />
                         <MenuItem Header="Hierarchy" />
                         <MenuItem Header="Inspector" />
-                        <MenuItem Header="Console" />
+                        <MenuItem Header="Console" Command="{Binding ToggleConsoleCommand}" />
+                        <MenuItem Header="Assets" Command="{Binding ToggleAssetsCommand}" />
                         <MenuItem Header="Post Processing"
                                   Command="{Binding SetInspectorViewCommand}"
                                   CommandParameter="PostProcessing" />
@@ -710,7 +711,7 @@
                                   CommandParameter="RenderPipeline" />
                     </MenuItem>
                     <MenuItem Header="Help">
-                        <MenuItem Header="Anvil Docs" />
+                        <MenuItem Header="Anvil Docs" Command="{Binding OpenDocsCommand}" />
                     </MenuItem>
                 </Menu>
 
@@ -748,7 +749,16 @@
         </Border>
 
         <!-- ============================== MAIN ============================== -->
-        <Grid Grid.Row="1" ColumnDefinitions="48,*,260">
+        <!-- Tool rail, viewport, splitter, right sidebar (drag the splitter to resize it). -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="48" />
+                <ColumnDefinition Width="*" MinWidth="320" />
+                <ColumnDefinition Width="4" />
+                <ColumnDefinition Width="260" MinWidth="220" MaxWidth="640" />
+            </Grid.ColumnDefinitions>
+            <GridSplitter Grid.Column="2" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
+                          Background="{StaticResource AnvilBorderBrush}" />
 
             <!-- ====== TOOL RAIL ====== -->
             <Border Grid.Column="0"
@@ -2268,7 +2278,7 @@
             </Grid>
 
             <!-- ====== RIGHT PANEL (Hierarchy + Inspector) ====== -->
-            <Grid Grid.Column="2" RowDefinitions="45*,4,55*"
+            <Grid Grid.Column="3" RowDefinitions="45*,4,55*"
                   Background="{StaticResource AnvilPanelBackgroundBrush}">
                 <Grid.Styles>
                     <Style Selector="Border.column">
@@ -5171,7 +5181,7 @@
         </Border>
 
         <!-- ============================== BOTTOM PANELS ============================== -->
-        <Grid Grid.Row="4" ColumnDefinitions="*,*"
+        <Grid x:Name="BottomPanels" Grid.Row="4" ColumnDefinitions="*,*"
               Background="{StaticResource AnvilPanelBackgroundBrush}">
             <Grid.Styles>
                 <Style Selector="Border.bottomPanel">
@@ -5184,7 +5194,7 @@
                 <Grid RowDefinitions="33,*,29">
 
                     <Border Grid.Row="0" Classes="panelHeader">
-                        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto">
 
                             <StackPanel Grid.Column="0" Orientation="Horizontal"
                                         Spacing="6" VerticalAlignment="Center">
@@ -5193,6 +5203,7 @@
                             </StackPanel>
 
                             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2"
+                                        IsVisible="{Binding !IsConsoleMinimized}"
                                         VerticalAlignment="Center" Margin="0,0,8,0">
                                 <Button Classes="pill" Content="All"
                                         Classes.active="{Binding ConsoleFilter, Converter={StaticResource EnumEquals}, ConverterParameter=All}"
@@ -5226,7 +5237,7 @@
                                 </Button>
                             </StackPanel>
 
-                            <Border Grid.Column="3"
+                            <Border Grid.Column="3" IsVisible="{Binding !IsConsoleMinimized}"
                                     Background="{StaticResource AnvilInputBackgroundBrush}"
                                     BorderBrush="{StaticResource AnvilBorderBrush}"
                                     BorderThickness="1" CornerRadius="3"
@@ -5245,11 +5256,20 @@
                                 </Grid>
                             </Border>
 
-                            <Button Grid.Column="3" Classes="iconButton" HorizontalAlignment="Right"
+                            <Button Grid.Column="4" Classes="iconButton" IsVisible="{Binding !IsConsoleMinimized}"
                                     ToolTip.Tip="Clear console"
                                     Command="{Binding ClearConsoleCommand}">
                                 <controls:LucideIcon Icon="Trash2" />
                             </Button>
+
+                            <Button Grid.Column="5" Classes="iconButton" Content="–" Width="22" Margin="6,0,0,0"
+                                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Height="22" Padding="0" IsVisible="{Binding !IsConsoleMinimized}"
+                                    AutomationProperties.Name="Minimize Console" ToolTip.Tip="Minimize the console"
+                                    Command="{Binding ToggleConsoleCommand}" />
+                            <Button Grid.Column="5" Classes="iconButton" Content="+" Width="22" Margin="6,0,0,0"
+                                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Height="22" Padding="0" IsVisible="{Binding IsConsoleMinimized}"
+                                    AutomationProperties.Name="Restore Console" ToolTip.Tip="Show the console"
+                                    Command="{Binding ToggleConsoleCommand}" />
                         </Grid>
                     </Border>
 
@@ -5313,6 +5333,15 @@
                     <Border Grid.Row="0" Classes="panelHeader">
                         <Grid ColumnDefinitions="Auto,*,Auto,Auto">
 
+                            <Button Grid.Column="3" Classes="iconButton" Content="–" Width="22" Margin="2,0,0,0"
+                                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Height="22" Padding="0" IsVisible="{Binding !IsAssetsMinimized}"
+                                    AutomationProperties.Name="Minimize Assets" ToolTip.Tip="Minimize the assets panel"
+                                    Command="{Binding ToggleAssetsCommand}" />
+                            <Button Grid.Column="3" Classes="iconButton" Content="+" Width="22" Margin="8,0,0,0"
+                                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Height="22" Padding="0" IsVisible="{Binding IsAssetsMinimized}"
+                                    AutomationProperties.Name="Restore Assets" ToolTip.Tip="Show the assets panel"
+                                    Command="{Binding ToggleAssetsCommand}" />
+
                             <StackPanel Grid.Column="0" Orientation="Horizontal"
                                         Spacing="6" VerticalAlignment="Center">
                                 <controls:LucideIcon Icon="Folder"
@@ -5320,7 +5349,7 @@
                                 <TextBlock Text="Assets" Classes="panelTitle" />
                             </StackPanel>
 
-                            <Border Grid.Column="2"
+                            <Border Grid.Column="2" IsVisible="{Binding !IsAssetsMinimized}"
                                     Background="{StaticResource AnvilInputBackgroundBrush}"
                                     BorderBrush="{StaticResource AnvilBorderBrush}"
                                     BorderThickness="1" CornerRadius="3"

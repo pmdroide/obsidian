@@ -1064,13 +1064,35 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty] private CutscenesViewModel? _cutsceneEditor;
     [ObservableProperty] private bool _isCutscenePanelOpen;
 
+    // -------- Bottom panels: minimised ones show only their header --------
+
+    [ObservableProperty] private bool _isConsoleMinimized;
+    [ObservableProperty] private bool _isAssetsMinimized;
+
+    private const string DocsUrl = "https://pmdroide.github.io/obsidian/#/docs/getting-started/introduction";
+
+    /// <summary>Help > Anvil Docs: opens the documentation site in the default browser.</summary>
+    [RelayCommand]
+    private void OpenDocs()
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(DocsUrl) { UseShellExecute = true }); }
+        catch (Exception ex) { AddConsoleEntry(ConsoleLevel.Error, $"Couldn't open {DocsUrl}: {ex.Message}", "Anvil"); }
+    }
+
+    [RelayCommand]
+    private void ToggleConsole() => IsConsoleMinimized = !IsConsoleMinimized;
+
+    [RelayCommand]
+    private void ToggleAssets() => IsAssetsMinimized = !IsAssetsMinimized;
+
     private CutscenesViewModel EnsureCutsceneEditor()
     {
         if (CutsceneEditor != null) return CutsceneEditor;
         var vm = new CutscenesViewModel(_bridge, () => IsPlaying,
             (message, error) => AddConsoleEntry(error ? ConsoleLevel.Error : ConsoleLevel.Log, message, "Anvil:Cutscenes"),
             startPlayMode: () => { if (!IsPlaying) TogglePlay(); },
-            stopPlayMode: () => { if (IsPlaying) TogglePlay(); });
+            stopPlayMode: () => { if (IsPlaying) TogglePlay(); },
+            selectedObject: () => SelectedObject?.EngineId);
         vm.CloseAction = () => IsCutscenePanelOpen = false;
         return CutsceneEditor = vm;
     }

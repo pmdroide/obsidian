@@ -2074,6 +2074,15 @@
       "Enabled": true,
       "Fields": {}
      }
+    },
+    {
+     "Type": "script-behaviour",
+     "InstanceId": "010c06ef-2816-593c-88c0-58cc32037421",
+     "Data": {
+      "ScriptId": "punch-intro",
+      "Enabled": true,
+      "Fields": {}
+     }
     }
    ],
    "IsEnabled": true

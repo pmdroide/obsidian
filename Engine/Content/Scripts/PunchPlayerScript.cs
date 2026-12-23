@@ -16,6 +16,10 @@ public static class PunchState
     public static string Message = "";
     public static float MessageSeconds;
     public static int Version;
+    /// <summary>The weapon line of the HUD (<see cref="PunchGunScript"/>); empty in scenes without guns.</summary>
+    public static string Weapon = "";
+    /// <summary>Set before a restart with R, so <see cref="PunchIntroScript"/> doesn't play the intro again.</summary>
+    public static bool SkipIntro;
     /// <summary>Props the player threw, and the time until which they knock enemies down (<see cref="PunchEnemyScript"/> reads it).</summary>
     public static readonly Dictionary<BasicEntity, float> Thrown = new();
 
@@ -28,6 +32,7 @@ public static class PunchState
         Multiplier = 1;
         Message = "";
         MessageSeconds = 0;
+        Weapon = "";
         Version++;
     }
 
@@ -91,6 +96,12 @@ public sealed class PunchPlayerScript : ScriptBehaviour
     public float Health { get; private set; } = 100f;
     public bool IsDead => _dead;
     public int LimbsPopped { get; private set; }
+    /// <summary>A gun is out (<see cref="PunchGunScript"/>): the fists are put away and Attack fires instead of punching.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public bool GunEquipped { get; set; }
+    /// <summary>Where the player looks from (also in third person).</summary>
+    public Vector3 Eye => _eye;
+    /// <summary>A kick of the view, e.g. a gun's recoil (degrees).</summary>
+    public void Kick(float pitch) => _kickPitch += pitch;
 
     private sealed class Fist
     {
@@ -157,7 +168,8 @@ public sealed class PunchPlayerScript : ScriptBehaviour
             _effects.Thumped += OnThumped;
         }
         PunchState.Reset();
-        _ui = GameUI.Open(DocumentPath);
+        _inCutscene = false;
+        OpenHud();
         UpdateCamera();
         PlaceFists();
     }
@@ -188,6 +200,12 @@ public sealed class PunchPlayerScript : ScriptBehaviour
     public override void Update()
     {
         float dt = DeltaTime;
+        if (Cutscenes.IsPlaying)
+        {
+            EnterCutscene();
+            return;
+        }
+        if (_inCutscene) LeaveCutscene();
         if (!DebugScreen.ConsoleOpen)
         {
             if (!_dead)
@@ -196,10 +214,15 @@ public sealed class PunchPlayerScript : ScriptBehaviour
                 Move();
                 if (AllowViewToggle && GameInput.WasPressed(Keys.V)) ThirdPerson = !ThirdPerson;
                 Punching(dt);
+                if (GunEquipped) _charging = false;
                 Carrying();
             }
             else { _carried = null; Velocity = new Vector3(0f, 0f, Velocity.Z); }
-            if (GameInput.WasPressed(Keys.R)) GameFlow.ReloadScene();
+            if (GameInput.WasPressed(Keys.R))
+            {
+                PunchState.SkipIntro = true;
+                GameFlow.ReloadScene();
+            }
         }
         CheckFall();
         CheckBuried(dt);
@@ -207,6 +230,51 @@ public sealed class PunchPlayerScript : ScriptBehaviour
         UpdateCamera();
         PlaceFists();
         UpdateHud(dt);
+    }
+
+    ////////////////////////////////////////////////////////////////////////////////
+    //  CUTSCENES (the intro, see PunchIntroScript): no input, no HUD, no fists or capsule; the cutscene has the camera
+    ////////////////////////////////////////////////////////////////////////////////
+
+    private bool _inCutscene;
+
+    private void EnterCutscene()
+    {
+        Velocity = new Vector3(0f, 0f, Velocity.Z);
+        if (_inCutscene) return;
+        _inCutscene = true;
+        _charging = false;
+        GameUI.Close(_ui);
+        _ui = null;
+        SetHidden(true);
+    }
+
+    private void LeaveCutscene()
+    {
+        _inCutscene = false;
+        // Space skips the cutscene; it must not also make the player jump.
+        GetAction("Jump")?.ConsumePress();
+        SetHidden(false);
+        OpenHud();
+    }
+
+    private void SetHidden(bool hidden)
+    {
+        if (GameObject != null) GameObject.WorldTransform.Hidden = hidden;
+        foreach (Fist fist in _fists)
+        {
+            if (fist.Hand != null) fist.Hand.WorldTransform.Hidden = hidden;
+            if (fist.Arm != null) fist.Arm.WorldTransform.Hidden = hidden;
+        }
+    }
+
+    private void OpenHud()
+    {
+        _ui = GameUI.Open(DocumentPath);
+        // A fresh document: write every value again.
+        _shownHealth = _shownSpeed = _stateVersion = -1;
+        _shownPulse = null;
+        _shownFade = -1;
     }
 
     ////////////////////////////////////////////////////////////////////////////////
@@ -429,7 +497,7 @@ public sealed class PunchPlayerScript : ScriptBehaviour
 
     private void Punching(float dt)
     {
-        if (WasActionPressed("Attack")) { _charging = true; _attackHeld = 0f; }
+        if (!GunEquipped && WasActionPressed("Attack")) { _charging = true; _attackHeld = 0f; }
         if (_charging && IsActionDown("Attack")) _attackHeld += dt;
         if (_charging && WasActionReleased("Attack"))
         {
@@ -548,6 +616,8 @@ public sealed class PunchPlayerScript : ScriptBehaviour
         foreach (Fist fist in _fists)
         {
             if (fist.Hand == null) continue;
+            fist.Hand.WorldTransform.Hidden = GunEquipped;
+            if (fist.Arm != null) fist.Arm.WorldTransform.Hidden = GunEquipped;
             Vector3 rest = new Vector3(0.22f * fist.Side, 0.45f, -0.22f);
             rest.X += MathF.Sin(_bob) * 0.012f * fist.Side;
             rest.Z += MathF.Abs(MathF.Cos(_bob)) * 0.01f;
@@ -648,6 +718,7 @@ public sealed class PunchPlayerScript : ScriptBehaviour
             _ui.SetText("#wave", PunchState.Wave > 0 ? $"WAVE {PunchState.Wave} / {PunchState.WaveCount}" : "WARM-UP");
             _ui.SetText("#enemies", PunchState.Wave > 0 ? $"{PunchState.EnemiesLeft} left" : "");
             _ui.SetText("#score", PunchState.Score.ToString("N0"));
+            _ui.SetText("#weapon", PunchState.Weapon);
             _ui.SetText("#multiplier", PunchState.Multiplier > 1 ? $"x{PunchState.Multiplier}" : "");
             _shownMessageHidden = messageHidden;
             _ui.SetText("#message", messageHidden ? "" : PunchState.Message);

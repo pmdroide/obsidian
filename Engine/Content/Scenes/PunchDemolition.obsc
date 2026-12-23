@@ -1137,6 +1137,15 @@
     },
     {
      "Type": "script-behaviour",
+     "InstanceId": "b96b8718-95b5-5886-95f4-183f8e828018",
+     "Data": {
+      "ScriptId": "punch-gun",
+      "Enabled": true,
+      "Fields": {}
+     }
+    },
+    {
+     "Type": "script-behaviour",
      "InstanceId": "6cf834ab-83c1-52ab-9eea-4fc5e296fd6a",
      "Data": {
       "ScriptId": "pause-menu",

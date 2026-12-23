@@ -1,8 +1,9 @@
 # Steam multiplayer (peer to peer)
 
 `Scenes/MultiplayerTest.obsc` is a small arena for testing peer-to-peer play through Steam. Each
-player is a coloured capsule with a dark visor showing which way it faces. One player hosts a Steam
-lobby and the others join it. There is no dedicated server: every player sends their own capsule's
+player is an animated character (the Y Bot) tinted with the player's colour, or a capsule with a visor when that model
+is not available. One player hosts a Steam
+lobby and the others join it. There is no dedicated server: every player sends their own character's
 position directly to every other player.
 
 ## Run the sample
@@ -23,11 +24,16 @@ App ID (default `480`, Valve's Spacewar test app).
 
 The panel in the top-right shows the Steam account, the lobby state and the player list: each
 player's colour, name, ping (or connection state) and who is hosting. Without Steam, the local
-capsule still moves, so the scene also works offline.
+character still moves, so the scene also works offline.
 
 | Input | Action |
 | --- | --- |
 | W A S D / left stick | Move, relative to the camera |
+| Shift | Run |
+| S | Walk backwards, keeping your facing |
+| F (hold) | Dance |
+| Q | Dash |
+| E | Push the nearest player (within 2 m, once a second) |
 | Space / gamepad A | Jump |
 | Hold right mouse + move | Orbit the camera |
 | H | Host a lobby (up to 4 players) |
@@ -39,10 +45,12 @@ capsule still moves, so the scene also works offline.
 Notes:
 
 - On App 480 every Steamworks developer shares the same lobby list. The sample tags its lobbies
-  with `obsidian_game = obsidian-capsules-v2`, and **J** only finds lobbies with that tag.
+  with `obsidian_game = obsidian-players-v3`, and **J** only finds lobbies with that tag.
 - The Steam overlay (**I**) may not appear inside the Anvil viewport. In that case, invite from the
   standalone game, or use **J**.
-- Capsules don't collide with each other or with the walls. Movement is clamped to the arena.
+- A standalone game in a lobby keeps running when its window is in the background, and ignores the keyboard, mouse
+  and gamepad there. Outside a lobby it pauses as before.
+- Players don't collide with each other or with the walls. Movement is clamped to the arena.
 - Names with characters outside Latin-1 show as `?`, because the UI fonts only include those characters.
 
 ## How it works
@@ -51,8 +59,8 @@ Notes:
  PC A (host)                          PC B
  ┌──────────────────┐   Steam lobby   ┌──────────────────┐
  │ SteamP2PSession  │◄───members─────►│ SteamP2PSession  │
- │  own capsule ────┼──state 20/s────►│  remote capsule  │
- │  remote capsule ◄┼────state 20/s───┼─ own capsule     │
+ │  own player  ────┼──state 20/s────►│  remote player   │
+ │  remote player  ◄┼────state 20/s───┼─ own player      │
  └──────────────────┘  Steam relays   └──────────────────┘
 ```
 
@@ -61,11 +69,15 @@ Notes:
 - **Messages go directly between peers.** `SteamNetworkingMessages` sends them through Valve's relay
   network, so there are no ports to open and no IP addresses to share. Sessions are accepted only
   from lobby members.
-- **Each player owns their capsule.** About 20 times a second, the script sends an unreliable
-  named `player/transform` state to every peer through `NetworkSession`: position (Vector3) and
-  yaw (float), little endian. The scripting layer adds protocol framing and wrap-safe sequencing.
-  Older packets that arrive late are dropped by sequence number. A remote capsule appears
+- **Each player owns their character.** About 20 times a second, the script sends an unreliable
+  named `player/transform` state to every peer through `NetworkSession`: position (Vector3),
+  yaw (float) and a state byte (idle, walk, run, walk back, dance), little endian. The scripting layer adds protocol framing and wrap-safe sequencing.
+  Older packets that arrive late are dropped by sequence number. A remote player appears
   when its first state arrives, eases towards the newest state, and snaps after a jump of more than 4 m.
+- **Animations are played on each PC** from those states; bones and clip times are never sent.
+- **Dash** is a reliable `player/action` message (played once, not replayed to late joiners).
+- **Push** is a server RPC (`player/push`). The host checks range (2 m) and cooldown (1 s) with the positions it
+  knows, then tells everyone (`player/pushed`). Only the pushed player's PC moves that player.
 - **Colours come from the Steam ID.** So every peer shows each player in the same colour.
 
 ## Code
@@ -74,7 +86,10 @@ Notes:
 | --- | --- |
 | `Engine/Networking/` | Scripting session, Steam transport adapter, messages/RPCs, host-written variables and bounded serialization. |
 | `Engine/Steam/SteamP2PSession.cs` | Low-level Steam lobby host/find/join/leave/invite, peer events, bounded send/receive, ping per peer. |
-| `Engine/Content/Scripts/MultiplayerTestScript.cs` | The sample: local movement and camera, state packets, capsule spawning, HUD. |
+| `Engine/Content/Scripts/MultiplayerTestScript.cs` | The sample: movement and camera, spawning and animating players, the scripted test, HUD. |
+| `Engine/Content/Scripts/MultiplayerActions.cs` | The player protocol: state, dash, host-checked push. |
+| `Engine/Content/Scripts/MultiplayerTestProbe.cs` | The measurements of the two-player test. |
+| `Engine/Networking/NetworkTestOptions.cs` | The `--net-test` options. |
 | `Engine/Content/UI/MultiplayerTest.xml` / `.css` | The HUD (Vista). |
 | `Engine/Content/Scenes/MultiplayerTest.obsc` | The arena. The Main Camera runs the **Multiplayer Test** script. |
 | `Engine/Content/GameObjects/Default/capsule.obj` | The capsule mesh, model key `Capsule` (Z up, radius 0.5, height 2, centred on its origin). |
@@ -119,7 +134,7 @@ public override void Stop() => session?.Dispose(); // leaves the lobby
 
 ### Spawning gameobjects from scripts
 
-The sample creates the capsules with two `ScriptBehaviour` helpers that other scripts can use too:
+The sample creates the players with two `ScriptBehaviour` helpers that other scripts can use too:
 
 - `Spawn(modelKey, position, name)` adds a gameobject from a model key such as `"Capsule"`, `"Cube"`
   or `"IsoSphere"`. Add components with `entity.AddComponent(...)`, for example a `MaterialComponent`
@@ -128,6 +143,23 @@ The sample creates the capsules with two `ScriptBehaviour` helpers that other sc
 
 Spawned gameobjects only exist for the Play session. They are removed when the script stops
 (including when Play stops in Anvil), and saving the scene leaves them out.
+
+## Scripted two-player test
+
+`--net-test host|join [--net-seconds 45] [--net-report report.json]`, together with
+`--scene Scenes/MultiplayerTest.obsc --play`, plays the scene by itself: the host hosts, the client keeps searching,
+both walk, run, dance, dash and (the client) push, then quit. Each writes a JSON report with the connect time, ping,
+message loss, round trips, the states seen and the list of failures; the exit code is 1 when it failed. Steam IDs are
+cut to four digits. Two real runs still need two Steam accounts on two PCs.
+
+To package it for a second PC:
+
+```powershell
+$out = "C:\Dev\ObsidianP2P"
+dotnet publish Engine\Engine.csproj -c Release -r win-x64 --self-contained true -o $out -p:VlcWindowsX86Enabled=false -p:SatelliteResourceLanguages=en
+Copy-Item Engine\thirdparty\steam\steam_appid.txt $out
+'{ "Enabled": true, "AppId": 480 }' | Set-Content -Encoding ascii "$out\Content\System\SteamSettings.json"
+```
 
 ## Shipping
 

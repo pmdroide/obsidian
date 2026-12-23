@@ -266,6 +266,8 @@ namespace Engine.Logic
                 if (!Pads[i].IsConnected && !pollEmpty) continue;
                 try { Pads[i] = GamePad.GetState(i); }
                 catch { Pads[i] = GamePadState.Default; }
+                // Still connected, but nothing pressed, while the game is in the background.
+                if (Pads[i].IsConnected && Input.Unfocused) Pads[i] = new GamePadState(Vector2.Zero, Vector2.Zero, 0f, 0f, (Buttons)0);
             }
         }
 

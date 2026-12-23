@@ -147,7 +147,7 @@ namespace Engine
             //Standalone window/display settings come from Content/System/GameInfo.json (edited in
             //Anvil > Game Settings). Skipped when hosted: Anvil owns the embedded viewport's size.
             _bridge.PublishSnapshots = _bridge.IsHostedByEditor;
-            if (!_bridge.IsHostedByEditor)
+            if (!_bridge.IsHostedByEditor && !ModelCommand.Active)
                 ApplyGameInfo();
 
             //Look-dev capture (--scene/--shot): fixed size, no overlays
@@ -236,6 +236,14 @@ namespace Engine
                 gameTime = _benchTime;
             }
 
+            // Engine.exe --model: build, preview or import specs, then quit.
+            if (ModelCommand.Active)
+            {
+                ModelCommand.Run(GraphicsDevice, Content);
+                Exit();
+                return;
+            }
+
             _steam.Update();
             _inputDevices.Update(gameTime.ElapsedGameTime);
             //Apply any pending window resize here, on the game thread but OUTSIDE the
@@ -247,7 +255,9 @@ namespace Engine
 
             // Avalonia owns focus in Anvil. The child game window's activation
             // events must not stop FMOD, Play-mode scripts, or queued editor actions.
-            bool active = _isActive || _bridge.IsHostedByEditor || LookDevCapture.Active;
+            // A networked game keeps running in the background (Input ignores the devices meanwhile).
+            bool active = _isActive || _bridge.IsHostedByEditor || LookDevCapture.Active ||
+                          global::Engine.Networking.SteamNetworkTransport.AnyConnected;
             if (!active) return;
 
             //Exit the game when pressing escape (unless a menu uses Escape for Back)

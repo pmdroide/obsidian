@@ -164,6 +164,7 @@ def build():
     ]))
     ents.append(entity("Game Manager", "Cube", (0, 0, 6.0), (0.05, 0.05, 0.05), components=[
         comp("script-behaviour", {"ScriptId": "punch-game", "Enabled": True, "Fields": {}}, "manager"),
+        comp("script-behaviour", {"ScriptId": "punch-intro", "Enabled": True, "Fields": {}}, "manager-intro"),
     ]))
 
     sun = {"Id": 100, "Name": "Sun", "Direction": [0.55, 0.35, -0.38], "Position": [0, 0, 40], "Color": [255, 196, 150, 255],

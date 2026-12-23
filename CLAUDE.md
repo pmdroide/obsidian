@@ -1,13 +1,5 @@
 # CLAUDE.md
 
-## Spawning agents and task handling
-
-Claude:
-For searching the codebase, researching or other simple tasks use sonnet 5.5. For decision making and architect use Opus 5.5.
-
-Codex:
-For searching the codebase, researching or other simple tasks use GPT-5.6 Sol. For complex tasks use GPT-6.1 Sol. For blender use GPT 6 Astra.
-
 ## Doing tests
 
 Only make tests if you think it might break the engine/editor, if its to check how the game looks or if you need to look to see how it behaves, go ahead.
@@ -73,6 +65,11 @@ Read these only when the task needs them:
 - Existing code style is older C# in `Engine` and `Vista` with nullable mostly disabled; `Anvil` uses nullable + MVVM source generators.
 
 ## In the end of the session
+
 Write what was changed, added or/and removed in the `CHANGELOG.md`.
 Also sign who did it in the changelog, for example: "- Claude", "- Codex" at the end of the text.
 Make sure to always update the [Engine_Wiring.md](Docs/markdown/Engine_Wiring.md), the version in the [README.md](README.md) make sure it follows the format MAJOR.MINOR.PATCH and update the [ISSUES.md](ISSUES.md) if you find any issues.
+
+# Making 3D models, textures and maps
+
+Use the tools in the editor for modelling and textures.

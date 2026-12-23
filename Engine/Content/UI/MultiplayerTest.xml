@@ -26,7 +26,7 @@
         <div id="keys-steam" class="keys-line">C connect to Steam</div>
         <div id="keys-lobby" class="keys-line">H host a lobby  ·  J join a lobby</div>
         <div id="keys-in-lobby" class="keys-line">I invite friends  ·  L leave the lobby</div>
-        <div id="keys-move" class="keys-line">WASD move  ·  Space jump  ·  Hold right mouse orbit</div>
+        <div id="keys-move" class="keys-line">WASD move  ·  Shift run  ·  Space jump  ·  F dance  ·  Q dash  ·  E push  ·  Hold right mouse orbit</div>
     </div>
 
 </div>

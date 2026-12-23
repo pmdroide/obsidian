@@ -67,7 +67,7 @@ public partial class MainWindow : Window
     }
 
     // Docked Cutscenes panel (root grid rows 2 = splitter, 3 = panel): the height it had when last closed.
-    private const double DefaultCutscenePanelHeight = 340;
+    private const double DefaultCutscenePanelHeight = 390;
     // Below this the Camera Keys / Events lists collapse to their headers.
     private const double MinCutscenePanelHeight = 270;
     private double _cutscenePanelHeight = DefaultCutscenePanelHeight;
@@ -80,11 +80,38 @@ public partial class MainWindow : Window
         _layoutVm = DataContext as MainWindowViewModel;
         if (_layoutVm != null) _layoutVm.PropertyChanged += OnLayoutVmChanged;
         UpdateCutscenePanelRows();
+        UpdateBottomPanels();
+    }
+
+    // Console and Assets (root grid row 4). A minimised one shows only its header and gives the other its width;
+    // with both minimised the whole row is just the headers and the viewport gets the space.
+    private const double BottomPanelHeight = 176, BottomHeaderHeight = 34;
+
+    private void UpdateBottomPanels()
+    {
+        if (_layoutVm == null || this.FindControl<Grid>("RootGrid") is not { } root || root.RowDefinitions.Count < 5 ||
+            this.FindControl<Grid>("BottomPanels") is not { } panels) return;
+        bool console = _layoutVm.IsConsoleMinimized, assets = _layoutVm.IsAssetsMinimized;
+        root.RowDefinitions[4].Height = new GridLength(console && assets ? BottomHeaderHeight : BottomPanelHeight);
+        panels.ColumnDefinitions[0].Width = console ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
+        panels.ColumnDefinitions[1].Width = assets && !console ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
+        foreach (var panel in panels.Children.OfType<Border>())
+        {
+            bool minimized = Grid.GetColumn(panel) == 0 ? console : assets;
+            panel.VerticalAlignment = minimized ? Avalonia.Layout.VerticalAlignment.Top : Avalonia.Layout.VerticalAlignment.Stretch;
+            // Everything under the header row.
+            if (panel.Child is Grid content)
+                foreach (var child in content.Children)
+                    if (Grid.GetRow(child) > 0) child.IsVisible = !minimized;
+        }
+        UpdateCutscenePanelRows();
     }
 
     private void OnLayoutVmChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(MainWindowViewModel.IsCutscenePanelOpen)) UpdateCutscenePanelRows();
+        if (e.PropertyName is nameof(MainWindowViewModel.IsConsoleMinimized) or nameof(MainWindowViewModel.IsAssetsMinimized))
+            UpdateBottomPanels();
     }
 
     private void UpdateCutscenePanelRows()
@@ -94,7 +121,7 @@ public partial class MainWindow : Window
         if (_layoutVm?.IsCutscenePanelOpen == true)
         {
             // Never taller than leaves the viewport ~200 px.
-            double max = Math.Max(MinCutscenePanelHeight, root.Bounds.Height - 36 - 176 - 4 - 200);
+            double max = Math.Max(MinCutscenePanelHeight, root.Bounds.Height - 36 - root.RowDefinitions[4].Height.Value - 4 - 200);
             splitter.Height = new GridLength(4);
             panel.Height = new GridLength(Math.Clamp(_cutscenePanelHeight, MinCutscenePanelHeight, max));
             panel.MinHeight = MinCutscenePanelHeight;

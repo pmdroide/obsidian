@@ -156,6 +156,22 @@ A small whole example:
     { "name": "cap", "shape": "box", "size": [0.6, 0.6, 0.25], "material": "cap", "on": "stem.top" } ] }
 ```
 
+## from the command line
+
+No editor needed (from `Engine/bin/Debug/net10.0-windows`, after a build):
+
+```powershell
+.\Engine.exe --model pistol shotgun --preview C:\temp\guns.png            # build report + a "sheet" picture each
+.\Engine.exe --model C:\path\stool.omodel --import                        # same as Import as Asset
+```
+
+A model is a spec's path, or a name in `Content/GameObjects/Models` or `Content/ModelSpecs`. `--size` sets the picture size
+(256-1024). The exit code is 1 when something failed. Don't `--import` while Anvil is open: both write `Content.mgcb`.
+An imported model's source is `Content/GameObjects/Models/<key>/<key>.omodel`: edit that file, not a copy.
+
+Things held in the hand use `"pivot": "origin"` with the grip at 0,0,0 and the front toward +Y; the "entirely below Z = 0"
+warning is then expected. `PunchGunScript` shows this with `pistol` and `shotgun`.
+
 ## checking
 
 The build report gives triangles, size, open edges (0 = watertight), errors with JSON paths

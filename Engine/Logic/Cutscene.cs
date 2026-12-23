@@ -101,6 +101,8 @@ namespace Engine.Logic
         public bool Skippable { get; set; } = true;
         /// <summary>Put the game camera back where it was when the cutscene ends.</summary>
         public bool RestoreCamera { get; set; } = true;
+        /// <summary>Content-relative scene it was made for ("Scenes/PunchTest.obsc"): Anvil opens it when no scene is loaded.</summary>
+        public string Scene { get; set; }
         public List<CutsceneCameraKey> CameraKeys { get; set; } = new();
         public List<CutsceneEvent> Events { get; set; } = new();
 

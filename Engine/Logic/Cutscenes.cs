@@ -39,21 +39,35 @@ namespace Engine.Logic
         private static (Vector3 Position, float Yaw, float Pitch, float Fov)? _editorBeforePreview;
 
         private static Texture2D _pixel;
+        // Where Play(cutscene, startAt) still has to fast-forward to.
+        private static float _startAt;
 
         /// <summary>Plays the cutscene at a Content path or name in Content/Cutscenes ("Intro"). False when it can't be read.</summary>
         public static bool Play(string nameOrPath)
         {
+            // That file started this very frame: keep it. Anvil's Play with Scene starts the edited (unsaved) copy just
+            // before the scene's own script asks for the file; replacing it would end it and stop Play.
+            if (Current != null && Time == 0f && string.Equals(Current.Path, Cutscene.Normalize(nameOrPath), StringComparison.OrdinalIgnoreCase))
+                return true;
             var cutscene = Cutscene.Load(nameOrPath);
             return cutscene != null && Play(cutscene);
         }
 
         /// <summary>Plays <paramref name="cutscene"/> from the start, ending one already playing.</summary>
-        public static bool Play(Cutscene cutscene)
+        public static bool Play(Cutscene cutscene) => Play(cutscene, 0f);
+
+        /// <summary>
+        /// Plays <paramref name="cutscene"/> from <paramref name="startAt"/> seconds (Anvil's Play with Scene from the
+        /// playhead). On the next update the time before it runs through in small steps, so Message events fire in order
+        /// with <see cref="Time"/> at their own moment and scripts reach the same state; Sound events before it are skipped.
+        /// </summary>
+        public static bool Play(Cutscene cutscene, float startAt)
         {
             if (cutscene == null) return false;
             if (Current != null) Stop();
             Current = cutscene;
             Time = 0f;
+            _startAt = MathHelper.Clamp(startAt, 0f, cutscene.Duration);
             _camera = GameFlow.SceneLogic?.Camera;
             if (_camera != null)
             {
@@ -121,6 +135,20 @@ namespace Engine.Logic
             {
                 Skip();
                 return;
+            }
+            // Done here, after the scripts' Update, so the ones that listen for messages are ready.
+            if (_startAt > Time)
+            {
+                var cutscene = Current;
+                while (Time < _startAt)
+                {
+                    float before = Time;
+                    Time = Math.Min(_startAt, Time + 1f / 30f);
+                    FireEvents(before, Time, skipping: true);
+                    if (Current != cutscene) return;
+                }
+                _startAt = 0f;
+                deltaSeconds = 0f;
             }
             float from = Time;
             Time = Math.Min(Time + deltaSeconds, Current.Duration);
@@ -227,6 +255,9 @@ namespace Engine.Logic
             _editorBeforePreview = null;
         }
 
+        /// <summary>Where the gameobject with this ID is, for Anvil's Aim at Selection; null when there is none.</summary>
+        public static Vector3? PositionOf(int gameObjectId) => GameFlow.SceneLogic?.FindGameObjectById(gameObjectId)?.Position;
+
         /// <summary>The editor camera's pose as a key (yaw/pitch in degrees, FOV as previewed).</summary>
         public static CutsceneCameraKey CaptureEditorCamera(float time)
         {
@@ -271,7 +302,8 @@ namespace Engine.Logic
                 spriteBatch.Draw(_pixel, new Rectangle(0, height - bar, width, bar), Color.Black);
             }
 
-            float fade = cutscene.FadeAt(time);
+            // The editor preview resting at the very start leaves the opening fade out, so the first shot can be seen.
+            float fade = Current == null && time <= 0f ? 0f : cutscene.FadeAt(time);
             if (fade > 0.001f) spriteBatch.Draw(_pixel, new Rectangle(0, 0, width, height), Color.Black * fade);
 
             string subtitle = cutscene.SubtitleAt(time);

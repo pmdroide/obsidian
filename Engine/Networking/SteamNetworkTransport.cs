@@ -13,6 +13,8 @@ public sealed class SteamNetworkTransport : INetworkTransport
     private bool _disposed;
     private static bool Ready => SteamService.Current?.Status is { IsConnected: true, IsLoggedOn: true };
     public bool IsConnected => !_disposed && Ready && _session?.InLobby == true;
+    /// <summary>A scripting session is in a lobby: the standalone game then keeps updating without focus.</summary>
+    internal static bool AnyConnected => _active?.IsConnected == true;
     public ulong LocalId => !_disposed && Ready ? _session?.LocalId ?? 0 : 0;
     public ulong SessionId => IsConnected ? _session.LobbyId : 0;
     public ulong ServerId => IsConnected ? _session.OwnerId : 0;
