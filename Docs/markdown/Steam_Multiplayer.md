@@ -6,6 +6,10 @@ is not available. One player hosts a Steam
 lobby and the others join it. There is no dedicated server: every player sends their own character's
 position directly to every other player.
 
+**Status (2026-12-23):** tested between two Steam accounts on two PCs on the same network. The scripted test passed,
+and play by hand was reported working. It has not been tried across two separate internet connections. Details:
+[test results](../Research/SteamP2P/RESULTS.md).
+
 ## Run the sample
 
 You need **two Steam accounts, each signed in to its own Steam client**. Normally that means two
@@ -16,31 +20,34 @@ App ID (default `480`, Valve's Spacewar test app).
 2. Open the scene: in Anvil, open `Scenes/MultiplayerTest.obsc` and press **Play**. In the standalone
    game, pick **MultiplayerTest** from Main Menu > Scenes. It is last in the scene list.
 3. Connect to Steam. Steam is off by default. Use **Anvil > Window > Steam > Connect**, or press **C**
-   in the scene. Both turn Steam on in `Content/System/SteamSettings.json`, so it connects on the
+   (gamepad: **View**) in the scene. Both turn Steam on in `Content/System/SteamSettings.json`, so it connects on the
    next launch too.
-4. On the first PC, press **H** to host a lobby.
-5. On the second PC, press **J** to find the lobby and join it. You can also press **I** on the host
+4. On the first PC, press **H** (D-pad up) to host a lobby.
+5. On the second PC, press **J** (D-pad down) to find the lobby and join it. You can also press **I** on the host
    to invite a friend through the Steam overlay. Accepting the invite joins the lobby.
 
 The panel in the top-right shows the Steam account, the lobby state and the player list: each
 player's colour, name, ping (or connection state) and who is hosting. Without Steam, the local
 character still moves, so the scene also works offline.
 
-| Input | Action |
-| --- | --- |
-| W A S D / left stick | Move, relative to the camera |
-| Shift | Run |
-| S | Walk backwards, keeping your facing |
-| F (hold) | Dance |
-| Q | Dash |
-| E | Push the nearest player (within 2 m, once a second) |
-| Space / gamepad A | Jump |
-| Hold right mouse + move | Orbit the camera |
-| H | Host a lobby (up to 4 players) |
-| J | Find a lobby and join it |
-| I | Invite friends (Steam overlay) |
-| L | Leave the lobby |
-| C | Connect to Steam |
+| Keyboard / mouse | Gamepad (Xbox, ROG Ally) | Action |
+| --- | --- | --- |
+| W A S D | Left stick | Move, relative to the camera |
+| Shift | RT (hold) | Run |
+| S | Left stick pulled back | Walk backwards, keeping your facing |
+| F (hold) | Y (hold) | Dance |
+| Q | X | Dash |
+| E | B | Push the nearest player (within 2 m, once a second) |
+| Space | A | Jump |
+| Hold right mouse + move | Right stick | Orbit the camera |
+| H | D-pad up | Host a lobby (up to 4 players) |
+| J | D-pad down | Find a lobby and join it |
+| I | D-pad right | Invite friends (Steam overlay) |
+| L | D-pad left | Leave the lobby |
+| C | View | Connect to Steam |
+
+The on-screen hints follow the device used last. On a ROG Ally, set the control mode to Gamepad in Armoury Crate;
+in Desktop mode the sticks act as a mouse.
 
 Notes:
 
@@ -144,15 +151,12 @@ The sample creates the players with two `ScriptBehaviour` helpers that other scr
 Spawned gameobjects only exist for the Play session. They are removed when the script stops
 (including when Play stops in Anvil), and saving the scene leaves them out.
 
-## Scripted two-player test
+## Test on two PCs
 
-`--net-test host|join [--net-seconds 45] [--net-report report.json]`, together with
-`--scene Scenes/MultiplayerTest.obsc --play`, plays the scene by itself: the host hosts, the client keeps searching,
-both walk, run, dance, dash and (the client) push, then quit. Each writes a JSON report with the connect time, ping,
-message loss, round trips, the states seen and the list of failures; the exit code is 1 when it failed. Steam IDs are
-cut to four digits. Two real runs still need two Steam accounts on two PCs.
+### Package
 
-To package it for a second PC:
+Publish a self-contained build outside the repository and copy the same folder to both PCs. Each needs only Steam and a
+DirectX 11 GPU. Publishing leaves out `steam_appid.txt`, so copy it in, and turn Steam on in the package's own settings:
 
 ```powershell
 $out = "C:\Dev\ObsidianP2P"
@@ -160,6 +164,40 @@ dotnet publish Engine\Engine.csproj -c Release -r win-x64 --self-contained true 
 Copy-Item Engine\thirdparty\steam\steam_appid.txt $out
 '{ "Enabled": true, "AppId": 480 }' | Set-Content -Encoding ascii "$out\Content\System\SteamSettings.json"
 ```
+
+The `.bat` files are not part of the publish output. Each starts with `@echo off` and `cd /d "%~dp0"`, then runs:
+
+| File | Command |
+| --- | --- |
+| `manual.bat` | `start "" Engine.exe` |
+| `host.bat` | `Engine.exe --scene Scenes/MultiplayerTest.obsc --play --size 1280x720 --shot host.png --frames 1000000 --net-test host --net-seconds 45 --net-report host.json` |
+| `join.bat` | the same as `host.bat`, with `join` in place of `host` |
+
+### By hand
+
+Run `manual.bat` on both PCs, choose **Scenes > MultiplayerTest**, then host on one and join on the other. Worth
+checking: both screens show the same animations and pushes; the other player keeps moving while your window is in the
+background for 15 s; leaving and joining again; and the host leaving, which ends the session for the others.
+
+### Scripted
+
+`--net-test host|join [--net-seconds 45] [--net-report report.json]` plays the scene by itself: the host hosts, the
+client keeps searching, both walk, run, walk back, dance and dash, the client pushes, then both quit. It needs
+`--scene Scenes/MultiplayerTest.obsc --play --shot file.png`, because `--scene` is ignored without `--shot`; the large
+`--frames` keeps the screenshot from ending the run early.
+
+Run `host.bat`, then `join.bat` on the other PC within 3 minutes. Each writes a JSON report with the connect time,
+ping, message loss, round trips, the states seen and the list of failures; the exit code is 1 when it failed. Steam IDs
+are cut to four digits. `--shot` keeps the window running in the background, so this does not test that by hand case.
+
+### Problems
+
+| Symptom | Check |
+| --- | --- |
+| "Unable to connect" | Steam is running and signed in, `steam_appid.txt` is beside the exe, the folder is writable, and Steam and the game are both non-administrator. |
+| "No open lobby found" | Both PCs are online with App 480, the host is still in its lobby, and both use the same build. |
+| Stuck on "Connecting" or "no data yet" | Look for `session with ... failed` in `%LOCALAPPDATA%\Anvil\Logs\anvil-bridge.log` on both PCs. |
+| Sticks move the mouse (ROG Ally) | Set the control mode to Gamepad in Armoury Crate. |
 
 ## Shipping
 

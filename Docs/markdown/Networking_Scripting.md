@@ -69,7 +69,9 @@ disposes the transport on Stop, disable, removal, scene teardown or a script
 fault. There is no need to implement `Stop` just to release networking. A
 controller that should survive scene loads can use `DontDestroyOnLoad()`.
 Ordinary scripts stop polling while paused; use `UpdateWhilePaused` on the
-controller if networking should continue. Callbacks run on the engine thread
+controller if networking should continue. A standalone game in a lobby also keeps
+updating while its window is in the background, and ignores keyboard, mouse and
+gamepad input there. Callbacks run on the engine thread
 inside the controller's script context. Other scripts sharing the session must
 not dispose it or call `Update` themselves. They should unregister their own
 message/RPC routes and unsubscribe their event handlers when they stop.
@@ -202,8 +204,11 @@ reliability and relay routing. Host migration ends the scripting session;
 players must explicitly host/join again. RPCs are runtime registrations rather
 than attributes or generated method wrappers.
 
-`MultiplayerTestScript` demonstrates named movement messages and local spawning
-for peer-owned capsules. Its smoothing remains gameplay code. Test protocol
+`MultiplayerTestScript` and `MultiplayerActions` demonstrate named movement
+messages, a reliable one-off action, a host-checked server RPC and local spawning
+of peer-owned animated characters. Its smoothing remains gameplay code. See
+[Steam multiplayer](Steam_Multiplayer.md) for the sample, its controls and how to
+test it on two PCs. Test protocol
 behavior without Steam with:
 
 ```powershell

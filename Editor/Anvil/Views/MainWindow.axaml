@@ -712,6 +712,7 @@
                     </MenuItem>
                     <MenuItem Header="Help">
                         <MenuItem Header="Anvil Docs" Command="{Binding OpenDocsCommand}" />
+                        <MenuItem Header="Check for Updates" Click="CheckForUpdates_Click" />
                     </MenuItem>
                 </Menu>
 

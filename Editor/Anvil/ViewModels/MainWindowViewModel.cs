@@ -1069,6 +1069,9 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty] private bool _isConsoleMinimized;
     [ObservableProperty] private bool _isAssetsMinimized;
 
+    internal void LogUpdate(string message, bool failed) =>
+        AddConsoleEntry(failed ? ConsoleLevel.Warn : ConsoleLevel.Log, message, "Anvil:Update");
+
     private const string DocsUrl = "https://pmdroide.github.io/obsidian/#/docs/getting-started/introduction";
 
     /// <summary>Help > Anvil Docs: opens the documentation site in the default browser.</summary>

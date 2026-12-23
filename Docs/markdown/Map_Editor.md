@@ -13,6 +13,8 @@ change the plan, not the meshes. An assistant connected over [MCP](Editor_MCP.md
 4. **A**, pick an asset, click to place. **L** for a light in each room.
 5. Look at **Issues**, then save the scene (**Ctrl+S**). That writes the scene and `Content/Maps/<name>.omap`.
 
+Props on a map are ordinary assets, including the ones you build and paint in the [Model Editor](Model_Editor.md).
+
 ## Tools
 
 | Key | Tool | How |

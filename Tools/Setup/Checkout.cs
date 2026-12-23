@@ -1,3 +1,6 @@
+using System;
+using System.IO;
+using System.Linq;
 using System.Diagnostics;
 using System.IO.Compression;
 
@@ -33,6 +36,24 @@ public sealed class Checkout(string root)
     }
 
     public string? CurrentTag() => Shell.Read("git", Root, "describe", "--tags", "--exact-match");
+
+    /// <summary>The branch checked out, or null when on a tag (how setup installs a release).</summary>
+    public string? CurrentBranch() => Shell.Read("git", Root, "symbolic-ref", "--short", "-q", "HEAD");
+
+    /// <summary>Setup installs a release's tag, or main when there is none. Any other branch is someone's own work.</summary>
+    public bool CanSwitchRelease() => CurrentBranch() is null or "main";
+
+    /// <summary>Moves the source to a release. Git refuses, and changes nothing, rather than overwrite local changes.</summary>
+    public void SwitchTo(string tag)
+    {
+        if (!CanSwitchRelease()) throw new SetupException($"{Root} is on the branch {CurrentBranch()}, so it was not changed. Update it with Git.");
+        if (Shell.Run("git", Root, "fetch", "origin", $"refs/tags/{tag}:refs/tags/{tag}") != 0)
+            throw new SetupException("The new source could not be downloaded. See Git's message above.");
+        int code = CurrentBranch() == null ? Shell.Run("git", Root, "checkout", "--detach", $"refs/tags/{tag}")
+            : Shell.Run("git", Root, "merge", "--ff-only", $"refs/tags/{tag}");
+        if (code != 0) throw new SetupException("The source was not updated: it has changes of your own in the way (see Git's message above). " +
+                                               "Commit or move them, then update again.");
+    }
 
     /// <summary>What importing assets needs besides the editor: mgcb, and the content extension Content.mgcb loads.</summary>
     public void PrepareContentTools()

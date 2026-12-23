@@ -1,0 +1,45 @@
+{
+  "role": "join",
+  "localId": "...4116",
+  "lobby": "6BA28C1B",
+  "secondsToConnect": 60.6,
+  "peerLeftSeen": false,
+  "pingMs": 5,
+  "peers": [
+    {
+      "id": "...9449",
+      "reliableReceived": 225,
+      "gaps": 0,
+      "duplicates": 0,
+      "reorders": 0,
+      "streamReceived": 900,
+      "streamShare": 1,
+      "longestSilenceMs": 68,
+      "echoes": 44,
+      "roundTripAverageMs": 41.1,
+      "roundTripMaxMs": 440.3,
+      "dashesReceived": 4,
+      "statesSeen": [
+        "Idle",
+        "Walk",
+        "Run",
+        "WalkBack",
+        "Dance"
+      ]
+    }
+  ],
+  "reliableSent": 221,
+  "streamSent": 881,
+  "requests": 42,
+  "acks": 42,
+  "lastAcked": 42,
+  "counter": 42,
+  "counterSynchronized": true,
+  "dashesSent": 4,
+  "pushesRequested": 8,
+  "pushesAccepted": 0,
+  "pushesApplied": 0,
+  "pushesAppliedTwice": 0,
+  "passed": true,
+  "failures": []
+}

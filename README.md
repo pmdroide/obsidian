@@ -20,6 +20,13 @@ adds the FMOD files for sound (you download those from FMOD yourself; it guides 
 [releases](https://github.com/pmdroide/obsidian/releases), or build it with `Tools\Scripts\build-setup.ps1`. Run it again
 to add whatever is missing. The steps below do the same by hand.
 
+### Updates
+
+An editor installed this way checks the latest release when it starts, and from **Help > Check for Updates**. When there
+is a newer one it asks, then closes, updates the source and the editor, and starts again. Local changes are kept; if one
+is in the way of the update, nothing is changed. The previous editor stays in `Builds\Anvil-old-<date>`. A build from
+source only reports the new version: update it with Git.
+
 ### Prerequisites
 
 - [Git](https://git-scm.com/)
@@ -47,14 +54,24 @@ cd obsidian
 ### Engine and Editor
 Engine and Editor use the following version format: `MAJOR.MINOR.PATCH`
 
-- Obsidian 1.28.0
-- Editor 1.19.1
+- Obsidian 1.30.2
+- Editor 1.20.0
 
 ### Tools and frameworks
 
 - Monogame 3.8.4.1
 - Directx 11
 - Dotnet 10
+
+## Features
+
+| Area | What you get |
+| --- | --- |
+| Making content | [Model Editor with texture painting](Docs/markdown/Model_Editor.md), [Map Editor](Docs/markdown/Map_Editor.md), [material generation](Docs/markdown/Generated_Materials.md), [cutscene maker](Docs/markdown/Cutscenes.md), [prefabs](Docs/markdown/Prefabs.md) |
+| Rendering | Deferred renderer with fog, [water](Docs/markdown/Water.md), [weather](Docs/markdown/Weather.md), [particles](Docs/markdown/Particle_Systems.md), [lightmaps](Docs/markdown/Lightmaps.md), [render features](Docs/markdown/Render_Features.md) |
+| Physics | [Breakables](Docs/markdown/Breakables.md), [destructible structures](Docs/markdown/Destructible_Structures.md), [ragdolls](Docs/markdown/Ragdoll_Physics.md), [dismemberment](Docs/markdown/Dismemberment.md), [cloth](Docs/markdown/Cloth.md), [voxels](Docs/markdown/Voxel_World.md) |
+| Gameplay | [Scripts](Docs/markdown/Script_Behaviours.md), [input actions](Docs/markdown/Input_Actions.md), [NPCs](Docs/markdown/NPC_Navigation.md), [saves](Docs/markdown/Save_Data.md), [Steam multiplayer](Docs/markdown/Steam_Multiplayer.md) |
+| Editor | [MCP server for AI assistants](Docs/markdown/Editor_MCP.md), game builds, automatic updates |
 
 ## Repository structure
 

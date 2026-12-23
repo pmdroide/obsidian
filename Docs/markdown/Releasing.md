@@ -21,6 +21,9 @@ There is no separate MCP server to build. It runs inside Anvil (**Window > MCP**
   .NET 10 SDK for imports and game builds. `obsidian-setup.exe` does all of it.
 - **Keep the file names below.** The setup program looks for `Anvil-<version>-win-x64.zip` and `SHA256SUMS.txt` in the
   latest release. If either is missing it builds the editor on the user's PC instead.
+- **Publishing a release updates installed editors.** Anvil offers any release whose tag is above its own version, and
+  runs that release's `obsidian-setup.exe` to install it. Without that file, or its checksum, it can't update. The tag
+  must be `v<version>` with the version in `README.md`, which is built into the editor.
 - **Do not ship FMOD.** `fmod.dll` and `fmodL.dll` are not covered by the MIT license, and this repository's policy is not
   to include them. The build copies them if you have them, so the packaging step leaves them out. Without them Anvil runs
   with no sound. To ship them, first get FMOD's written permission or check their [current terms](https://www.fmod.com/legal).
@@ -53,7 +56,7 @@ All commands are PowerShell. Keep one window open: later steps use `$version`.
 From the repository root, on `main`:
 
 ```powershell
-$version = '1.21.1'          # the Obsidian version in README.md
+$version = 'X.Y.Z'           # the Obsidian version in README.md
 git pull
 git tag -a "v$version" -m "Obsidian $version"
 git push origin "v$version"
@@ -164,7 +167,9 @@ Look over the draft, then press **Publish release** or run `gh release edit "v$v
 
 1. Download `obsidian-setup.exe` from the release page and run it with an empty folder: it must download the editor, not
    build it.
-2. Remove the build copy, from the main checkout: `git worktree remove --force ..\obsidian-release`. This also deletes the
+2. If there was an earlier release, install it in another empty folder, start its Anvil and accept the update. It must
+   come back on the new version.
+3. Remove the build copy, from the main checkout: `git worktree remove --force ..\obsidian-release`. This also deletes the
    packages in it.
 
 If a release is broken, don't replace its files. Fix it and release a new PATCH version.

@@ -1,5 +1,53 @@
 # Changelog
 
+## Docs: editors, painting and new diagrams (2026-12-23)
+
+- Website: every engine guide is filed under a topic, with a new Physics & Destruction topic; Model Editor & Texture Painting and Map Editor are under Editor.
+- README: features table. Model and Map Editor guides: textures section and cross-links. `Editor_Architecture.md`: content editors table, fixed diagram links.
+- Both Excalidraw diagrams updated: current render order and systems; model, paint, map, material, MCP and updater wiring.
+- Versions: Obsidian 1.30.2.
+- Claude
+
+## Docs: setup, updates and multiplayer across the docs (2026-12-23)
+
+- Website: First Steps and Introduction cover the setup program, editor updates and multiplayer; Networking and Releasing are filed under their topics.
+- `Repo_Map.md`: setup and updater files. `Releasing.md`: removed the old version number in the tag example.
+- Versions: Obsidian 1.30.1.
+- Claude
+
+## Added: editor updater (2026-12-23)
+
+- Anvil checks the latest GitHub release at startup and from **Help > Check for Updates**, and offers to update and restart.
+- `obsidian-setup --update [--wait-pid id]`: moves the source and the editor to the latest release, keeping local changes.
+- Anvil's version now comes from `README.md` at build time. Builds from source only report a new version.
+- Setup checks cover the version comparison and the source update.
+- Versions: Obsidian 1.30.0, Editor 1.20.0.
+- Claude
+
+## Docs: Steam multiplayer (2026-12-23)
+
+- `Steam_Multiplayer.md`: test status, gamepad steps, packaging with the `.bat` files, manual and scripted tests, common problems. Fixed: the scripted test needs `--shot`.
+- `Networking_Scripting.md`: background behaviour and what the sample shows now. Steam `README.md`: pointer to packaging.
+- `RESULTS.md` and `ISSUES.md`: play by hand reported working.
+- Versions: Obsidian 1.29.1.
+- Claude
+
+## Added: gamepad controls for MultiplayerTest (2026-12-23)
+
+- Xbox / ROG Ally: left stick move (pulled back walks backwards), right stick camera, A jump, X dash, B push, Y dance, RT run; D-pad host, join, invite, leave; View connects Steam.
+- The on-screen hints switch between keyboard and gamepad.
+- Rebuilt `C:\Dev\ObsidianP2P` and added `manual.bat` (starts at the main menu, for testing by hand).
+- Recorded that the Steam test ran on one network. Not tried on a real controller yet.
+- Versions: Obsidian 1.29.0.
+- Claude
+
+## Tested: Steam P2P between two accounts (2026-12-23)
+
+- The scripted two-player test passed over Steam: messages, RPCs, variables, animations, dash, push and leaving.
+- Added `Docs/Research/SteamP2P/host.json` and `join.json`; updated `RESULTS.md` and `ISSUES.md`. No code changed.
+- Versions: Obsidian 1.28.1.
+- Claude
+
 ## Added: animated players and a scripted two-player test for Steam P2P (2026-12-23)
 
 - The standalone game keeps updating in the background while in a lobby, and ignores keyboard, mouse and gamepad there.

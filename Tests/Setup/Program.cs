@@ -52,6 +52,11 @@ try
     string Json(params string[] names) => $$"""{"tag_name":"v1.2.3","assets":[{{string.Join(",", names.Select(Asset))}}]}""";
     Check(Release.Parse(Json("anvil-mcp-1.2.3-win-x64.exe", "Anvil-1.2.3-win-x64.zip", "SHA256SUMS.txt")) is { Tag: "v1.2.3", ZipName: "Anvil-1.2.3-win-x64.zip" }, "a release's editor is found");
     Check(Release.Parse(Json("Anvil-1.2.3-win-x64.zip")) == null, "a release without checksums is not used");
+    var latest = Release.Parse(Json("Anvil-1.2.3-win-x64.zip", "SHA256SUMS.txt", "obsidian-setup.exe"))!;
+    Check(latest.SetupUrl == "https://example.test/obsidian-setup.exe", "a release's setup program is found");
+    Check(latest.IsNewerThan(new Version(1, 2, 2, 0)) && !latest.IsNewerThan(new Version(1, 2, 3, 0))
+        && !latest.IsNewerThan(new Version(1, 10, 0, 0)), "only a later version is an update");
+    Check(SetupOptions.Parse(["--update", "--wait-pid", "42"]) is { Update: true, WaitPid: 42 }, "the update options are read");
     string file = Path.Combine(NewFolder("sum"), "f");
     File.WriteAllText(file, "x");
     Fails(() => Release.CheckFile(file, new string('0', 64)), "checksum", "a damaged download is refused");
@@ -100,6 +105,34 @@ try
         serving.Wait();
     }
 
+    // An update moves the source to the new tag without losing what the user changed.
+    string origin = NewCheckout("origin", editor: false);
+    void Git(string folder, params string[] args) => Check(Shell.Read("git", folder,
+        ["-c", "user.name=check", "-c", "user.email=check@example.test", "-c", "core.autocrlf=false", .. args]) != null, "git " + args[0]);
+    void Commit(string text, string tag)
+    {
+        File.WriteAllText(Path.Combine(origin, "engine.txt"), text);
+        Git(origin, "add", "-A");
+        Git(origin, "commit", "-q", "-m", tag);
+        Git(origin, "tag", tag);
+    }
+    Git(origin, "init", "-q", "-b", "main");
+    File.WriteAllText(Path.Combine(origin, "scene.txt"), "shipped");
+    Commit("one", "v1.0.0");
+    string clone = Path.Combine(temp, "installed");
+    Git(temp, "clone", "-q", "--branch", "v1.0.0", origin, clone);
+    Commit("two", "v1.1.0");
+    var installed = new Checkout(clone);
+    File.WriteAllText(Path.Combine(clone, "scene.txt"), "mine");
+    installed.SwitchTo("v1.1.0");
+    Check(installed.CurrentTag() == "v1.1.0" && File.ReadAllText(Path.Combine(clone, "scene.txt")) == "mine", "the source moves to the new tag and keeps local changes");
+    Commit("three", "v1.2.0");
+    File.WriteAllText(Path.Combine(clone, "engine.txt"), "mine");
+    Fails(() => installed.SwitchTo("v1.2.0"), "changes of your own", "a change in the way stops the update");
+    Check(installed.CurrentTag() == "v1.1.0" && File.ReadAllText(Path.Combine(clone, "engine.txt")) == "mine", "a stopped update changes nothing");
+    Git(clone, "checkout", "-q", "--force", "-b", "work");
+    Fails(() => installed.SwitchTo("v1.2.0"), "branch work", "a development branch is left alone");
+
     Check(Fmod.ParseVersion("2.2.25 (build 147536)") == Fmod.Version && Fmod.ParseVersion("2.3.5") == "2.03.05" && Fmod.ParseVersion("x") == null, "FMOD versions are read");
     string fake = NewFolder("fake");
     File.WriteAllText(Path.Combine(fake, "fmod.dll"), "not a dll");
@@ -126,4 +159,8 @@ try
     Console.WriteLine($"All {passed} setup checks passed.");
     return 0;
 }
-finally { Directory.Delete(temp, true); }
+finally
+{
+    foreach (string path in Directory.EnumerateFiles(temp, "*", SearchOption.AllDirectories)) File.SetAttributes(path, FileAttributes.Normal);
+    Directory.Delete(temp, true);
+}

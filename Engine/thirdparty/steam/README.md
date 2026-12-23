@@ -53,7 +53,8 @@ Lobbies and peer-to-peer messages are already wrapped by
 `Engine.Steam.SteamP2PSession` (`SteamMatchmaking` + `SteamNetworkingMessages`).
 Scripts reach the engine's session through `SteamService.Current`. The
 `Scenes/MultiplayerTest.obsc` sample uses both; see
-`Docs/markdown/Steam_Multiplayer.md`.
+`Docs/markdown/Steam_Multiplayer.md`, which also describes how to package a test
+build for a second PC.
 
 Before shipping a real game, set your own Steam App ID through the editor,
 configure achievements in Steamworks, and

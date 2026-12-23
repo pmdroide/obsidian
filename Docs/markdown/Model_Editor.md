@@ -38,6 +38,12 @@ The part tree, property fields, parameter sliders (named numbers that parts refe
 drawing for lathe and extrude shapes, issues from the builder, history with who changed what, and the JSON itself.
 Unsaved documents are kept and offered again by **Recover unsaved**.
 
+## Textures
+
+A model can get its textures three ways: paint them here (below), generate a material from a photo or a description with
+[Generated Materials](Generated_Materials.md) and assign it to the placed model, or
+[import](Importing%20Structure.md) pictures made elsewhere.
+
 ## Painting
 
 The **Paint** button switches to paint mode: the part tree gives way to the **layer list**, and the right side shows the

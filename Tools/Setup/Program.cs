@@ -7,12 +7,18 @@ public static class Program
     public static int Main(string[] args)
     {
         int code;
-        try { code = Run(SetupOptions.Parse(args)); }
+        bool updated = false;
+        try
+        {
+            var options = SetupOptions.Parse(args);
+            code = Run(options);
+            updated = options.Update && code == 0; // Anvil is starting again: don't leave the window waiting
+        }
         catch (SetupException ex) { Console.Error.WriteLine("\n" + ex.Message); code = 1; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         { Console.Error.WriteLine("\nSetup stopped: " + ex.Message); code = 1; }
         // Double-clicked: the window would close before anyone could read it.
-        if (!Console.IsInputRedirected && GetConsoleProcessList(new uint[2], 2) == 1)
+        if (!updated && !Console.IsInputRedirected && GetConsoleProcessList(new uint[2], 2) == 1)
         {
             Console.Write("\nPress Enter to close.");
             Console.ReadLine();
@@ -25,6 +31,14 @@ public static class Program
         var prompt = new Prompt(Console.In, Console.Out, options.Yes);
         if (options.Help) { prompt.Say(SetupOptions.HelpText); return 0; }
         prompt.Say("Obsidian setup");
+        if (options.Update)
+        {
+            var installed = new Checkout(options.Directory ?? throw new SetupException("--update needs --dir."));
+            // No questions: FMOD is copied from the source's own copy, or stays missing.
+            var silent = new Prompt(Console.In, Console.Out, automatic: true);
+            Updater.Run(installed, options, silent, target => InstallFmod(target, options, silent));
+            return 0;
+        }
 
         string suggested = options.Directory ?? Checkout.FindAbove(AppContext.BaseDirectory) ?? Checkout.FindAbove(Environment.CurrentDirectory)
             ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Obsidian");

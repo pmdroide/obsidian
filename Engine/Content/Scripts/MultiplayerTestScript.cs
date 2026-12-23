@@ -24,6 +24,8 @@ namespace Engine.Scripting;
 ///   Shift run    S walk back    F (held) dance    Q dash    E push the player next to you (within 2 m)
 ///   Hold right mouse       orbit the camera
 ///   H host   J join   I invite friends   L leave   C connect Steam
+/// Gamepad (Xbox, ROG Ally): left stick move (pulled back = walk back), right stick camera, A jump, X dash, B push,
+/// Y (held) dance, RT (held) run; D-pad up host, down join, right invite, left leave; View connect Steam.
 /// Without Steam the local capsule still moves, so the scene works offline.
 /// Two players need two Steam accounts, normally on two PCs.
 /// --net-test host|join runs the scripted two-player test instead (<see cref="NetworkTestOptions"/>).
@@ -43,6 +45,7 @@ public sealed class MultiplayerTestScript : ScriptBehaviour
     // The capsule is 2 units tall and centred on its origin, so it stands at Z = 1.
     private const float StandHeight = 1f;
     private const float CameraDistance = 7.5f, LookDegreesPerPixel = 0.25f;
+    private const float StickYawDegrees = 150f, StickPitchDegrees = 90f, StickBack = -0.7f;
 
     // Colours are picked from the Steam ID, so every peer shows a player in the same colour.
     private static readonly Color[] Palette =
@@ -166,18 +169,20 @@ public sealed class MultiplayerTestScript : ScriptBehaviour
 
     private void HandleLobbyKeys()
     {
-        if (GameInput.WasPressed(Keys.C) && !SteamReady && SteamService.Current is { } steam)
+        if (Pressed(Keys.C, Buttons.Back) && !SteamReady && SteamService.Current is { } steam)
         {
             // Same as Connect in Anvil > Window > Steam: turns Steam on in the saved settings.
             steam.Configure(true, steam.ConfiguredAppId);
             Log("Steam: " + steam.Status.Message);
         }
         if (_session == null) return;
-        if (GameInput.WasPressed(Keys.H)) _session.Host(MaxPlayers);
-        if (GameInput.WasPressed(Keys.J)) _session.FindAndJoin();
-        if (GameInput.WasPressed(Keys.L)) _session.Leave();
-        if (GameInput.WasPressed(Keys.I) && !_session.InviteFriends()) Log("Host or join a lobby before inviting friends.");
+        if (Pressed(Keys.H, Buttons.DPadUp)) _session.Host(MaxPlayers);
+        if (Pressed(Keys.J, Buttons.DPadDown)) _session.FindAndJoin();
+        if (Pressed(Keys.L, Buttons.DPadLeft)) _session.Leave();
+        if (Pressed(Keys.I, Buttons.DPadRight) && !_session.InviteFriends()) Log("Host or join a lobby before inviting friends.");
     }
+
+    private static bool Pressed(Keys key, Buttons button) => GameInput.WasPressed(key) || GameInput.WasPressed(button);
 
     private void OnPeerJoined(ulong id)
     {
@@ -318,13 +323,14 @@ public sealed class MultiplayerTestScript : ScriptBehaviour
         if (move.LengthSquared() > 1f) move.Normalize();
 
         bool moving = move.LengthSquared() > 0.01f;
-        bool back = GameInput.IsDown(Keys.S) && !GameInput.IsDown(Keys.W);
-        bool run = !back && GameInput.IsDown(Keys.LeftShift);
-        _local.State = !moving ? GameInput.IsDown(Keys.F) ? PlayerState.Dance : PlayerState.Idle
+        bool back = (GameInput.IsDown(Keys.S) && !GameInput.IsDown(Keys.W)) || stick.Y < StickBack;
+        bool run = !back && (GameInput.IsDown(Keys.LeftShift) || GameInput.IsDown(Buttons.RightTrigger));
+        bool dance = GameInput.IsDown(Keys.F) || GameInput.IsDown(Buttons.Y);
+        _local.State = !moving ? dance ? PlayerState.Dance : PlayerState.Idle
             : back ? PlayerState.WalkBack : run ? PlayerState.Run : PlayerState.Walk;
 
-        if (GameInput.WasPressed(Keys.Q) && _dashLeft <= 0f) Dash();
-        if (GameInput.WasPressed(Keys.E)) RequestPush();
+        if (Pressed(Keys.Q, Buttons.X) && _dashLeft <= 0f) Dash();
+        if (Pressed(Keys.E, Buttons.B)) RequestPush();
         _dashLeft = Math.Max(0f, _dashLeft - DeltaTime);
 
         Vector3 position = _local.Position + move * (back ? BackSpeed : run ? RunSpeed : WalkSpeed) * DeltaTime;
@@ -333,7 +339,7 @@ public sealed class MultiplayerTestScript : ScriptBehaviour
         position += Knockback();
 
         bool grounded = position.Z <= StandHeight + 1e-3f;
-        if (grounded && (GameInput.WasPressed(Keys.Space) || GameInput.WasPressed(Buttons.A))) _verticalSpeed = JumpSpeed;
+        if (grounded && Pressed(Keys.Space, Buttons.A)) _verticalSpeed = JumpSpeed;
         _verticalSpeed -= Gravity * DeltaTime;
         position.Z += _verticalSpeed * DeltaTime;
         if (position.Z <= StandHeight)
@@ -392,6 +398,12 @@ public sealed class MultiplayerTestScript : ScriptBehaviour
         {
             _cameraYaw -= (mouse.X - last.X) * LookDegreesPerPixel;
             _cameraPitch = Math.Clamp(_cameraPitch + (mouse.Y - last.Y) * LookDegreesPerPixel, 5f, 70f);
+        }
+        if (!DebugScreen.ConsoleOpen)
+        {
+            Vector2 look = GameInput.RightStick;
+            _cameraYaw -= look.X * StickYawDegrees * DeltaTime;
+            _cameraPitch = Math.Clamp(_cameraPitch - look.Y * StickPitchDegrees * DeltaTime, 5f, 70f);
         }
         float yaw = MathHelper.ToRadians(_cameraYaw), pitch = MathHelper.ToRadians(_cameraPitch);
         var view = new Vector3(MathF.Cos(pitch) * MathF.Cos(yaw), MathF.Cos(pitch) * MathF.Sin(yaw), -MathF.Sin(pitch));
@@ -603,10 +615,11 @@ public sealed class MultiplayerTestScript : ScriptBehaviour
     {
         if (_ui == null) return;
         SteamConnectionStatus steam = SteamService.Current?.Status;
+        bool pad = GameInput.LastDevice == InputDevice.GamePad;
         string steamLine, status;
         if (steam == null) (steamLine, status) = ("Steam unavailable", "The Steam service did not start.");
-        else if (!steam.IsEnabled) (steamLine, status) = ("Steam off", "Press C to connect to Steam (turns it on in the saved settings).");
-        else if (!steam.IsConnected) (steamLine, status) = ("Steam disconnected", steam.Message + " Press C to retry.");
+        else if (!steam.IsEnabled) (steamLine, status) = ("Steam off", $"Press {(pad ? "View" : "C")} to connect to Steam (turns it on in the saved settings).");
+        else if (!steam.IsConnected) (steamLine, status) = ("Steam disconnected", steam.Message + $" Press {(pad ? "View" : "C")} to retry.");
         else if (!steam.IsLoggedOn) (steamLine, status) = ($"{steam.PersonaName} · offline", "Steam is offline. Lobbies need an online Steam session.");
         else
         {
@@ -642,6 +655,13 @@ public sealed class MultiplayerTestScript : ScriptBehaviour
             _ui.SetText($"{row} .name", rows[i].Player.Name);
             _ui.SetText($"{row} .detail", rows[i].Detail);
         }
+
+        _ui.SetText("#keys-steam", pad ? "View  connect to Steam" : "C connect to Steam");
+        _ui.SetText("#keys-lobby", pad ? "D-pad up host a lobby  ·  D-pad down join a lobby" : "H host a lobby  ·  J join a lobby");
+        _ui.SetText("#keys-in-lobby", pad ? "D-pad right invite friends  ·  D-pad left leave the lobby" : "I invite friends  ·  L leave the lobby");
+        _ui.SetText("#keys-move", pad
+            ? "Left stick move  ·  RT run  ·  A jump  ·  Y dance  ·  X dash  ·  B push  ·  Right stick camera"
+            : "WASD move  ·  Shift run  ·  Space jump  ·  F dance  ·  Q dash  ·  E push  ·  Hold right mouse orbit");
 
         bool inLobby = _session?.IsConnected == true;
         _ui.SetClass("#keys-lobby", "visible", _session != null && !inLobby);
