@@ -301,7 +301,7 @@ recommended. The sample assets (`blip.wav`, `loop3d.wav`, `music.wav`) are mono 
 ## Native Libraries & Version Requirement
 
 The native `fmod.dll` / `fmodL.dll` (x64) must be placed in `Engine/`. **They must match the
-exact FMOD version the FmodForFoxes 3.2.0 bindings were built against: FMOD `2.02.37`
+exact FMOD version the FmodForFoxes 3.2.0 bindings were built against: FMOD `2.02.25`
 (`0x00020225`).** FMOD's `System::init` rejects any other version (even a different patch) with
 a header mismatch.
 

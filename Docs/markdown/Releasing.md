@@ -3,13 +3,14 @@
 How to build the Windows executables and publish them as a GitHub release. People and AI agents follow the same steps;
 agents also follow [Rules for agents](#rules-for-agents).
 
-A release has three files:
+A release has four files:
 
 | File | What it is | Size |
 |---|---|---|
 | `Anvil-<version>-win-x64.zip` | The Anvil editor, with the engine and the MCP **server** inside | about 285 MB |
 | `anvil-mcp-<version>-win-x64.exe` | The MCP **installer**: connects Claude Code, Cursor, Codex or VS Code to Anvil | about 70 MB |
-| `SHA256SUMS.txt` | Checksums of both | - |
+| `obsidian-setup.exe` | The setup program: downloads the source, installs the editor and adds the user's FMOD files | about 15 MB |
+| `SHA256SUMS.txt` | Checksums of all of them | - |
 
 There is no separate MCP server to build. It runs inside Anvil (**Window > MCP**).
 
@@ -17,7 +18,9 @@ There is no separate MCP server to build. It runs inside Anvil (**Window > MCP**
 
 - **Anvil still needs the source.** The exe starts anywhere, but importing assets, saving and **File > Build** need
   `Engine/Content` in a folder above it. Users therefore unzip it into a checkout of the same tag, and need the
-  .NET 10 SDK for imports and game builds. The release notes below say this.
+  .NET 10 SDK for imports and game builds. `obsidian-setup.exe` does all of it.
+- **Keep the file names below.** The setup program looks for `Anvil-<version>-win-x64.zip` and `SHA256SUMS.txt` in the
+  latest release. If either is missing it builds the editor on the user's PC instead.
 - **Do not ship FMOD.** `fmod.dll` and `fmodL.dll` are not covered by the MIT license, and this repository's policy is not
   to include them. The build copies them if you have them, so the packaging step leaves them out. Without them Anvil runs
   with no sound. To ship them, first get FMOD's written permission or check their [current terms](https://www.fmod.com/legal).
@@ -35,11 +38,12 @@ All commands are PowerShell. Keep one window open: later steps use `$version`.
 
 1. In `README.md` > Versions, set the Obsidian and Editor versions. The tag uses the **Obsidian** version.
 2. Check that `CHANGELOG.md` covers the changes.
-3. Run the checks, in two windows to save time:
+3. Run the checks, in separate windows to save time:
 
    ```powershell
    dotnet run --project Tests\Components\Components.csproj
    dotnet run --project Tests\McpInstaller\McpInstallerChecks.csproj
+   dotnet run --project Tests\Setup\SetupChecks.csproj
    ```
 
 4. Commit, merge to `main`, and make sure `git status` is clean.
@@ -65,6 +69,7 @@ cd ..\obsidian-release
 dotnet build ContentPipeline\ContentPipeline.csproj -c Release
 powershell -ExecutionPolicy Bypass -File .\Tools\Scripts\build-editor.ps1
 powershell -ExecutionPolicy Bypass -File .\Tools\Scripts\build-mcp-installer.ps1
+powershell -ExecutionPolicy Bypass -File .\Tools\Scripts\build-setup.ps1
 ```
 
 Don't skip the `ContentPipeline` line: in a fresh copy `build-editor.ps1` alone fails with
@@ -73,8 +78,9 @@ Results:
 
 - `Builds\Anvil\Anvil.exe`
 - `Builds\McpInstaller\anvil-mcp.exe`
+- `Builds\Setup\obsidian-setup.exe`
 
-Each script ends with `Done:` or `Installer ready:`. Anything else is a failure: stop and fix it.
+Each script ends with `Done:`, `Installer ready:` or `Setup ready:`. Anything else is a failure: stop and fix it.
 
 ## 4. Package
 
@@ -88,6 +94,7 @@ $zip = "$out\Anvil-$version-win-x64.zip"
 # Leaves out FMOD and debug symbols. The zip holds one folder, Anvil.
 & "$env:SystemRoot\System32\tar.exe" -a -c -f $zip --exclude='*.pdb' --exclude='Anvil/fmod.dll' --exclude='Anvil/fmodL.dll' -C Builds Anvil
 Copy-Item Builds\McpInstaller\anvil-mcp.exe "$out\anvil-mcp-$version-win-x64.exe"
+Copy-Item Builds\Setup\obsidian-setup.exe $out
 
 Get-ChildItem $out -Include *.zip, *.exe -Recurse | Get-FileHash -Algorithm SHA256 |
     ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content "$out\SHA256SUMS.txt" -Encoding ascii
@@ -124,10 +131,16 @@ Save this as `Builds\release-notes.md`, with the version and the main changes fi
 - ...
 
 ## Install the editor
+Download and run `obsidian-setup.exe`. It downloads the source, installs the editor and helps you add FMOD for sound.
+Windows may warn because the file is not signed.
+
+## Or by hand
 1. Install the .NET 10 SDK and Git.
 2. `git clone --branch vVERSION https://github.com/pmdroide/obsidian.git`
 3. Unzip `Anvil-VERSION-win-x64.zip` into `obsidian\Builds`.
-4. Run `obsidian\Builds\Anvil\Anvil.exe`. Windows may warn because the file is not signed.
+4. In `obsidian\Engine`, run `dotnet tool restore`. In `obsidian`, run
+   `dotnet build ContentPipeline\ContentPipeline.csproj -c Release`. Importing assets needs both.
+5. Run `obsidian\Builds\Anvil\Anvil.exe`.
 
 Sound needs FMOD Engine 2.02.25 from https://www.fmod.com/download: copy the x64 `fmod.dll` and `fmodL.dll` to
 `Builds\Anvil` and to `Engine\thirdparty\fmod`.
@@ -143,13 +156,14 @@ Create a **draft**, which only maintainers can see:
 gh release create "v$version" (Get-ChildItem $out).FullName --draft --verify-tag --title "Obsidian $version" --notes-file Builds\release-notes.md
 ```
 
-Or on the website: **Releases > Draft a new release**, choose the tag, paste the notes, drop in the three files, **Save draft**.
+Or on the website: **Releases > Draft a new release**, choose the tag, paste the notes, drop in the four files, **Save draft**.
 
 Look over the draft, then press **Publish release** or run `gh release edit "v$version" --draft=false`.
 
 ## 7. Afterwards
 
-1. Download the zip from the release page and compare `Get-FileHash` with `SHA256SUMS.txt`.
+1. Download `obsidian-setup.exe` from the release page and run it with an empty folder: it must download the editor, not
+   build it.
 2. Remove the build copy, from the main checkout: `git worktree remove --force ..\obsidian-release`. This also deletes the
    packages in it.
 
@@ -180,4 +194,4 @@ If a release is broken, don't replace its files. Fix it and release a new PATCH 
 | Removed assets are still in the build | `.\Tools\Scripts\clean.ps1`, then `build-editor.ps1 -Clean`. |
 | `Anvil MCP settings were not found` | Enable MCP in Anvil and press Apply first. |
 | Imports or saving fail in the released editor | It is not inside a checkout: unzip into `obsidian\Builds`. |
-| The log asks for FMOD `2.02.37` | It means **2.02.25**; the log prints the number wrongly. |
+| The log of an older version asks for FMOD `2.02.37` | It means **2.02.25**; the number was printed wrongly. |

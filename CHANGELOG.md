@@ -1,5 +1,14 @@
 # Changelog
 
+## Added: setup program (2026-12-23)
+
+- `Tools/Setup` (`obsidian-setup.exe`): downloads the source, installs Git and the .NET SDK if missing, installs or builds the Anvil editor, adds the FMOD DLLs and a desktop shortcut. `--check` reports what is missing, `--fmod-only` repairs an existing checkout.
+- FMOD is not bundled or downloaded, because of its license: setup finds the copy you got from fmod.com, checks that it is 2.02.25 x64 and copies it.
+- `Tools/Scripts/build-setup.ps1`, `Tests/Setup`; the release guide covers the new file.
+- Fixed: the audio log named the wrong FMOD version (2.02.37 instead of 2.02.25). `setup_fmod.md` had the wrong folders.
+- Version: Obsidian 1.22.0.
+- Claude
+
 ## Changed: website and docs redesign (2026-12-22)
 
 - `Docs/website`: the colours and font of the Anvil editor, a new home page with an editor screenshot, dark by default.

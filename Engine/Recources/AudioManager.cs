@@ -157,13 +157,14 @@ namespace Engine.Recources
                 _initialized = false;
                 EditorBridge.Log("Audio: FMOD init FAILED: " + e.Message +
                     " | A header/version mismatch means your fmod.dll is not FMOD " + FormatFmodVersion(expected) +
-                    "; a 'unable to load DLL' error means fmod.dll/fmodL.dll (x64) aren't next to the executable.");
+                    "; a 'unable to load DLL' error means fmod.dll/fmodL.dll (x64) aren't next to the executable. " +
+                    "obsidian-setup --fmod-only adds them (Docs/markdown/setup_fmod.md).");
             }
         }
 
-        // FMOD packs versions as 16:8:8 — product:minor:patch, each byte read as decimal.
+        // FMOD packs versions as 16:8:8 — product:minor:patch, written in hex: 0x00020225 is 2.02.25.
         private static string FormatFmodVersion(uint v)
-            => $"{(v >> 16) & 0xFFFF}.{(v >> 8) & 0xFF:D2}.{v & 0xFF}";
+            => $"{(v >> 16) & 0xFFFF:X}.{(v >> 8) & 0xFF:X2}.{v & 0xFF:X2}";
 
         /// <summary>Pumps FMOD. Must run every frame, including during the intro state.</summary>
         public void SystemUpdate()
