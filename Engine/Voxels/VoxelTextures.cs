@@ -29,6 +29,10 @@ namespace Engine.Voxels
             VoxelSurface.Brick => new(0.85f, MaterialEffect.MaterialTypes.WetSurface, 3.0f),
             // Emissive: the compose pass multiplies the albedo by the metallic channel x 8.
             VoxelSurface.Lamp => new(0.4f, MaterialEffect.MaterialTypes.Emissive, 1.2f, Glow: 3.2f, RainWet: false, Puddles: false),
+            VoxelSurface.Concrete => new(0.82f, MaterialEffect.MaterialTypes.WetSurface, 1.4f),
+            VoxelSurface.Plaster => new(0.9f, MaterialEffect.MaterialTypes.WetSurface, 0.7f),
+            VoxelSurface.Metal => new(0.35f, MaterialEffect.MaterialTypes.WetSurface, 1.0f),
+            VoxelSurface.RoofTile => new(0.7f, MaterialEffect.MaterialTypes.WetSurface, 2.6f),
             _ => new(0.8f, MaterialEffect.MaterialTypes.WetSurface, 1),
         };
     }
@@ -295,6 +299,59 @@ namespace Engine.Voxels
                     {
                         color = Vector3.Lerp(Rgb(255, 214, 140), Rgb(255, 236, 190), blotch);
                         height = 0.4f;
+                    }
+                    break;
+                }
+
+                case VoxelSurface.Concrete:
+                {
+                    // Poured concrete: grey with faint blotches, a few pits and a formwork seam every 8 pixels.
+                    float tone = 0.55f + blotch * 0.22f + r * 0.12f;
+                    color = new Vector3(tone * 0.96f, tone * 0.96f, tone * 0.93f);
+                    height = 0.6f + r * 0.3f;
+                    if (r > 0.95f)
+                    {
+                        color *= 0.6f;
+                        height = 0.1f;
+                    }
+                    if (y % 8 == 0)
+                    {
+                        color *= 0.82f;
+                        height = 0.3f;
+                    }
+                    break;
+                }
+
+                case VoxelSurface.Plaster:
+                {
+                    float tone = 0.80f + blotch * 0.10f + r * 0.05f;
+                    color = new Vector3(tone, tone * 0.96f, tone * 0.86f);
+                    height = 0.5f + r * 0.2f;
+                    break;
+                }
+
+                case VoxelSurface.Metal:
+                {
+                    // Corrugated sheet: vertical ribs.
+                    float rib = MathF.Sin(x / (float)Grid * MathF.PI * 4) * 0.5f + 0.5f;
+                    float tone = 0.40f + rib * 0.16f + r * 0.04f;
+                    color = new Vector3(tone * 0.92f, tone * 0.96f, tone);
+                    height = rib;
+                    break;
+                }
+
+                case VoxelSurface.RoofTile:
+                {
+                    int row = y / 4;
+                    int shifted = x + (row % 2) * 4;
+                    int tile = shifted / 8;
+                    float tone = noise.Random01(tile, row, 61);
+                    color = Vector3.Lerp(Rgb(150, 62, 42), Rgb(190, 90, 60), tone * 0.7f + r * 0.3f);
+                    height = 0.9f;
+                    if (y % 4 == 3 || shifted % 8 == 0)
+                    {
+                        color *= 0.62f;
+                        height = 0;
                     }
                     break;
                 }

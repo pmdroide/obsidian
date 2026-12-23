@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "voxelSize": 0.2,
+  "size": [3.2, 2.8, 3.2],
+  "ops": [
+    // A wooden shed: plank walls, a door, one window and a pitched tile roof.
+    { "op": "box",   "min": [0, 0, 0], "max": [3.2, 2.8, 0.2], "material": "Wood" },
+    { "op": "walls", "min": [0, 0, 0.2], "max": [3.2, 2.8, 2.2], "thickness": 0.2, "material": "Planks" },
+    { "op": "clear", "min": [1.0, -0.2, 0.2], "max": [2.0, 0.2, 1.8] },
+    { "op": "clear", "min": [-0.2, 1.0, 1.0], "max": [0.2, 1.8, 1.8] },
+    { "op": "gable", "min": [0, 0, 2.2], "max": [3.2, 2.8, 3.2], "thickness": 0.2, "axis": "x", "material": "RoofTile" }
+  ]
+}

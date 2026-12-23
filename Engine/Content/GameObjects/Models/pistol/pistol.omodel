@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "name": "Pistol",
+  "pivot": "origin",
+  "texture": { "style": "default", "density": 1024, "seed": 7 },
+  "materials": {
+    "slide": { "color": "#4A4F57", "roughness": 0.35, "metallic": 0.8, "paint": [
+      { "id": "brushed", "kind": "noise", "color": "#656C76", "scale": 0.004, "stretch": [1, 10], "opacity": 0.45 },
+      { "id": "worn", "kind": "edges", "color": "#AEB4BC", "width": 0.004, "opacity": 0.85, "breakup": 0.7 } ] },
+    "frame": { "color": "#26282C", "roughness": 0.6, "metallic": 0.3, "paint": [
+      { "id": "worn", "kind": "edges", "color": "#6B7078", "width": 0.003, "opacity": 0.6, "breakup": 0.8 } ] },
+    "grip":  { "color": "#5A3D28", "roughness": 0.85, "paint": [
+      { "id": "grain", "kind": "noise", "color": "#38230F", "scale": 0.006, "stretch": [1, 8], "opacity": 0.6 },
+      { "id": "checker", "kind": "stripes", "width": 0.007, "along": "y", "colors": ["#5A3D28", "#3E2817"] } ] }
+  },
+  "parts": [
+    { "name": "slide", "shape": "box", "size": [0.032, 0.2, 0.038], "bevel": 0.006, "material": "slide", "position": [0, 0.05, 0.045], "paint": [
+      { "id": "serrations_l", "kind": "stripes", "face": "left", "rect": [0.68, 0.1, 0.95, 0.9], "width": 0.007, "along": "x", "colors": ["#4A4F57", "#1B1D21"] },
+      { "id": "serrations_r", "kind": "stripes", "face": "right", "rect": [0.05, 0.1, 0.32, 0.9], "width": 0.007, "along": "x", "colors": ["#4A4F57", "#1B1D21"] } ] },
+    { "name": "frame", "shape": "box", "size": [0.028, 0.16, 0.022], "material": "frame", "position": [0, 0.035, 0.018] },
+    { "name": "muzzle", "shape": "cylinder", "radius": 0.009, "height": 0.012, "material": "frame", "rotation": [90, 0, 0], "position": [0, 0.155, 0.048] },
+    { "name": "grip", "shape": "box", "size": [0.03, 0.05, 0.11], "bevel": 0.008, "material": "grip", "rotation": [-14, 0, 0], "position": [0, -0.028, -0.04] },
+    { "name": "guard", "shape": "box", "size": [0.008, 0.055, 0.006], "material": "frame", "position": [0, 0.025, -0.022] },
+    { "name": "trigger", "shape": "box", "size": [0.008, 0.008, 0.025], "material": "slide", "position": [0, 0.012, -0.005] },
+    { "name": "rear_sight", "shape": "box", "size": [0.022, 0.012, 0.01], "material": "frame", "position": [0, -0.038, 0.068] },
+    { "name": "front_sight", "shape": "box", "size": [0.006, 0.01, 0.01], "material": "frame", "position": [0, 0.14, 0.068] }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "voxelSize": 0.2,
+  "size": [8, 6, 5.6],
+  "ops": [
+    // A small brick house on a concrete foundation: two rooms, windows, a door and a pitched tile roof.
+    { "op": "box",   "min": [0, 0, 0], "max": [8, 6, 0.4], "material": "Concrete" },
+    { "op": "walls", "min": [0, 0, 0.4], "max": [8, 6, 3.0], "thickness": 0.4, "material": "Brick" },
+    // Partition wall between the two rooms, with a doorway.
+    { "op": "box",   "min": [3.8, 0.4, 0.4], "max": [4.2, 5.6, 3.0], "material": "Brick" },
+    { "op": "clear", "min": [3.8, 2.4, 0.4], "max": [4.2, 3.6, 2.4] },
+    // Front door and windows.
+    { "op": "clear", "min": [1.2, 0, 0.4], "max": [2.4, 0.4, 2.4] },
+    { "op": "clear", "min": [5.0, 0, 1.0], "max": [6.6, 0.4, 2.2] },
+    { "op": "clear", "min": [1.0, 5.6, 1.0], "max": [2.4, 6, 2.2] },
+    { "op": "clear", "min": [5.0, 5.6, 1.0], "max": [6.6, 6, 2.2] },
+    { "op": "clear", "min": [0, 2.0, 1.0], "max": [0.4, 3.8, 2.2] },
+    // Ceiling and roof.
+    { "op": "box",   "min": [0, 0, 3.0], "max": [8, 6, 3.2], "material": "Concrete" },
+    // Brick trusses under the roof carry the tiles between the end walls.
+    { "op": "gable", "min": [1.8, 0, 3.2], "max": [2.2, 6, 5.6], "thickness": 0.2, "axis": "x", "material": "Brick" },
+    { "op": "gable", "min": [3.8, 0, 3.2], "max": [4.2, 6, 5.6], "thickness": 0.2, "axis": "x", "material": "Brick" },
+    { "op": "gable", "min": [5.8, 0, 3.2], "max": [6.2, 6, 5.6], "thickness": 0.2, "axis": "x", "material": "Brick" },
+    { "op": "gable", "min": [0, 0, 3.2], "max": [8, 6, 5.6], "thickness": 0.2, "axis": "x", "material": "RoofTile" }
+  ]
+}

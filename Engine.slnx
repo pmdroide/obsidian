@@ -15,4 +15,5 @@
   </Project>
   <Project Path="Vista/Vista.csproj" />
   <Project Path="Tools/McpInstaller/McpInstaller.csproj" />
+  <Project Path="Tools/Setup/Setup.csproj" />
 </Solution>

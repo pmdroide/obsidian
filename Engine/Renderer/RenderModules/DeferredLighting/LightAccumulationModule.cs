@@ -140,15 +140,6 @@ namespace Engine.Renderer.RenderModules
             PointLightRenderModule.Draw(pointLights, cameraOrigin, gameTime, _assets, _boundingFrustum, _viewProjectionHasChanged, _view, _viewProjection, _inverseView, _graphicsDevice);
             DrawDirectionalLights(dirLights, cameraOrigin);
 
-            ////Performance Profiler
-            //if (GameSettings.d_profiler)
-            //{
-            //    long performanceCurrentTime = _performanceTimer.ElapsedTicks;
-            //    GameStats.d_profileDrawLights = performanceCurrentTime - _performancePreviousTime;
-
-            //    _performancePreviousTime = performanceCurrentTime;
-            //}
-
         }
         private void ReconstructDepth()
         {

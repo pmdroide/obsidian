@@ -1,0 +1,38 @@
+// Painted example 1: the default style (smooth, detailed). Same shapes as chest_pixel.omodel.
+{
+  "version": 1,
+  "name": "Painted Chest",
+  "key": "painted_chest",
+  "texture": { "style": "default", "density": 512, "seed": 4 },
+  "materials": {
+    "wood": { "color": "#7E5230", "roughness": 0.78, "paint": [
+      { "id": "planks", "kind": "stripes", "width": 0.11, "along": "x", "colors": ["#7E5230", "#875A36", "#734A2B"], "gap": 0.006, "gapColor": "#2E1C10" },
+      { "id": "grain", "kind": "noise", "color": "#4F3119", "scale": 0.012, "stretch": [14, 1], "opacity": 0.55 },
+      { "id": "dirt", "kind": "noise", "color": "#3A2A1C", "scale": 0.18, "opacity": 0.35, "roughness": 0.95 },
+      { "id": "worn_edges", "kind": "edges", "color": "#B98C5C", "width": 0.012, "opacity": 0.8, "breakup": 0.7 }
+    ] },
+    "iron": { "color": "#6E7075", "roughness": 0.42, "metallic": 1.0, "paint": [
+      { "id": "rust", "kind": "noise", "color": "#7A3E1E", "scale": 0.05, "opacity": 0.8, "threshold": 0.58, "roughness": 0.9, "metallic": 0.0 },
+      { "id": "bright_edges", "kind": "edges", "color": "#C9CDD2", "width": 0.006, "opacity": 0.9, "breakup": 0.4, "roughness": 0.25 }
+    ] },
+    "brass": { "color": "#B8913F", "roughness": 0.35, "metallic": 1.0 }
+  },
+  "parts": [
+    { "name": "body", "shape": "box", "size": [1.0, 0.6, 0.45], "material": "wood", "paint": [
+      { "id": "ground_dirt", "kind": "gradient", "from": "#24180F", "to": "#24180F00", "direction": "up", "rect": [0, 0, 1, 0.45] }
+    ] },
+    { "name": "lid", "shape": "box", "size": [1.04, 0.64, 0.2], "material": "wood", "on": "body.top", "paint": [
+      { "id": "mark", "kind": "stroke", "face": "top", "color": "#A32B22", "size": 0.05, "hardness": 0.75, "opacity": 0.9,
+        "points": [[0.42, 0.25], [0.58, 0.75]] },
+      { "id": "mark_2", "kind": "stroke", "face": "top", "color": "#A32B22", "size": 0.05, "hardness": 0.75, "opacity": 0.9,
+        "points": [[0.42, 0.75], [0.58, 0.25]] }
+    ] },
+    { "name": "band", "shape": "box", "size": [0.08, 0.66, 0.67], "position": [-0.32, 0, 0.1], "material": "iron",
+      "array": { "count": 2, "offset": [0.64, 0, 0] } },
+    { "name": "lock", "shape": "box", "size": [0.14, 0.05, 0.18], "position": [0, -0.335, 0.2], "material": "brass", "paint": [
+      { "id": "keyhole", "kind": "stroke", "face": "front", "color": "#15100A", "size": 0.03, "hardness": 1, "roughness": 0.9, "metallic": 0,
+        "points": [[0.5, 0.58], [0.5, 0.36]] },
+      { "id": "shine", "kind": "edges", "color": "#F0D48A", "width": 0.006, "opacity": 0.9, "breakup": 0.2 }
+    ] }
+  ]
+}

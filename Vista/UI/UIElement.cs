@@ -9,46 +9,98 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace Vista
 {
+    /// <summary>One character of an element's text where the layout put it (UI units, top left of its line box).</summary>
+    public struct UIGlyph
+    {
+        public char Char;
+        public Vector2 Position;
+        public float Advance;
+        public int Index, Word, Line;
+    }
+
     /// <summary>
     /// Visual mirror of one DOM element. Layout is absolute: <c>left/top/right/bottom/width/height</c>
     /// (px or % of the parent box) plus margins, relative to the parent's box. Supports backgrounds,
-    /// gradients, borders, opacity, text (alignment, wrapping, letter spacing, shadow) and transitions.
+    /// gradients, borders, rounded corners, shadows, transforms, keyframe animations, blur, clipping,
+    /// opacity, text (alignment, wrapping, letter spacing, shadow) and transitions.
     /// </summary>
     public class UIElement
     {
         public IElement DomNode { get; private set; }
         public UIElement Parent { get; internal set; }
         public List<UIElement> Children { get; private set; } = new List<UIElement>();
+        public UIManager Manager { get; internal set; }
 
         /// <summary>Layout box in UI units (screen pixels, or reference pixels when the manager scales).</summary>
         public Rectangle ScreenBounds { get; private set; }
-        public Vector2 Position => new Vector2(_x, _y);
+        public Vector2 Position => new Vector2(_absX, _absY);
         public Vector2 Size => new Vector2(_w, _h);
 
         /// <summary>Script-driven multiplier on top of the CSS opacity (pulses, fades). 1 = unchanged.</summary>
         public float RuntimeOpacity { get; set; } = 1f;
         /// <summary>Script-driven offset added after layout, in UI units. Moves the children too.</summary>
         public Vector2 RuntimeOffset { get; set; }
+        /// <summary>Script-driven transform on top of the CSS one. Doesn't affect hit testing.</summary>
+        public UITransform RuntimeTransform = UITransform.Identity;
+        /// <summary>Script-driven blur in UI units, added to the CSS one.</summary>
+        public float RuntimeBlur { get; set; }
+        /// <summary>Script-driven tint multiplied into the background and text colour (straight alpha).</summary>
+        public Vector4 RuntimeColor { get; set; } = Vector4.One;
+
+        // What components write. Reset before they update each frame, so several of them add up.
+        public UITransform MotionTransform = UITransform.Identity;
+        public float MotionOpacity = 1f, MotionBlur;
+
+        /// <summary>Shifts the children (scroll views). Hit testing follows.</summary>
+        public Vector2 ScrollOffset { get; set; }
+        /// <summary>Shown instead of the element's own text, without touching the DOM.</summary>
+        public string TextOverride { get; set; }
+        /// <summary>Set by components that draw the text themselves.</summary>
+        public bool HideOwnText { get; set; }
 
         /// <summary>Opacity after transitions, <see cref="RuntimeOpacity"/> and every ancestor's opacity.</summary>
         public float EffectiveOpacity { get; private set; } = 1f;
         public bool IsVisible => Style != null && !Style.DisplayNone && !Style.Hidden && EffectiveOpacity > 0.003f;
 
+        /// <summary>Blur after animation and components, in UI units.</summary>
+        public float EffectiveBlur { get; private set; }
+        /// <summary>This element's and every ancestor's transform, for drawing.</summary>
+        public Matrix World { get; private set; } = Matrix.Identity;
+        public bool IsTransformed { get; private set; }
+        private Matrix _hitWorld = Matrix.Identity;
+        private bool _hitTransformed;
+
+        /// <summary>The text colour as it is this frame (straight alpha).</summary>
+        public Vector4 TextColor => _color * RuntimeColor;
+        public Vector4 BackgroundColor => _background * RuntimeColor;
+
         public UIComputedStyle Style { get; private set; }
         internal bool StyleDirty = true;
+        internal List<UIComponent> Components;
 
         // Animated values. Unsettled elements snap to their targets on the next layout.
         private bool _settled;
-        private float _x, _y, _w, _h, _opacity;
+        private float _x, _y, _w, _h, _opacity, _blur;
         private Vector4 _background, _color;
         private readonly Vector4[] _border = new Vector4[4];
+        private UITransform _transform = UITransform.Identity;
+        private float _absX, _absY;
 
-        // Wrapped text cache.
-        private string _wrapText;
-        private float _wrapWidth = -1;
-        private SpriteFont _wrapFont;
-        private float _wrapSpacing;
+        private struct Tween { public Vector4 From, To; public float Elapsed; public bool Set; }
+        private Tween[] _tweens;
+        private UITransform _transformFrom, _transformTo = UITransform.Identity;
+        private float _transformElapsed;
+
+        private List<AnimationPlayer> _players;
+        private List<UIElement> _drawOrder;
+
+        // Glyph cache.
+        private string _glyphText;
+        private float _glyphWidth, _glyphHeight;
+        private UIComputedStyle _glyphStyle;
+        private readonly List<UIGlyph> _glyphs = new List<UIGlyph>();
         private readonly List<string> _lines = new List<string>();
+        private readonly List<Vector2> _linePositions = new List<Vector2>();
 
         private static readonly StringBuilder CharBuffer = new StringBuilder(1);
 
@@ -58,12 +110,30 @@ namespace Vista
             Parent = parent;
         }
 
+        /// <summary>The element's component of that type (its tag or a <c>data-use</c> behaviour), or null.</summary>
+        public T Component<T>() where T : UIComponent
+        {
+            if (Components != null)
+                foreach (UIComponent component in Components)
+                    if (component is T found) return found;
+            return null;
+        }
+
+        /// <summary>A custom property of this element or an ancestor.</summary>
+        public string Variable(string name)
+        {
+            for (UIElement e = this; e != null; e = e.Parent)
+                if (e.Style?.Variables != null && e.Style.Variables.TryGetValue(name, out string value))
+                    return UIComputedStyle.Resolve(value, e.Variable);
+            return Manager?.RootVariable(name);
+        }
+
         internal void ComputeStyle()
         {
             try
             {
                 var cascaded = DomNode.Owner?.DefaultView?.GetStyleCollection().ComputeCascadedStyle(DomNode);
-                Style = UIComputedStyle.From(DomNode.ComputeCurrentStyle(), cascaded);
+                Style = UIComputedStyle.From(DomNode.ComputeCurrentStyle(), cascaded, name => Parent?.Variable(name) ?? Manager?.RootVariable(name));
             }
             catch (Exception ex)
             {
@@ -73,7 +143,13 @@ namespace Vista
                 Style = new UIComputedStyle { Hidden = true };
             }
             StyleDirty = false;
-            if (Style.DisplayNone) _settled = false;
+            if (Style.DisplayNone) Unsettle();
+        }
+
+        private void Unsettle()
+        {
+            _settled = false;
+            _players = null; // animations restart when the element comes back
         }
 
         internal void MarkSubtreeDirty()
@@ -119,6 +195,9 @@ namespace Vista
                 _opacity = s.Opacity;
                 _background = s.Background;
                 _color = s.Color;
+                _blur = s.Blur;
+                _transform = _transformFrom = _transformTo = s.Transform;
+                _tweens = null;
                 Array.Copy(s.BorderColor, _border, 4);
                 _settled = true;
             }
@@ -126,165 +205,253 @@ namespace Vista
             {
                 float horizontal = Math.Max(s.TransitionFor("left"), s.TransitionFor("right"));
                 float vertical = Math.Max(s.TransitionFor("top"), s.TransitionFor("bottom"));
-                _x = Approach(_x, x, horizontal, dt);
-                _y = Approach(_y, y, vertical, dt);
-                _w = Approach(_w, w, s.TransitionFor("width"), dt);
-                _h = Approach(_h, h, s.TransitionFor("height"), dt);
-                _opacity = Approach(_opacity, s.Opacity, s.TransitionFor("opacity"), dt);
-                _background = Approach(_background, s.Background, s.TransitionFor("background-color"), dt);
-                _color = Approach(_color, s.Color, s.TransitionFor("color"), dt);
-                _border[0] = Approach(_border[0], s.BorderColor[0], s.TransitionFor("border-top-color"), dt);
-                _border[1] = Approach(_border[1], s.BorderColor[1], s.TransitionFor("border-right-color"), dt);
-                _border[2] = Approach(_border[2], s.BorderColor[2], s.TransitionFor("border-bottom-color"), dt);
-                _border[3] = Approach(_border[3], s.BorderColor[3], s.TransitionFor("border-left-color"), dt);
+                _x = Approach(0, _x, x, horizontal, dt);
+                _y = Approach(1, _y, y, vertical, dt);
+                _w = Approach(2, _w, w, s.TransitionFor("width"), dt);
+                _h = Approach(3, _h, h, s.TransitionFor("height"), dt);
+                _opacity = Approach(4, _opacity, s.Opacity, s.TransitionFor("opacity"), dt);
+                _background = Approach(5, _background, s.Background, s.TransitionFor("background-color"), dt);
+                _color = Approach(6, _color, s.Color, s.TransitionFor("color"), dt);
+                _border[0] = Approach(7, _border[0], s.BorderColor[0], s.TransitionFor("border-top-color"), dt);
+                _border[1] = Approach(8, _border[1], s.BorderColor[1], s.TransitionFor("border-right-color"), dt);
+                _border[2] = Approach(9, _border[2], s.BorderColor[2], s.TransitionFor("border-bottom-color"), dt);
+                _border[3] = Approach(10, _border[3], s.BorderColor[3], s.TransitionFor("border-left-color"), dt);
+                _blur = Approach(11, _blur, s.Blur, s.TransitionFor("filter"), dt);
+                ApproachTransform(s, s.TransitionFor("transform"), dt);
             }
 
-            float absX = parent.X + _x + RuntimeOffset.X;
-            float absY = parent.Y + _y + RuntimeOffset.Y;
-            EffectiveOpacity = parentOpacity * _opacity * MathHelper.Clamp(RuntimeOpacity, 0f, 1f);
+            // Keyframes win over transitions.
+            float opacity = _opacity, blur = _blur;
+            UITransform transform = _transform;
+            Animate(dt, ref opacity, ref blur, ref transform);
+
+            _absX = parent.X + _x + RuntimeOffset.X;
+            _absY = parent.Y + _y + RuntimeOffset.Y;
+            EffectiveOpacity = parentOpacity * opacity * MathHelper.Clamp(RuntimeOpacity, 0f, 1f) * MathHelper.Clamp(MotionOpacity, 0f, 1f);
             if (s.Hidden) EffectiveOpacity = 0f;
+            EffectiveBlur = blur + RuntimeBlur + MotionBlur;
 
-            ScreenBounds = new Rectangle((int)MathF.Round(absX), (int)MathF.Round(absY), (int)MathF.Round(_w), (int)MathF.Round(_h));
-            var self = new Vector4(absX, absY, _w, _h);
-            _absX = absX; _absY = absY;
+            ScreenBounds = new Rectangle((int)MathF.Round(_absX), (int)MathF.Round(_absY), (int)MathF.Round(_w), (int)MathF.Round(_h));
 
+            var size = new Vector2(_w, _h);
+            var origin = new Vector2(_absX + s.OriginX.Resolve(_w, _w * 0.5f), _absY + s.OriginY.Resolve(_h, _h * 0.5f));
+            UITransform drawn = UITransform.Combine(UITransform.Combine(transform, RuntimeTransform), MotionTransform);
+            bool parentMoved = Parent?.IsTransformed == true;
+            IsTransformed = parentMoved || !drawn.IsIdentity;
+            World = !drawn.IsIdentity ? (parentMoved ? drawn.ToMatrix(origin, size) * Parent.World : drawn.ToMatrix(origin, size))
+                  : parentMoved ? Parent.World : Matrix.Identity;
+            bool parentHit = Parent?._hitTransformed == true;
+            _hitTransformed = parentHit || !transform.IsIdentity;
+            _hitWorld = !transform.IsIdentity ? (parentHit ? transform.ToMatrix(origin, size) * Parent._hitWorld : transform.ToMatrix(origin, size))
+                      : parentHit ? Parent._hitWorld : Matrix.Identity;
+
+            var self = new Vector4(_absX - ScrollOffset.X, _absY - ScrollOffset.Y, _w, _h);
             foreach (var child in Children)
                 child.CalculateLayout(self, EffectiveOpacity, dt);
         }
 
-        private float _absX, _absY;
-
-        /// <summary>Eases towards <paramref name="target"/>, covering ~99% of the gap in <paramref name="duration"/> seconds.</summary>
-        private static float Approach(float current, float target, float duration, float dt)
+        private void Animate(float dt, ref float opacity, ref float blur, ref UITransform transform)
         {
-            if (duration <= 0f) return target;
-            if (dt <= 0f) return current;
-            float v = current + (target - current) * (1f - MathF.Exp(-dt * 5f / duration));
-            return MathF.Abs(target - v) < 0.01f ? target : v;
+            List<AnimationSpec> specs = Style.Animations;
+            if (specs == null || Manager == null) { _players = null; return; }
+            _players ??= new List<AnimationPlayer>();
+            for (int i = 0; i < specs.Count; i++)
+            {
+                if (i == _players.Count) _players.Add(new AnimationPlayer());
+                AnimationPlayer player = _players[i];
+                if (player.Name != specs[i].Name) { player.Name = specs[i].Name; player.Time = 0; }
+                else player.Time += dt;
+                Keyframes frames = Manager.FindKeyframes(player.Name);
+                frames?.Apply(specs[i], player.Time, ref opacity, ref blur, ref transform, ref _background, ref _color);
+            }
         }
 
-        private static Vector4 Approach(Vector4 current, Vector4 target, float duration, float dt)
+        private void ApproachTransform(UIComputedStyle s, float duration, float dt)
         {
-            if (duration <= 0f) return target;
-            if (dt <= 0f) return current;
-            Vector4 v = Vector4.Lerp(current, target, 1f - MathF.Exp(-dt * 5f / duration));
-            return Vector4.DistanceSquared(v, target) < 1e-6f ? target : v;
+            if (duration <= 0f || UIMotion.Reduced) { _transform = _transformTo = s.Transform; return; }
+            if (!_transformTo.Equals(s.Transform))
+            {
+                _transformFrom = _transform;
+                _transformTo = s.Transform;
+                _transformElapsed = 0;
+            }
+            _transformElapsed += dt;
+            if (s.TransitionEasing is Easing easing)
+                _transform = UITransform.Lerp(_transformFrom, _transformTo,
+                    easing.Apply((_transformElapsed - s.TransitionDelay) / duration));
+            else
+                _transform = UITransform.Lerp(_transform, _transformTo, 1f - MathF.Exp(-dt * 5f / duration));
         }
+
+        /// <summary>
+        /// Moves towards the target: with the CSS timing function or delay when the element has one, otherwise
+        /// Vista's exponential ease (covers ~99% of the gap in <paramref name="duration"/> seconds).
+        /// </summary>
+        private Vector4 Approach(int slot, Vector4 current, Vector4 target, float duration, float dt)
+        {
+            if (duration <= 0f || UIMotion.Reduced) return target;
+            UIComputedStyle s = Style;
+            if (s.TransitionEasing == null && s.TransitionDelay <= 0f)
+            {
+                if (dt <= 0f) return current;
+                Vector4 v = Vector4.Lerp(current, target, 1f - MathF.Exp(-dt * 5f / duration));
+                return Vector4.DistanceSquared(v, target) < 1e-6f ? target : v;
+            }
+            _tweens ??= new Tween[12];
+            ref Tween tween = ref _tweens[slot];
+            if (!tween.Set || tween.To != target)
+            {
+                tween = new Tween { From = current, To = target, Set = true };
+                if (current == target) tween.Elapsed = duration + s.TransitionDelay;
+            }
+            tween.Elapsed += dt;
+            float t = MathHelper.Clamp((tween.Elapsed - s.TransitionDelay) / duration, 0f, 1f);
+            return t >= 1f ? target : Vector4.Lerp(tween.From, target, (s.TransitionEasing ?? Easing.Ease).Apply(t));
+        }
+
+        private float Approach(int slot, float current, float target, float duration, float dt) =>
+            Approach(slot, new Vector4(current, 0, 0, 0), new Vector4(target, 0, 0, 0), duration, dt).X;
 
         ////////////////////////////////////////////////////////////////////////////////
         //  DRAW
         ////////////////////////////////////////////////////////////////////////////////
 
-        public virtual void Draw(SpriteBatch spriteBatch, Texture2D whitePixel, UIFontRegistry fonts) =>
-            Draw(spriteBatch, whitePixel, fonts, null);
-
-        internal void Draw(SpriteBatch spriteBatch, Texture2D whitePixel, UIFontRegistry fonts, Func<CssGradient, string, Texture2D> gradients)
+        internal void Draw(UIRenderer r)
         {
             if (!IsVisible) return;
+            if (r.DrawBlurred(this)) return;
+            DrawContents(r);
+        }
+
+        internal void DrawContents(UIRenderer r)
+        {
             UIComputedStyle s = Style;
             float alpha = EffectiveOpacity;
-            var position = new Vector2(_absX, _absY);
-            var size = new Vector2(_w, _h);
+            UIBlend outerBlend = r.Blend;
+            if (s.Blend != UIBlend.Normal) r.Blend = s.Blend;
 
-            if (_background.W > 0f)
-                spriteBatch.Draw(whitePixel, position, null, UIStyles.Premultiply(_background, alpha), 0f, Vector2.Zero, size, SpriteEffects.None, 0f);
-
-            if (s.BackgroundGradient != null && gradients != null)
+            // Elements far outside the canvas aren't drawn (a page scrolls through several screens).
+            bool offScreen = !IsTransformed && !r.Intersects(_absX - 150, _absY - 150, _w + 300, _h + 300);
+            if (!offScreen)
             {
-                Texture2D texture = gradients(s.BackgroundGradient, s.BackgroundGradientKey);
-                if (texture != null)
-                {
-                    var scale = new Vector2(_w / texture.Width, _h / texture.Height);
-                    spriteBatch.Draw(texture, position, null, Color.White * alpha, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
-                }
+                r.SetWorld(this);
+                DrawBox(r, s, alpha);
+                if (Components != null)
+                    foreach (UIComponent component in Components) component.Draw(r);
+                r.SetWorld(this);
+                DrawBorders(r, s, alpha);
+                if (!HideOwnText) DrawTextContent(r, s, alpha);
             }
 
-            DrawBorders(spriteBatch, whitePixel, s, alpha);
-            DrawTextContent(spriteBatch, fonts, s, alpha);
+            if (s.ClipChildren) r.PushClip(this);
+            foreach (var child in DrawOrder()) child.Draw(r);
+            if (s.ClipChildren) r.PopClip();
 
-            foreach (var child in Children)
-                child.Draw(spriteBatch, whitePixel, fonts, gradients);
+            if (!offScreen && Components != null)
+            {
+                r.SetWorld(this);
+                foreach (UIComponent component in Components) component.DrawOver(r);
+            }
+            r.Blend = outerBlend;
         }
 
-        private void DrawBorders(SpriteBatch spriteBatch, Texture2D pixel, UIComputedStyle s, float alpha)
+        /// <summary>Children in paint order: by z-index, then document order.</summary>
+        private List<UIElement> DrawOrder()
+        {
+            bool ordered = false;
+            foreach (var child in Children) ordered |= child.Style?.ZIndex != 0;
+            if (!ordered) return Children;
+            _drawOrder ??= new List<UIElement>();
+            _drawOrder.Clear();
+            foreach (var child in Children)
+            {
+                int at = _drawOrder.Count;
+                while (at > 0 && (_drawOrder[at - 1].Style?.ZIndex ?? 0) > (child.Style?.ZIndex ?? 0)) at--;
+                _drawOrder.Insert(at, child);
+            }
+            return _drawOrder;
+        }
+
+        /// <summary>The corner radii in UI units: top left, top right, bottom right, bottom left.</summary>
+        public Vector4 Radii
+        {
+            get
+            {
+                float limit = Math.Min(_w, _h) * 0.5f;
+                float R(int i) => Math.Min(limit, Style.Radius[i].Resolve(_w, 0));
+                return Style?.HasRadius == true ? new Vector4(R(0), R(1), R(2), R(3)) : Vector4.Zero;
+            }
+        }
+
+        private void DrawBox(UIRenderer r, UIComputedStyle s, float alpha)
+        {
+            var rect = new Vector4(_absX, _absY, _w, _h);
+            Vector4 radii = Radii;
+            if (s.BoxShadows != null)
+                foreach (BoxShadow shadow in s.BoxShadows)
+                    if (!shadow.Inset) r.Shadow(rect, radii, shadow, alpha);
+            if (s.BackdropBlur > 0) r.Backdrop(this, rect, radii, alpha);
+            if (BackgroundColor.W > 0f) r.Fill(rect, radii, BackgroundColor, alpha);
+            if (s.BackgroundGradient != null && !s.TextGradient) r.Gradient(rect, radii, s.BackgroundGradient, s.BackgroundGradientKey, alpha);
+            if (s.BoxShadows != null)
+                foreach (BoxShadow shadow in s.BoxShadows)
+                    if (shadow.Inset) r.Shadow(rect, radii, shadow, alpha);
+        }
+
+        private void DrawBorders(UIRenderer r, UIComputedStyle s, float alpha)
         {
             float top = s.BorderWidth[0], right = s.BorderWidth[1], bottom = s.BorderWidth[2], left = s.BorderWidth[3];
-            if (top > 0) Fill(spriteBatch, pixel, _absX, _absY, _w, top, _border[0], alpha);
-            if (bottom > 0) Fill(spriteBatch, pixel, _absX, _absY + _h - bottom, _w, bottom, _border[2], alpha);
-            if (left > 0) Fill(spriteBatch, pixel, _absX, _absY + top, left, _h - top - bottom, _border[3], alpha);
-            if (right > 0) Fill(spriteBatch, pixel, _absX + _w - right, _absY + top, right, _h - top - bottom, _border[1], alpha);
+            if (s.HasRadius && top > 0)
+            {
+                // A rounded border is one width and colour all round (the top one).
+                r.Border(new Vector4(_absX, _absY, _w, _h), Radii, top, _border[0], alpha);
+                return;
+            }
+            if (top > 0) r.Rect(_absX, _absY, _w, top, _border[0], alpha);
+            if (bottom > 0) r.Rect(_absX, _absY + _h - bottom, _w, bottom, _border[2], alpha);
+            if (left > 0) r.Rect(_absX, _absY + top, left, _h - top - bottom, _border[3], alpha);
+            if (right > 0) r.Rect(_absX + _w - right, _absY + top, right, _h - top - bottom, _border[1], alpha);
         }
 
-        private static void Fill(SpriteBatch spriteBatch, Texture2D pixel, float x, float y, float w, float h, Vector4 color, float alpha)
+        private void DrawTextContent(UIRenderer r, UIComputedStyle s, float alpha)
         {
-            if (w <= 0 || h <= 0 || color.W <= 0) return;
-            spriteBatch.Draw(pixel, new Vector2(x, y), null, UIStyles.Premultiply(color, alpha), 0f, Vector2.Zero, new Vector2(w, h), SpriteEffects.None, 0f);
-        }
-
-        private void DrawTextContent(SpriteBatch spriteBatch, UIFontRegistry fonts, UIComputedStyle s, float alpha)
-        {
-            if (fonts == null) return;
-
-            // Render direct text content only (children's text is rendered by their own pass).
-            string text = GetOwnText(s.PreserveNewlines);
-            if (string.IsNullOrWhiteSpace(text)) return;
-            if (s.Uppercase) text = text.ToUpperInvariant();
-            else if (s.Lowercase) text = text.ToLowerInvariant();
-
-            SpriteFont font = fonts.Resolve(s.FontFamily);
+            SpriteFont font = Font;
             if (font == null) return;
-            text = fonts.MakeDrawable(font, text);
+            LayoutText();
+            if (_lines.Count == 0) return;
 
-            float left = _absX + s.BorderWidth[3] + s.PaddingLeft;
-            float top = _absY + s.BorderWidth[0] + s.PaddingTop;
-            float contentW = _w - s.BorderWidth[1] - s.BorderWidth[3] - s.PaddingLeft - s.PaddingRight;
-            float contentH = _h - s.BorderWidth[0] - s.BorderWidth[2] - s.PaddingTop - s.PaddingBottom;
-
-            List<string> lines = Wrap(fonts, font, text, s.NoWrap ? float.MaxValue : contentW, s.LetterSpacing);
-            float lineHeight = s.LineHeight > 0 ? s.LineHeight : font.LineSpacing * s.LineHeightFactor;
-            float glyphOffset = (lineHeight - font.LineSpacing) * 0.5f;
-            float blockH = lines.Count * lineHeight;
-            float y = s.VerticalAlign switch
-            {
-                // Centre the capitals, not the line box (which includes descenders and leading).
-                VerticalAlign.Middle => top + (contentH - blockH) * 0.5f + font.LineSpacing * 0.5f - fonts.CapMiddle(font),
-                VerticalAlign.Bottom => top + contentH - blockH,
-                _ => top,
-            };
-
-            Color color = UIStyles.Premultiply(_color, alpha);
+            Color color = UIStyles.Premultiply(TextColor, alpha);
             Color shadow = UIStyles.Premultiply(s.ShadowColor, alpha);
-            foreach (string line in lines)
+            bool gradient = s.TextGradient && s.BackgroundGradient != null &&
+                            r.BeginTextGradient(this, s.BackgroundGradient, 0f);
+            if (gradient) color = Color.White * alpha;
+            SpriteBatch batch = gradient ? r.Batch : r.TextBatch();
+
+            for (int i = 0; i < _lines.Count; i++)
             {
-                float lineW = Measure(fonts, font, line, s.LetterSpacing);
-                float x = s.TextAlign switch
-                {
-                    TextAlign.Center => left + (contentW - lineW) * 0.5f,
-                    TextAlign.Right => left + contentW - lineW,
-                    _ => left,
-                };
-                // Whole pixels keep glyphs crisp when the UI isn't scaled.
-                var pen = new Vector2(MathF.Round(x), MathF.Round(y + glyphOffset));
-                if (s.HasShadow)
+                string line = _lines[i];
+                // Whole pixels keep glyphs crisp; moving text is left alone so slow motion doesn't jitter.
+                Vector2 pen = IsTransformed ? _linePositions[i] : Vector2.Round(_linePositions[i]);
+                if (s.HasShadow && !gradient)
                 {
                     if (s.ShadowBlur > 0.5f)
                     {
                         // Cheap soft shadow: the offset copy plus four faint copies around it.
-                        float r = s.ShadowBlur * 0.5f;
+                        float radius = s.ShadowBlur * 0.5f;
                         Color soft = shadow * 0.35f;
-                        DrawLine(spriteBatch, fonts, font, line, pen + s.ShadowOffset + new Vector2(r, 0), soft, s.LetterSpacing);
-                        DrawLine(spriteBatch, fonts, font, line, pen + s.ShadowOffset + new Vector2(-r, 0), soft, s.LetterSpacing);
-                        DrawLine(spriteBatch, fonts, font, line, pen + s.ShadowOffset + new Vector2(0, r), soft, s.LetterSpacing);
-                        DrawLine(spriteBatch, fonts, font, line, pen + s.ShadowOffset + new Vector2(0, -r), soft, s.LetterSpacing);
+                        DrawLine(batch, font, line, pen + s.ShadowOffset + new Vector2(radius, 0), soft, s.LetterSpacing);
+                        DrawLine(batch, font, line, pen + s.ShadowOffset + new Vector2(-radius, 0), soft, s.LetterSpacing);
+                        DrawLine(batch, font, line, pen + s.ShadowOffset + new Vector2(0, radius), soft, s.LetterSpacing);
+                        DrawLine(batch, font, line, pen + s.ShadowOffset + new Vector2(0, -radius), soft, s.LetterSpacing);
                     }
-                    DrawLine(spriteBatch, fonts, font, line, pen + s.ShadowOffset, shadow * 0.6f, s.LetterSpacing);
+                    DrawLine(batch, font, line, pen + s.ShadowOffset, shadow * 0.6f, s.LetterSpacing);
                 }
-                DrawLine(spriteBatch, fonts, font, line, pen, color, s.LetterSpacing);
-                y += lineHeight;
+                DrawLine(batch, font, line, pen, color, s.LetterSpacing);
             }
+            if (gradient) r.EndTextGradient();
         }
 
-        private static void DrawLine(SpriteBatch spriteBatch, UIFontRegistry fonts, SpriteFont font, string line, Vector2 pen, Color color, float spacing)
+        private void DrawLine(SpriteBatch spriteBatch, SpriteFont font, string line, Vector2 pen, Color color, float spacing)
         {
             if (spacing == 0f)
             {
@@ -298,9 +465,103 @@ namespace Vista
                     CharBuffer.Clear().Append(ch);
                     spriteBatch.DrawString(font, CharBuffer, pen, color);
                 }
-                pen.X += fonts.Advance(font, ch) + spacing;
+                pen.X += Manager.Fonts.Advance(font, ch) + spacing;
             }
         }
+
+        ////////////////////////////////////////////////////////////////////////////////
+        //  TEXT LAYOUT
+        ////////////////////////////////////////////////////////////////////////////////
+
+        public SpriteFont Font => Style == null ? null : Manager?.Fonts.Resolve(Style.FontFamily);
+
+        /// <summary>The characters of the element's text where they belong (spaces left out).</summary>
+        public IReadOnlyList<UIGlyph> Glyphs
+        {
+            get
+            {
+                LayoutText();
+                return _glyphs;
+            }
+        }
+
+        /// <summary>The element's own text as CSS shows it (whitespace collapsed, case applied).</summary>
+        public string DisplayText
+        {
+            get
+            {
+                if (Style == null) return "";
+                string text = TextOverride ?? GetOwnText(Style.PreserveNewlines);
+                return Style.Uppercase ? text.ToUpperInvariant() : Style.Lowercase ? text.ToLowerInvariant() : text;
+            }
+        }
+
+        private void LayoutText()
+        {
+            UIComputedStyle s = Style;
+            SpriteFont font = Font;
+            string text = DisplayText;
+            if (font == null || string.IsNullOrWhiteSpace(text))
+            {
+                _glyphs.Clear();
+                _lines.Clear();
+                _glyphText = null;
+                return;
+            }
+            if (text == _glyphText && _glyphWidth == _w && _glyphHeight == _h && _glyphStyle == s && _linePositions.Count > 0 &&
+                _origin == new Vector2(_absX, _absY)) return;
+
+            bool sameLines = text == _glyphText && _glyphWidth == _w && _glyphStyle == s;
+            _glyphText = text; _glyphWidth = _w; _glyphHeight = _h; _glyphStyle = s;
+            _origin = new Vector2(_absX, _absY);
+            UIFontRegistry fonts = Manager.Fonts;
+            string drawable = fonts.MakeDrawable(font, text);
+
+            float left = _absX + s.BorderWidth[3] + s.PaddingLeft;
+            float top = _absY + s.BorderWidth[0] + s.PaddingTop;
+            float contentW = _w - s.BorderWidth[1] - s.BorderWidth[3] - s.PaddingLeft - s.PaddingRight;
+            float contentH = _h - s.BorderWidth[0] - s.BorderWidth[2] - s.PaddingTop - s.PaddingBottom;
+
+            if (!sameLines) Wrap(fonts, font, drawable, s.NoWrap ? float.MaxValue : contentW, s.LetterSpacing);
+            float lineHeight = s.LineHeight > 0 ? s.LineHeight : font.LineSpacing * s.LineHeightFactor;
+            float glyphOffset = (lineHeight - font.LineSpacing) * 0.5f;
+            float blockH = _lines.Count * lineHeight;
+            float y = s.VerticalAlign switch
+            {
+                // Centre the capitals, not the line box (which includes descenders and leading).
+                VerticalAlign.Middle => top + (contentH - blockH) * 0.5f + font.LineSpacing * 0.5f - fonts.CapMiddle(font),
+                VerticalAlign.Bottom => top + contentH - blockH,
+                _ => top,
+            };
+
+            _glyphs.Clear();
+            _linePositions.Clear();
+            int index = 0, word = 0;
+            for (int l = 0; l < _lines.Count; l++)
+            {
+                string line = _lines[l];
+                float lineW = Measure(fonts, font, line, s.LetterSpacing);
+                float x = s.TextAlign switch
+                {
+                    TextAlign.Center => left + (contentW - lineW) * 0.5f,
+                    TextAlign.Right => left + contentW - lineW,
+                    _ => left,
+                };
+                var pen = new Vector2(x, y + glyphOffset);
+                _linePositions.Add(pen);
+                foreach (char ch in line)
+                {
+                    float advance = fonts.Advance(font, ch);
+                    if (ch == ' ') word++;
+                    else _glyphs.Add(new UIGlyph { Char = ch, Position = pen, Advance = advance, Index = index++, Word = word, Line = l });
+                    pen.X += advance + s.LetterSpacing;
+                }
+                word++;
+                y += lineHeight;
+            }
+        }
+
+        private Vector2 _origin;
 
         private static float Measure(UIFontRegistry fonts, SpriteFont font, string line, float spacing)
         {
@@ -311,12 +572,9 @@ namespace Vista
             return w + spacing * (line.Length - 1);
         }
 
-        private List<string> Wrap(UIFontRegistry fonts, SpriteFont font, string text, float width, float spacing)
+        private void Wrap(UIFontRegistry fonts, SpriteFont font, string text, float width, float spacing)
         {
-            if (text == _wrapText && width == _wrapWidth && font == _wrapFont && spacing == _wrapSpacing) return _lines;
-            _wrapText = text; _wrapWidth = width; _wrapFont = font; _wrapSpacing = spacing;
             _lines.Clear();
-
             foreach (string paragraph in text.Split('\n'))
             {
                 string[] words = paragraph.Split(' ');
@@ -337,22 +595,22 @@ namespace Vista
                 }
                 _lines.Add(current.ToString());
             }
-            return _lines;
         }
+
+        private string _ownRaw, _ownText;
 
         private string GetOwnText(bool preserveNewlines)
         {
             // AngleSharp's TextContent walks descendants; we only want immediate text nodes here.
-            var sb = new StringBuilder();
+            string raw = "";
             foreach (var node in DomNode.ChildNodes)
-            {
-                if (node.NodeType == NodeType.Text)
-                    sb.Append(node.TextContent);
-            }
+                if (node.NodeType == NodeType.Text) raw += node.TextContent;
+            if (raw == _ownRaw) return _ownText;
+            _ownRaw = raw;
             // CSS white-space: collapse runs of whitespace (keeping newlines for pre-line).
-            var collapsed = new StringBuilder(sb.Length);
+            var collapsed = new StringBuilder(raw.Length);
             bool space = false;
-            foreach (char ch in sb.ToString())
+            foreach (char ch in raw)
             {
                 if (ch == '\n' && preserveNewlines)
                 {
@@ -368,23 +626,43 @@ namespace Vista
                     collapsed.Append(ch);
                 }
             }
-            return collapsed.ToString().Trim('\n');
+            return _ownText = collapsed.ToString().Trim('\n');
         }
 
         ////////////////////////////////////////////////////////////////////////////////
         //  HIT TESTING
         ////////////////////////////////////////////////////////////////////////////////
 
+        /// <summary>A canvas point in this element's untransformed space (CSS transforms only).</summary>
+        public Vector2 ToLocal(Vector2 point)
+        {
+            if (!_hitTransformed) return point;
+            Matrix m = _hitWorld;
+            m.M33 = 1; // the zeroed depth row would make it singular
+            Vector4 v = Vector4.Transform(new Vector4(point, 0, 1), Matrix.Invert(m));
+            return new Vector2(v.X, v.Y) / (v.W == 0 ? 1 : v.W);
+        }
+
+        public bool Contains(Vector2 point)
+        {
+            Vector2 p = ToLocal(point);
+            return p.X >= _absX && p.Y >= _absY && p.X < _absX + _w && p.Y < _absY + _h;
+        }
+
         /// <summary>Deepest visible element under <paramref name="point"/> (UI units) that accepts pointer events.</summary>
         public UIElement HitTest(Vector2 point)
         {
             if (Style == null || Style.DisplayNone || Style.Hidden || EffectiveOpacity < 0.05f) return null;
-            for (int i = Children.Count - 1; i >= 0; i--)
+            bool inside = Contains(point);
+            if (inside || !Style.ClipChildren)
             {
-                UIElement hit = Children[i].HitTest(point);
-                if (hit != null) return hit;
+                List<UIElement> order = DrawOrder();
+                for (int i = order.Count - 1; i >= 0; i--)
+                {
+                    UIElement hit = order[i].HitTest(point);
+                    if (hit != null) return hit;
+                }
             }
-            bool inside = point.X >= _absX && point.Y >= _absY && point.X < _absX + _w && point.Y < _absY + _h;
             return inside && Style.PointerEvents ? this : null;
         }
     }

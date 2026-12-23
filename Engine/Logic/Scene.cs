@@ -16,6 +16,19 @@ namespace Engine.Logic
         public string FilePath;
         public bool IsDirty;
 
+        /// <summary>Content-relative .omap this scene is generated from, or null.</summary>
+        public string MapPath;
+        /// <summary>The map's JSON as last applied; saving the scene writes it to <see cref="MapPath"/>.</summary>
+        public string MapText;
+        /// <summary>The linked map could not be read: saving is refused, or its geometry would be lost.</summary>
+        public bool MapMissing;
+        /// <summary>The saved gameobjects are older than the map file; synchronised as soon as the scene is live.</summary>
+        public bool MapStale;
+        internal Maps.MapBuildResult Map;
+        internal System.Collections.Generic.Dictionary<string, Maps.MapEntry> MapObjects;
+        internal string MapSpawn;
+        internal bool MapLightingStale;
+
         public readonly List<BasicEntity> BasicEntities = new List<BasicEntity>();
         public readonly List<Decal> Decals = new List<Decal>();
         public readonly List<PointLight> PointLights = new List<PointLight>();

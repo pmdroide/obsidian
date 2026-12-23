@@ -55,6 +55,24 @@ public sealed class RagdollComponent : GameComponent
     private bool _wantActive;
     private bool _failed;
     private bool _rebuild;
+    // Parts popped off (Dismemberment); applied again when the ragdoll is rebuilt, cleared when Play stops.
+    private readonly SortedSet<int> _removed = new();
+
+    /// <summary>Parts that were removed with <see cref="RemovePart"/> (a part and everything under it).</summary>
+    [JsonIgnore] public IReadOnlyCollection<int> RemovedParts => _removed;
+
+    /// <summary>
+    /// Removes a part and every part under it (a forearm takes the hand): their bodies and joints go, the bones follow
+    /// the parent. Returns the parts that went. The root part (0) can't be removed. During Play only.
+    /// </summary>
+    public IReadOnlyList<int> RemovePart(int part, bool withDescendants = true, bool allowRoot = false)
+    {
+        if (_ragdoll == null || _ragdoll.IsDisposed) return Array.Empty<int>();
+        List<int> gone = _ragdoll.RemovePart(part, withDescendants, allowRoot);
+        foreach (int p in gone) _removed.Add(p);
+        if (gone.Count > 0 && _ragdoll.IsActive) OnPosed();
+        return gone;
+    }
 
     public override void OnStart(BasicEntity owner)
     {
@@ -151,6 +169,7 @@ public sealed class RagdollComponent : GameComponent
         _wantActive = false;
         _failed = false;
         _rebuild = false;
+        _removed.Clear();
     }
 
     private bool Build()
@@ -167,6 +186,8 @@ public sealed class RagdollComponent : GameComponent
         _ragdoll = _scene.CreateRagdoll(_owner, rig, AnimatedPose(rig), ClampedMass, ClampedJointFriction);
         _ragdoll.Posed = OnPosed;
         _ragdoll.Hit = OnHit;
+        // A rebuild keeps what was popped off.
+        foreach (int part in _removed.ToArray()) _ragdoll.RemovePart(part);
         return true;
     }
 

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { ArrowLeft, ArrowRight, BookOpen, ChevronDown, ChevronRight, ExternalLink, FileText, Menu, Search, X } from 'lucide-react';
-import { DEFAULT_DOC, DOC_PAGES, DOC_SECTIONS, docHref, headingId, resolveMarkdownHref, sourceHref } from './docs';
+import { DEFAULT_DOC, DOC_ALIASES, DOC_PAGES, DOC_SECTIONS, docHref, headingId, resolveMarkdownHref, sourceHref } from './docs';
 
 // Give Markdown headings stable, GitHub-style anchors, including repeated headings.
 type MarkdownNode = {
@@ -45,7 +45,7 @@ function setPageTitle(title: string) {
 export default function DocsPage({ route }: { route: string }) {
   const [path, query] = route.split('?');
   const slug = path === '/docs' || path === '/docs/' ? DEFAULT_DOC : path.replace(/^\/docs\//, '');
-  const page = DOC_PAGES.find((doc) => doc.slug === slug);
+  const page = DOC_PAGES.find((doc) => doc.slug === (DOC_ALIASES[slug] ?? slug));
   const section = DOC_SECTIONS.find((topic) => topic.id === page?.topic);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({ [section?.id ?? 'getting-started']: true });
   const [search, setSearch] = useState('');
@@ -123,7 +123,7 @@ export default function DocsPage({ route }: { route: string }) {
       <main id="main-content" className="docs-content" tabIndex={-1}>
         {page ? <>
           <div className="docs-breadcrumb"><span>Docs</span><ChevronRight size={13} /><span>{section?.label}</span></div>
-          <div className="article-meta"><span><FileText size={13} /> ENGINE GUIDE</span><span>{Math.max(1, Math.ceil(page.content.split(/\s+/).length / 220))} min read</span></div>
+          <div className="article-meta"><span><FileText size={13} /> {section?.label} guide</span><span>{Math.max(1, Math.ceil(page.content.split(/\s+/).length / 220))} min read</span></div>
           <article className="markdown-content">
             <ReactMarkdown remarkPlugins={[remarkGfm, headingAnchors]} urlTransform={(href) => resolveMarkdownHref(href, page)} components={{
               a: ({ href, children }) => <a href={href} {...(href?.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})}>{children}</a>,
@@ -135,9 +135,9 @@ export default function DocsPage({ route }: { route: string }) {
             {previous ? <a href={docHref(previous.slug)}><ArrowLeft size={16} /><div><span>Previous guide</span><strong>{previous.title}</strong></div></a> : <div />}
             {next && <a href={docHref(next.slug)}><div><span>Next guide</span><strong>{next.title}</strong></div><ArrowRight size={16} /></a>}
           </nav>
-        </> : <div className="not-found"><p className="eyebrow">404 / GUIDE NOT FOUND</p><h1>This page hasn’t been written.</h1><p>Find a current guide in the sidebar, or start with an introduction to Obsidian.</p><a className="button button-primary" href={docHref()}>Open the docs <ArrowRight size={17} /></a></div>}
+        </> : <div className="not-found"><p className="eyebrow">Guide not found</p><h1>This page hasn’t been written.</h1><p>Find a current guide in the sidebar, or start with an introduction to Obsidian.</p><a className="button button-primary" href={docHref()}>Open the docs <ArrowRight size={17} /></a></div>}
       </main>
-      {page && <aside className="docs-outline" aria-label="On this page"><p className="outline-title">ON THIS PAGE</p><nav>{headings.map((heading) => <a href={docHref(page.slug, heading.id)} className={heading.depth === 3 ? 'outline-subheading' : ''} key={heading.id}>{heading.title}</a>)}</nav><a className="outline-source" href={sourceHref(page.source)} target="_blank" rel="noreferrer">View source <ExternalLink size={13} /></a></aside>}
+      {page && <aside className="docs-outline" aria-label="On this page"><p className="outline-title">On this page</p><nav>{headings.map((heading) => <a href={docHref(page.slug, heading.id)} className={heading.depth === 3 ? 'outline-subheading' : ''} key={heading.id}>{heading.title}</a>)}</nav><a className="outline-source" href={sourceHref(page.source)} target="_blank" rel="noreferrer">View source <ExternalLink size={13} /></a></aside>}
     </div>
   );
 }

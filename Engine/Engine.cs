@@ -5,6 +5,7 @@ using Keys = Microsoft.Xna.Framework.Input.Keys;
 using System;
 using System.Runtime.InteropServices;
 using System.Threading;
+using Engine.Diagnostics;
 using Engine.Editor;
 using Engine.Logic;
 using Engine.Physics;
@@ -36,6 +37,8 @@ namespace Engine
         private bool _vsync = true;
         private int _fixFPS = 0;
         private bool _isActive = true;
+        //--bench: simulated time advances 1/60 s per Update whatever a frame really takes, so runs can be compared
+        private readonly GameTime _benchTime = new GameTime(TimeSpan.Zero, TimeSpan.FromSeconds(1.0 / 60));
 
         //Set by the WinForms resize event; the real swap-chain/render-target rebuild is
         //deferred to the next Update so it runs OUTSIDE the WndProc/OnResize callstack.
@@ -90,6 +93,13 @@ namespace Engine
             _inputDevices = new global::Engine.InputDevices.InputDeviceMonitor();
             _bridge.BindInputDevices(_inputDevices);
 
+            if (LookDevCapture.Benchmarking)
+            {
+                //MonoGame sleeps 20 ms every frame while the window isn't active
+                InactiveSleepTime = TimeSpan.Zero;
+                GameInput.WindowActive = () => false;
+            }
+
             //Initialize screen manager, which controls draw / logic for our screens
             _screenManager = new ScreenManager(_bridge);
 
@@ -120,6 +130,8 @@ namespace Engine
             Window.ClientSizeChanged += ClientChangedWindowSize;
 
             //Update framerate etc. when not the active window
+            if (!LookDevCapture.Benchmarking) GameInput.WindowActive = () => IsActive;
+            GameInput.SetCursorVisible = visible => IsMouseVisible = visible;
             Activated += IsActivated;
             Deactivated += IsDeactivated;
         }
@@ -134,12 +146,15 @@ namespace Engine
         {
             //Standalone window/display settings come from Content/System/GameInfo.json (edited in
             //Anvil > Game Settings). Skipped when hosted: Anvil owns the embedded viewport's size.
-            if (!_bridge.IsHostedByEditor)
+            _bridge.PublishSnapshots = _bridge.IsHostedByEditor;
+            if (!_bridge.IsHostedByEditor && !ModelCommand.Active)
                 ApplyGameInfo();
 
             //Look-dev capture (--scene/--shot): fixed size, no overlays
             if (LookDevCapture.Active)
             {
+                //A --set of a shader setting (g_ssao_draw, ...) loads Shaders, which needs the content manager
+                Recources.Globals.content = Content;
                 LookDevCapture.ApplySettings();
                 _graphics.IsFullScreen = false;
                 _graphics.PreferredBackBufferWidth = GameSettings.g_screenwidth;
@@ -147,6 +162,7 @@ namespace Engine
                 _graphics.ApplyChanges();
             }
 
+            FrameProfiler.Initialize(GraphicsDevice);
             _screenManager.Load(Content, GraphicsDevice);
             // TODO: Add your initialization logic here
             _screenManager.Initialize(GraphicsDevice, _physics);
@@ -211,6 +227,23 @@ namespace Engine
         /// <param name="gameTime">Provides a snapshot of timing values.</param>
         protected override void Update(GameTime gameTime)
         {
+            FrameProfiler.Enabled = GameSettings.d_profiler || LookDevCapture.Benchmarking;
+            FrameProfiler.BeginFrame();
+            using var updateScope = FrameProfiler.Cpu("Update");
+            if (LookDevCapture.Benchmarking)
+            {
+                _benchTime.TotalGameTime += _benchTime.ElapsedGameTime;
+                gameTime = _benchTime;
+            }
+
+            // Engine.exe --model: build, preview or import specs, then quit.
+            if (ModelCommand.Active)
+            {
+                ModelCommand.Run(GraphicsDevice, Content);
+                Exit();
+                return;
+            }
+
             _steam.Update();
             _inputDevices.Update(gameTime.ElapsedGameTime);
             //Apply any pending window resize here, on the game thread but OUTSIDE the
@@ -222,7 +255,9 @@ namespace Engine
 
             // Avalonia owns focus in Anvil. The child game window's activation
             // events must not stop FMOD, Play-mode scripts, or queued editor actions.
-            bool active = _isActive || _bridge.IsHostedByEditor || LookDevCapture.Active;
+            // A networked game keeps running in the background (Input ignores the devices meanwhile).
+            bool active = _isActive || _bridge.IsHostedByEditor || LookDevCapture.Active ||
+                          global::Engine.Networking.SteamNetworkTransport.AnyConnected;
             if (!active) return;
 
             //Exit the game when pressing escape (unless a menu uses Escape for Back)
@@ -233,8 +268,11 @@ namespace Engine
 
             //BEPU Physics v2 — bodies follow entities while editing; gravity/collisions
             //only step outside editor mode (Play). Gated in MainSceneLogic.UpdatePhysics.
-            _screenManager.UpdatePhysics((float)gameTime.ElapsedGameTime.TotalSeconds,
-                (float)gameTime.TotalGameTime.TotalSeconds);
+            using (FrameProfiler.Cpu("Physics"))
+            {
+                _screenManager.UpdatePhysics((float)gameTime.ElapsedGameTime.TotalSeconds,
+                    (float)gameTime.TotalGameTime.TotalSeconds);
+            }
 
             // TODO: Add your update logic here
 
@@ -256,13 +294,23 @@ namespace Engine
 
             CheckFPSLimitChange();
 
-            _screenManager.Draw(gameTime);
+            using (FrameProfiler.Gpu("Draw"))
+                _screenManager.Draw(LookDevCapture.Benchmarking ? _benchTime : gameTime);
 
             //GraphicsDevice.Clear(Color.CornflowerBlue);
 
             // TODO: Add your drawing code here
 
             //base.Draw(gameTime);
+        }
+
+        /// <summary>Presents the frame, timed by the <see cref="FrameProfiler"/>.</summary>
+        protected override void EndDraw()
+        {
+            FrameProfiler.ReadMetrics(GraphicsDevice);
+            using (FrameProfiler.Cpu("Present"))
+                base.EndDraw();
+            FrameProfiler.EndFrame();
         }
 
         protected override void Dispose(bool disposing)

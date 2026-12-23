@@ -191,6 +191,7 @@ public static class BridgeReconciler
             if (snap.Kind == EditorObjectKind.BasicEntity) SetIfChanged(v => vm.LightmapScale = v, vm.LightmapScale, snap.LightmapScale);
             if (vm.DecalTexture != snap.DecalTexture) vm.DecalTexture = snap.DecalTexture;
             if (vm.PrefabPath != snap.PrefabPath) vm.PrefabPath = snap.PrefabPath;
+            vm.IsFromMap = snap.MapNode != null;
             if (vm.PrefabMissing != snap.PrefabMissing) vm.PrefabMissing = snap.PrefabMissing;
             // Only the selected instance carries its overrides; keep the list while it is unchanged.
             if (!SameOverrides(vm.PrefabOverrides, snap.PrefabOverrides)) vm.PrefabOverrides = snap.PrefabOverrides;

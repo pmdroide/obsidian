@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Text;
+using Engine.Diagnostics;
 using Engine.Recources;
 using Engine.Recources.Helper;
 using Microsoft.Xna.Framework;
@@ -95,6 +96,7 @@ namespace Engine.Logic
 
         public void Initialize(GraphicsDevice graphicsDevice)
         {
+            FrameProfiler.FrameCompleted += OnFrameProfiled;
             //_state = state;
             _spriteBatch = new SpriteBatch(graphicsDevice);
             _graphicsDevice = graphicsDevice;
@@ -253,8 +255,6 @@ namespace Engine.Logic
 
                 _spriteBatch.Begin();
 
-                LoadProfilerStrings();
-
                 if (ConsoleOpen)
                 {
                     Color consoleColorLocal = this.consoleColor;
@@ -294,6 +294,7 @@ namespace Engine.Logic
 
 
                 float y = 65.0f;
+                int extraLines = StringList.Count;
                 for (var i = 0; i < StringList.Count; i++)
                 {
                     y += 15f;
@@ -312,6 +313,7 @@ namespace Engine.Logic
 
                 if (GameSettings.u_showdisplayinfo <= 1)
                 {
+                    DrawProfiler(95.0f + extraLines * 15);
                     _spriteBatch.End();
                     StringList.Clear();
                     return;
@@ -369,6 +371,9 @@ namespace Engine.Logic
                 _spriteBatch.DrawString(_monospaceFont, _mngStringBuilder.StringBuilder,
                     new Vector2(10.0f, 10.0f), Color.White);
 
+                float statsBottom = 10.0f + _monospaceFont.MeasureString(_mngStringBuilder.StringBuilder).Y;
+                DrawProfiler(Math.Max(statsBottom, 80.0f + extraLines * 15) + 10);
+
                 _spriteBatch.End();
             }
             else
@@ -380,25 +385,45 @@ namespace Engine.Logic
 
         }
         
-        /// <summary>
-        /// We want to extract all the strings starting with d_profile
-        /// </summary>
-        private void LoadProfilerStrings()
+        private const int ProfilerFrames = 30;
+        private readonly Dictionary<string, (double Cpu, double Gpu)> _profilerSums = new();
+        private readonly List<string> _profilerLines = new();
+        private int _profilerCount;
+
+        // Averages the FrameProfiler's frames into the overlay's lines, only while the stats are on screen.
+        private void OnFrameProfiled(FrameSample frame)
+        {
+            if (GameSettings.u_showdisplayinfo == 0 && !ConsoleOpen) return;
+            for (int i = 0; i < frame.ScopeCount; i++)
+            {
+                ScopeSample scope = frame.Scopes[i];
+                _profilerSums.TryGetValue(scope.Name, out var sum);
+                _profilerSums[scope.Name] = (sum.Cpu + scope.CpuMs, sum.Gpu + scope.GpuMs);
+            }
+            if (++_profilerCount < ProfilerFrames) return;
+
+            _profilerLines.Clear();
+            _profilerLines.Add($"{"scope",-34}{"cpu ms",8}{"gpu ms",8}");
+            for (int i = 0; i < frame.ScopeCount; i++)
+            {
+                ScopeSample scope = frame.Scopes[i];
+                (double cpu, double gpu) = _profilerSums[scope.Name];
+                string name = new string(' ', scope.Depth * 2) + scope.Name;
+                string gpuText = double.IsNaN(gpu) ? "" : (gpu / ProfilerFrames).ToString("0.00");
+                _profilerLines.Add($"{name,-34}{cpu / ProfilerFrames,8:0.00}{gpuText,8}");
+            }
+            _profilerSums.Clear();
+            _profilerCount = 0;
+        }
+
+        private void DrawProfiler(float top)
         {
             if (!GameSettings.d_profiler) return;
-
-            FieldInfo[] info2 = typeof(GameStats).GetFields();
-            int foundIndex = 0;
-            for (int index = 0; index < info2.Length; index++)
+            for (int i = 0; i < _profilerLines.Count; i++)
             {
-                FieldInfo info = info2[index];
-                if (info.Name.Contains("d_profile"))
-                {
-                    _spriteBatch.DrawString(_sprFont, info.Name +" "+ info.GetValue(null), new Vector2(10.0f, 55.0f + foundIndex*15),
-                        Color.White);
-                    foundIndex++;
-                    //return;
-                }
+                var position = new Vector2(10.0f, top + i * _monospaceFont.LineSpacing);
+                _spriteBatch.DrawString(_monospaceFont, _profilerLines[i], position + Vector2.One, Color.Black);
+                _spriteBatch.DrawString(_monospaceFont, _profilerLines[i], position, Color.White);
             }
         }
 

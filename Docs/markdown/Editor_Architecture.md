@@ -1,8 +1,8 @@
 # Anvil Editor: Architecture
 
-> Companion diagram: [Editor_Architecture.excalidraw](Editor_Architecture.excalidraw) — open `Docs/Editor_Architecture.excalidraw` in [excalidraw.com](https://excalidraw.com) or the VS Code Excalidraw extension.
+> Companion diagram: [Editor_Architecture.excalidraw](../excalidraw/Editor_Architecture.excalidraw) — open it in [excalidraw.com](https://excalidraw.com) or the VS Code Excalidraw extension. Its lower half shows the content editors and tools.
 >
-> This document describes **the editor (Anvil) and how it talks to the engine**. For the engine's render pipeline see [architecture.excalidraw](architecture.excalidraw); for the in-engine UI layer see [VistaUI_Architecture.md](VistaUI_Architecture.md).
+> This document describes **the editor (Anvil) and how it talks to the engine**. For the engine's render pipeline see [architecture.excalidraw](../excalidraw/architecture.excalidraw); for the in-engine UI layer see [VistaUI_Architecture.md](VistaUI_Architecture.md).
 
 ---
 
@@ -47,6 +47,18 @@ They are connected by a single seam: the **`EditorBridge`** (`Engine/Editor/Edit
 | `Logic/ScreenManager.cs` | Per-frame orchestration; calls `bridge.Bind(...)` at init and drains/publishes the bridge each `Update()`. |
 | `Logic/EditorLogic.cs` | In-engine selection, picking (ID buffer + ray sweep), and gizmos (`GizmoModes`). |
 | `Logic/MainSceneLogic.cs` | Owns the live scene lists and the `EditorAdd*` / `EditorDelete` helpers the bridge calls. |
+
+---
+
+## Content editors and tools
+
+| Tool | Anvil side | Behind it |
+|------|------------|-----------|
+| [Model Editor](Model_Editor.md) and texture painting | `ModelEditorViewModel(.Paint)`, `ModelViewport`, `ProfileCanvas` | `EditorBridge.ModelGen.cs`, `Recources/ModelGeneration`, `Recources/SpecDocuments` |
+| [Map Editor](Map_Editor.md) | `MapEditorViewModel`, `Services/MapSession`, `MapPlanCanvas` | `EditorBridge.Maps.cs`, `Engine/Maps` |
+| [Generate Material](Generated_Materials.md) | `GenerateMaterialViewModel` | `Recources/TextureGeneration`, `Tools/TexGen` (Python) |
+| [MCP server](Editor_MCP.md) | `Mcp/EditorMcpHost` and `Mcp/Tools` | the same documents and bridge as the panels |
+| [Updates](Releasing.md) | `Services/EditorUpdate`, **Help > Check for Updates** | GitHub releases, `obsidian-setup --update` |
 
 ---
 

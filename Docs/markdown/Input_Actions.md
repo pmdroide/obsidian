@@ -164,3 +164,7 @@ public override void Update()
 - No cursor lock: mouse look uses a held button (the default Look) because the cursor still stops at the
   window edge.
 - No hold/tap/double-tap interactions; use `HeldTime` and `WasPressedWithin` in the script.
+
+## Mouse capture
+
+`GameInput.MouseCaptured` hides the cursor and re-centres it each frame; scripts read `MouseLookDelta` (+Y up). It lapses on pause, console, focus loss, Stop and scene change (and in Anvil when the pointer leaves the viewport).

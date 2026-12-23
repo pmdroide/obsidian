@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "voxelSize": 0.2,
+  "size": [6, 1.6, 3.6],
+  "ops": [
+    // A brick wall with a concrete balcony slab sticking out of it. Break the wall under the slab and it falls off.
+    { "op": "box",   "min": [0, 0, 0], "max": [6, 0.4, 3.6], "material": "Brick" },
+    { "op": "clear", "min": [2.4, 0, 0.0], "max": [3.6, 0.4, 1.8] },
+    { "op": "box",   "min": [1.4, 0, 1.8], "max": [4.6, 1.4, 2.0], "material": "Concrete" }
+  ]
+}

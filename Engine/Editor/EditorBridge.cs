@@ -58,6 +58,12 @@ namespace Engine.Editor
         private int _framesSinceLastPublish;
         private const int PublishEveryNFrames = 6;
 
+        /// <summary>
+        /// False in the standalone game: no editor reads the snapshots there, and building one for a large scene
+        /// costs milliseconds. On by default, so a headless bridge (the component checks) still publishes.
+        /// </summary>
+        internal bool PublishSnapshots = true;
+
         public IReadOnlyList<EditorObjectSnapshot> Snapshot => _snapshot;
         public int? SelectedId => _selectedId;
         public Vector3 SpawnPoint => _spawnPoint;
@@ -124,16 +130,15 @@ namespace Engine.Editor
             _hostPointerOverViewport = inside;
         }
 
-        // Diagnostic log paths. Desktop is the primary (easy to find for the user);
-        // %LOCALAPPDATA%\Anvil is the fallback when Desktop writes fail (locked-down
-        // user profiles, redirected folders, OneDrive sync conflicts).
+        // Keep diagnostics in dedicated log folders, with a temp fallback for
+        // profiles where the application data directory cannot be written.
         public static readonly string LogPath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "Anvil", "Logs",
             "anvil-bridge.log");
 
         public static readonly string FallbackLogPath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "Anvil",
+            Path.GetTempPath(), "Anvil", "Logs",
             "anvil-bridge.log");
 
         // Static ctor: emit a bootstrap line before any other engine code runs.
@@ -166,7 +171,12 @@ namespace Engine.Editor
                 if (RecentLogs.Count > LogCapacity) RecentLogs.Dequeue();
                 string line = $"[{entry.Timestamp:HH:mm:ss.fff}] {entry.Message}{Environment.NewLine}";
                 System.Diagnostics.Debug.WriteLine(line);
-                try { File.AppendAllText(LogPath, line); return; }
+                try
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(LogPath));
+                    File.AppendAllText(LogPath, line);
+                    return;
+                }
                 catch { /* fall through to fallback */ }
                 try
                 {
@@ -266,7 +276,8 @@ namespace Engine.Editor
             {
                 if (_modelKeys.ContainsKey(kvp.Key)) continue;
                 _modelKeys[kvp.Key] = kvp.Value;
-                _modelKeyList.Add(kvp.Key);
+                // Map geometry is not an asset anyone places by hand.
+                if (!kvp.Key.StartsWith(Maps.MapScene.ModelPrefix, StringComparison.Ordinal)) _modelKeyList.Add(kvp.Key);
             }
 
             var paths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -601,6 +612,7 @@ namespace Engine.Editor
             if (md == _assets.ErrorModel)
                 material = (_assets.ErrorModelMaterial ?? _assets.ErrorMaterial)?.Clone();
             else if (_assets.TryGetDynamicMaterial(modelKey, out MaterialEffect bound)) material = bound.Clone();
+            else if (_assets.HasOwnMaterials(modelKey)) material = null; // Generated models: per-part materials.
             else if (_assets.DynamicModels.ContainsKey(modelKey)) material = (_assets.ErrorMaterial ?? _assets.BaseMaterial)?.Clone();
             else material = null; // Built-ins retain their embedded per-mesh-part materials.
             BasicEntity entity = _scene.EditorAddBasicEntity(md, material, position);
@@ -922,6 +934,33 @@ namespace Engine.Editor
             });
         }
 
+        /// <summary>Tests swap this for an importer working in a temporary Content folder.</summary>
+        internal Func<GeneratedMaterialImporter> GeneratedMaterialImporterFactory = () => new GeneratedMaterialImporter();
+
+        public void EnqueueImportGeneratedMaterial(string cacheDir, Action<string, string> onCompleted, int? assignToId = null)
+        {
+            Log($"EnqueueImportGeneratedMaterial '{cacheDir}'");
+            _pendingOps.Enqueue(() =>
+            {
+                try
+                {
+                    string material = GeneratedMaterialImporterFactory().Import(cacheDir);
+                    if (assignToId.HasValue)
+                    {
+                        BasicEntity entity = _scene == null ? null : LookupEntityById(assignToId.Value);
+                        if (entity != null) MaterialAsset.Assign(entity, material);
+                        else Log($"ImportGeneratedMaterial: gameobject {assignToId} is gone, the material was only imported");
+                    }
+                    onCompleted?.Invoke(material, null);
+                }
+                catch (Exception ex)
+                {
+                    Log("ImportGeneratedMaterial threw: " + ex);
+                    onCompleted?.Invoke(null, ex.Message);
+                }
+            });
+        }
+
         public void EnqueueImportSkybox(string sourcePath, Action<string> onCompleted)
         {
             var requestedScene = _scene?.ActiveScene;
@@ -1158,6 +1197,9 @@ namespace Engine.Editor
 
             DrainAutomation();
 
+            try { WatchMapEdits(); }
+            catch (Exception ex) { Log("WatchMapEdits threw: " + ex); }
+
             // 2. Cache spawn point for "Add at camera focus".
             if (_scene.Camera != null)
             {
@@ -1176,6 +1218,7 @@ namespace Engine.Editor
             }
 
             // 4. Throttle snapshot publication.
+            if (!PublishSnapshots) return;
             _framesSinceLastPublish++;
             if (_framesSinceLastPublish < PublishEveryNFrames) return;
             _framesSinceLastPublish = 0;
@@ -1254,7 +1297,7 @@ namespace Engine.Editor
                     prefabPath: be.PrefabPath,
                     prefabOverrides: overrides,
                     prefabMissing: prefabMissing,
-                    bones: BuildBones(be), tag: be.Tag, layer: be.Layer, roleName: be.RoleName));
+                    bones: BuildBones(be), tag: be.Tag, layer: be.Layer, roleName: be.RoleName, mapNode: be.MapNode));
             }
 
             for (int i = 0; i < _scene.PointLights.Count; i++)

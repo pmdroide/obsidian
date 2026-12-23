@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "name": "Empty Ground",
+  "materials": { "grass": { "color": "#4F6B35", "roughness": 0.95 } },
+  "nodes": [
+    { "id": "ground", "type": "terrain", "rect": [-30, -30, 30, 30], "cell": 1, "material": "grass" },
+    { "id": "sun", "type": "light", "kind": "sun", "color": "#FFF1D8", "intensity": 90 },
+    { "id": "start", "type": "spawn", "at": [0, -8], "facing": "north" }
+  ]
+}

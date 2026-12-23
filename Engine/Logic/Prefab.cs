@@ -207,6 +207,7 @@ namespace Engine.Logic
             Directory.CreateDirectory(System.IO.Path.GetDirectoryName(full));
             record.Prefab = null;
             record.PrefabOverrides = null;
+            record.MapNode = null;
             // Attachment IDs belong to each placed copy, not to the prefab.
             foreach (var component in record.Components ?? new()) component.InstanceId = Guid.Empty;
             string json = JsonSerializer.Serialize(new Document { GameObject = record }, SceneSerialization.JsonOptions);

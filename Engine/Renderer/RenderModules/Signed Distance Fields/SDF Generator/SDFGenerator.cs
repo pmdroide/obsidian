@@ -225,7 +225,8 @@ namespace Engine.Renderer.RenderModules.Signed_Distance_Fields.SDF_Generator
                 BasicEntity entity = entities[index0];
 
 
-                if (!entity.SignedDistanceField.IsUsed) continue;
+                // Models made in memory (maps, generated models) have no distance field.
+                if (entity.SignedDistanceField?.IsUsed != true) continue;
 
                 if (entity.SignedDistanceField.NeedsToBeGenerated)
                 {

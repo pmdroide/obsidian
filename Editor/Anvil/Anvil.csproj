@@ -8,9 +8,22 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
+  <!-- The update check compares this with the latest release's tag. README.md is the one place the version is set. -->
+  <PropertyGroup>
+    <Version>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\..\..\README.md')), '(?&lt;=- Obsidian )\d+\.\d+\.\d+'))</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The setup program's release lookup and download, shared with Help > Check for Updates. -->
+    <Compile Include="..\..\Tools\Setup\Release.cs;..\..\Tools\Setup\Checkout.cs;..\..\Tools\Setup\Shell.cs;..\..\Tools\Setup\SetupOptions.cs" LinkBase="Services\Setup" />
+  </ItemGroup>
+
   <ItemGroup>
     <Folder Include="Models\" />
     <AvaloniaResource Include="Assets\**" />
+    <!-- models_get_schema and maps_get_schema serve these, so they ship with Anvil. -->
+    <EmbeddedResource Include="..\..\Docs\Agent\Model_Authoring.md" LogicalName="Model_Authoring.md" />
+    <EmbeddedResource Include="..\..\Docs\Agent\Map_Authoring.md" LogicalName="Map_Authoring.md" />
   </ItemGroup>
 
   <ItemGroup>

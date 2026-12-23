@@ -1,0 +1,19 @@
+// A window frame: an outline with a hole, extruded, then stood upright.
+{
+  "version": 1,
+  "name": "Window Frame",
+  "params": { "width": 1.2, "height": 1.1, "border": 0.08, "depth": 0.1 },
+  "materials": {
+    "paint": { "color": "#E4E0D6", "roughness": 0.5 },
+    "pane": { "color": "#8FB4C8", "roughness": 0.1 }
+  },
+  "parts": [
+    { "name": "frame", "shape": "extrude", "depth": "=depth", "bevel": 0.008, "material": "paint",
+      "outline": [["=-width/2", "=-height/2"], ["=width/2", "=-height/2"], ["=width/2", "=height/2"], ["=-width/2", "=height/2"]],
+      "holes": [[["=-width/2+border", "=-height/2+border"], ["=width/2-border", "=-height/2+border"],
+                 ["=width/2-border", "=height/2-border"], ["=-width/2+border", "=height/2-border"]]],
+      "rotation": [90, 0, 0], "position": [0, "=depth/2", 0] },
+    { "name": "mullion", "shape": "box", "size": ["=border*0.5", "=depth*0.6", "=height-border*2"], "material": "paint" },
+    { "name": "glass", "shape": "box", "size": ["=width-border*2", 0.008, "=height-border*2"], "material": "pane" }
+  ]
+}

@@ -104,6 +104,19 @@ namespace Engine.Entities
             }
         }
 
+        private float _nearPlane = 1f;
+
+        /// <summary>Near clip distance in metres (default 1, clamped to 0.05..10). Per camera; fog slices still start at 1 m.</summary>
+        public float NearPlane
+        {
+            get { return _nearPlane; }
+            set
+            {
+                _nearPlane = System.Math.Clamp(value, 0.05f, 10f);
+                HasChanged = true;
+            }
+        }
+
         public float FieldOfView
         {
             get { return _fieldOfView; }

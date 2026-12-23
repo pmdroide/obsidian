@@ -43,4 +43,10 @@ public sealed record EditorObject(int Id, string Name, string Kind, EditorVector
 public sealed record EditorObjectPage(EditorStatus Status, int Total, int Offset, int? NextOffset, IReadOnlyList<EditorObject> Objects);
 public sealed record EditorWriteResult(string RequestId, EditorStatus Status, int? ObjectId,
     Guid? ComponentInstanceId, EditorObject? Object);
-public sealed record EditorOperationStatus(string RequestId, string State, EditorWriteResult? Result, string? Error);
+public sealed record MaterialGenerationWarning(string Code, string Message);
+/// <summary>A generated material: the imported .mat's Content-relative path, the cache id and the style warnings.</summary>
+public sealed record MaterialGenerationResult(string MaterialPath, string? CacheId, bool FromCache, IReadOnlyList<MaterialGenerationWarning> Warnings);
+public sealed record EditorOperationStatus(string RequestId, string State, EditorWriteResult? Result, string? Error,
+    MaterialGenerationResult? Material = null, ModelImportResult? Model = null);
+/// <summary>An imported model document: the modelKey for scene_create_object.</summary>
+public sealed record ModelImportResult(string ModelKey, bool Reimported, Engine.Recources.ModelGeneration.ModelBuildReport? Report);

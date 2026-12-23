@@ -194,3 +194,7 @@ The HUD (`Content/UI/NpcTest.xml`/`.css`) lists each NPC's state, your hits, and
 ```powershell
 dotnet run --project Tests\Components\Components.csproj
 ```
+
+## Model Yaw
+
+`ModelYaw` (degrees) turns the model relative to its heading, for models that face another way than the NPC's forward. The NPC also stops steering while its ragdoll is limp.

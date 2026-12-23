@@ -1,0 +1,22 @@
+// Eight solid steps: one box per step, taller each time.
+{
+  "version": 1,
+  "name": "Stairs",
+  "params": { "width": 1.2, "step": 0.18, "tread": 0.28 },
+  "materials": { "stone": { "color": "#8F8B83", "roughness": 0.85 } },
+  "parts": [
+    { "name": "step_a", "shape": "box", "size": ["=width", "=tread", "=step"], "material": "stone",
+      "position": [0, 0, "=step*0.5"] },
+    { "name": "step_b", "shape": "box", "size": ["=width", "=tread", "=step*2"], "material": "stone",
+      "position": [0, "=tread", "=step"] },
+    { "name": "step_c", "shape": "box", "size": ["=width", "=tread", "=step*3"], "material": "stone",
+      "position": [0, "=tread*2", "=step*1.5"] },
+    { "name": "step_d", "shape": "box", "size": ["=width", "=tread", "=step*4"], "material": "stone",
+      "position": [0, "=tread*3", "=step*2"] },
+    { "name": "landing", "shape": "box", "size": ["=width", "=tread*2", "=step*4"], "material": "stone",
+      "position": [0, "=tread*4.5", "=step*2"] },
+    { "name": "rail_post", "shape": "cylinder", "radius": 0.025, "height": 0.9, "material": "stone",
+      "position": ["=width/2-0.05", 0, "=step+0.45"], "mirror": ["x"],
+      "array": { "count": 4, "offset": [0, "=tread", "=step"] } }
+  ]
+}

@@ -579,7 +579,9 @@
     </Window.Styles>
 
     <!-- ============================ ROOT GRID ============================ -->
-    <Grid RowDefinitions="36,*,176">
+    <!-- Rows: title bar, workspace, splitter + docked Cutscenes panel (0 high while closed; MainWindow.axaml.cs
+         sizes them from IsCutscenePanelOpen), Console/Assets. -->
+    <Grid x:Name="RootGrid" RowDefinitions="36,*,0,0,176">
 
         <!-- ============================== TITLE BAR ============================== -->
         <Border Grid.Row="0"
@@ -665,6 +667,10 @@
                         <!-- Saves the selection's surface and the textures it shows as Content/Materials/<name>.mat. -->
                         <MenuItem Header="Create Material from Selection"
                                   Command="{Binding CreateMaterialFromObjectCommand}" />
+                        <!-- Generates a tileable PBR material from a prompt (Tools/TexGen) and applies it to the selection. -->
+                        <MenuItem Header="Generate Material for Selection..."
+                                  Command="{Binding OpenGenerateMaterialForSelectionCommand}"
+                                  CommandParameter="{Binding $parent[Window]}" />
                     </MenuItem>
                     <MenuItem Header="Game Settings"
                               Command="{Binding OpenGameSettingsCommand}"
@@ -676,15 +682,24 @@
                         <MenuItem Header="Input Actions..."
                                   Command="{Binding OpenInputActionsCommand}"
                                   CommandParameter="{Binding $parent[Window]}" />
+                        <MenuItem Header="Cutscenes"
+                                  Command="{Binding OpenCutscenesCommand}" />
                         <MenuItem Header="Steam"
                                   Command="{Binding SetInspectorViewCommand}"
                                   CommandParameter="Steam" />
                         <MenuItem Header="MCP"
                                   Command="{Binding OpenWorkspaceTabCommand}"
                                   CommandParameter="Mcp" />
+                        <MenuItem Header="Model Editor"
+                                  Command="{Binding OpenWorkspaceTabCommand}"
+                                  CommandParameter="ModelEditor" />
+                        <MenuItem Header="Map Editor"
+                                  Command="{Binding OpenWorkspaceTabCommand}"
+                                  CommandParameter="MapEditor" />
                         <MenuItem Header="Hierarchy" />
                         <MenuItem Header="Inspector" />
-                        <MenuItem Header="Console" />
+                        <MenuItem Header="Console" Command="{Binding ToggleConsoleCommand}" />
+                        <MenuItem Header="Assets" Command="{Binding ToggleAssetsCommand}" />
                         <MenuItem Header="Post Processing"
                                   Command="{Binding SetInspectorViewCommand}"
                                   CommandParameter="PostProcessing" />
@@ -696,7 +711,8 @@
                                   CommandParameter="RenderPipeline" />
                     </MenuItem>
                     <MenuItem Header="Help">
-                        <MenuItem Header="Anvil Docs" />
+                        <MenuItem Header="Anvil Docs" Command="{Binding OpenDocsCommand}" />
+                        <MenuItem Header="Check for Updates" Click="CheckForUpdates_Click" />
                     </MenuItem>
                 </Menu>
 
@@ -734,7 +750,16 @@
         </Border>
 
         <!-- ============================== MAIN ============================== -->
-        <Grid Grid.Row="1" ColumnDefinitions="48,*,260">
+        <!-- Tool rail, viewport, splitter, right sidebar (drag the splitter to resize it). -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="48" />
+                <ColumnDefinition Width="*" MinWidth="320" />
+                <ColumnDefinition Width="4" />
+                <ColumnDefinition Width="260" MinWidth="220" MaxWidth="640" />
+            </Grid.ColumnDefinitions>
+            <GridSplitter Grid.Column="2" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
+                          Background="{StaticResource AnvilBorderBrush}" />
 
             <!-- ====== TOOL RAIL ====== -->
             <Border Grid.Column="0"
@@ -856,6 +881,9 @@
                                             <StackPanel Orientation="Horizontal" Spacing="6">
                                                 <TextBlock Text="{Binding Title}" FontSize="12" VerticalAlignment="Center"
                                                            Foreground="{Binding $parent[TabStripItem].Foreground}" />
+                                                <Ellipse Width="6" Height="6" Fill="{StaticResource AnvilPrimaryBrush}"
+                                                         IsVisible="{Binding HasActivity}" VerticalAlignment="Center"
+                                                         ToolTip.Tip="Changed by an assistant" />
                                                 <Button Classes="iconButton" Width="16" Height="16" Padding="3"
                                                         MinWidth="0" MinHeight="0" VerticalAlignment="Center"
                                                         Command="{Binding #RootWindow.((vm:MainWindowViewModel)DataContext).CloseWorkspaceTabCommand}"
@@ -900,11 +928,22 @@
 
                 <Grid Grid.Row="1" x:Name="WorkspacePanel" ClipToBounds="True"
                         Background="{StaticResource AnvilPanelBackgroundBrush}">
-                    <!-- Visibility switching keeps the native engine host attached and alive. -->
-                    <Grid x:Name="EngineViewport" Background="{StaticResource AnvilViewportBackgroundBrush}"
-                          IsVisible="{Binding IsEngineWorkspaceSelected}">
+                    <!-- Visibility switching keeps the native engine host attached and alive. The Map Editor
+                         puts its plan in the first column and keeps the viewport beside it. -->
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="0" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border x:Name="WorkspaceMapEditorPanel" IsVisible="{Binding IsWorkspaceMapEditorView}">
+                        <views:MapEditorView DataContext="{Binding MapEditor}" />
+                    </Border>
+                    <GridSplitter Grid.Column="1" x:Name="MapSplitter" Width="4" ResizeDirection="Columns"
+                                  IsVisible="{Binding IsWorkspaceMapEditorView}" />
+                    <Grid Grid.Column="2" x:Name="EngineViewport" Background="{StaticResource AnvilViewportBackgroundBrush}"
+                          IsVisible="{Binding IsViewportShown}">
                         <controls:MonoGameHost x:Name="ViewportHost"
-                                               IsVisible="{Binding IsEngineWorkspaceSelected}" />
+                                               IsVisible="{Binding IsViewportShown}" />
 
                         <!-- Invisible keyboard sink. The embedded engine receives keys only via
                              Avalonia TopLevel KeyDown forwarding (MonoGameHost.OnTopLevelKeyDown),
@@ -958,10 +997,13 @@
                             </StackPanel>
                         </Border>
                     </Grid>
-                    <Border x:Name="WorkspaceClassificationsPanel" IsVisible="{Binding IsWorkspaceClassificationsView}">
+                    <Border x:Name="WorkspaceModelEditorPanel" Grid.ColumnSpan="3" IsVisible="{Binding IsWorkspaceModelEditorView}">
+                        <views:ModelEditorView DataContext="{Binding ModelEditor}" />
+                    </Border>
+                    <Border x:Name="WorkspaceClassificationsPanel" Grid.ColumnSpan="3" IsVisible="{Binding IsWorkspaceClassificationsView}">
                         <views:ClassificationsView DataContext="{Binding Classifications}" />
                     </Border>
-                    <ScrollViewer x:Name="WorkspaceInputPanel" IsVisible="{Binding IsWorkspaceInputView}"
+                    <ScrollViewer x:Name="WorkspaceInputPanel" Grid.ColumnSpan="3" IsVisible="{Binding IsWorkspaceInputView}"
                                   HorizontalScrollBarVisibility="Disabled">
                         <StackPanel Spacing="12" Margin="14,12">
                             <TextBlock Text="Input" FontSize="14" FontWeight="SemiBold" />
@@ -1018,7 +1060,7 @@
                         </StackPanel>
                     </ScrollViewer>
 
-                    <ScrollViewer x:Name="WorkspaceMcpPanel" IsVisible="{Binding IsWorkspaceMcpView}"
+                    <ScrollViewer x:Name="WorkspaceMcpPanel" Grid.ColumnSpan="3" IsVisible="{Binding IsWorkspaceMcpView}"
                                   HorizontalScrollBarVisibility="Disabled">
                         <StackPanel DataContext="{Binding Mcp}" x:DataType="m:McpSettingsViewModel"
                                     Spacing="12" Margin="14,12" MaxWidth="720" HorizontalAlignment="Left">
@@ -1057,7 +1099,7 @@
                         </StackPanel>
                     </ScrollViewer>
 
-                    <ScrollViewer x:Name="WorkspaceSteamPanel" IsVisible="{Binding IsWorkspaceSteamView}"
+                    <ScrollViewer x:Name="WorkspaceSteamPanel" Grid.ColumnSpan="3" IsVisible="{Binding IsWorkspaceSteamView}"
                                   HorizontalScrollBarVisibility="Disabled">
                         <StackPanel DataContext="{Binding Steam}" x:DataType="m:SteamViewModel"
                                     Spacing="12" Margin="14,12">
@@ -1096,7 +1138,7 @@
                         </StackPanel>
                     </ScrollViewer>
 
-                    <ScrollViewer x:Name="WorkspacePostProcessingPanel"
+                    <ScrollViewer x:Name="WorkspacePostProcessingPanel" Grid.ColumnSpan="3"
                                   HorizontalScrollBarVisibility="Disabled"
                                   IsVisible="{Binding IsWorkspacePostProcessingView}">
                         <StackPanel Spacing="0" DataContext="{Binding PostProcessing}"
@@ -1342,13 +1384,15 @@
                                         <CheckBox Content="Stochastic Distribution" IsChecked="{Binding SsrStochastic, Mode=TwoWay}" />
                                         <CheckBox Content="Temporal Noise" IsChecked="{Binding SsrTemporalNoise, Mode=TwoWay}" />
                                         <CheckBox Content="Firefly Reduction" IsChecked="{Binding SsrFireflyReduction, Mode=TwoWay}" />
-                                        <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
+                                        <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6">
                                             <TextBlock Grid.Row="0" Grid.Column="0" Text="Firefly Thr." Classes="muted" FontSize="11" VerticalAlignment="Center" />
                                             <NumericUpDown Grid.Row="0" Grid.Column="1" Classes="field" Minimum="0" Maximum="5" Increment="0.05" Value="{Binding SsrFireflyThreshold, Mode=TwoWay}" ShowButtonSpinner="False" FormatString="0.00" />
                                             <TextBlock Grid.Row="1" Grid.Column="0" Text="Samples" Classes="muted" FontSize="11" VerticalAlignment="Center" />
                                             <NumericUpDown Grid.Row="1" Grid.Column="1" Classes="field" Minimum="1" Maximum="100" Increment="1" Value="{Binding SsrSamples, Mode=TwoWay}" ShowButtonSpinner="False" FormatString="0" />
                                             <TextBlock Grid.Row="2" Grid.Column="0" Text="Search Samples" Classes="muted" FontSize="11" VerticalAlignment="Center" />
                                             <NumericUpDown Grid.Row="2" Grid.Column="1" Classes="field" Minimum="1" Maximum="100" Increment="1" Value="{Binding SsrRefinementSamples, Mode=TwoWay}" ShowButtonSpinner="False" FormatString="0" />
+                                            <TextBlock Grid.Row="3" Grid.Column="0" Text="Thickness (m)" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                            <NumericUpDown Grid.Row="3" Grid.Column="1" Classes="field" Minimum="0.01" Maximum="5" Increment="0.05" Value="{Binding SsrThickness, Mode=TwoWay}" ShowButtonSpinner="False" FormatString="0.00" />
                                         </Grid>
                                     </StackPanel>
                                 </Expander>
@@ -1401,7 +1445,7 @@
                         </StackPanel>
                     </ScrollViewer>
 
-                    <ScrollViewer x:Name="WorkspaceEnvironmentPanel" HorizontalScrollBarVisibility="Disabled"
+                    <ScrollViewer x:Name="WorkspaceEnvironmentPanel" Grid.ColumnSpan="3" HorizontalScrollBarVisibility="Disabled"
                                   IsVisible="{Binding IsWorkspaceEnvironmentView}">
                         <StackPanel Spacing="14" Margin="12" DataContext="{Binding Environment}"
                                     x:DataType="m:EnvironmentViewModel" IsEnabled="{Binding IsReady}">
@@ -1707,7 +1751,7 @@
                         </StackPanel>
                     </ScrollViewer>
 
-                    <ScrollViewer x:Name="WorkspaceRenderPipelinePanel" HorizontalScrollBarVisibility="Disabled"
+                    <ScrollViewer x:Name="WorkspaceRenderPipelinePanel" Grid.ColumnSpan="3" HorizontalScrollBarVisibility="Disabled"
                                   IsVisible="{Binding IsWorkspaceRenderPipelineView}">
                         <StackPanel Spacing="10" Margin="12" DataContext="{Binding RenderPipeline}"
                                     x:DataType="m:RenderPipelineViewModel">
@@ -1900,7 +1944,7 @@
                         </StackPanel>
                     </ScrollViewer>
 
-                    <ScrollViewer x:Name="WorkspaceWorldPanel" HorizontalScrollBarVisibility="Disabled"
+                    <ScrollViewer x:Name="WorkspaceWorldPanel" Grid.ColumnSpan="3" HorizontalScrollBarVisibility="Disabled"
                                   IsVisible="{Binding IsWorkspaceWorldView}">
                         <StackPanel Spacing="14" Margin="12" DataContext="{Binding Environment}"
                                     x:DataType="m:EnvironmentViewModel" IsEnabled="{Binding IsReady}">
@@ -1965,7 +2009,7 @@
                         </StackPanel>
                     </ScrollViewer>
 
-                    <ScrollViewer x:Name="WorkspaceLightingPanel"
+                    <ScrollViewer x:Name="WorkspaceLightingPanel" Grid.ColumnSpan="3"
                                   HorizontalScrollBarVisibility="Disabled"
                                   IsVisible="{Binding IsWorkspaceLightingView}">
                         <StackPanel Spacing="0" DataContext="{Binding Lighting}"
@@ -2235,7 +2279,7 @@
             </Grid>
 
             <!-- ====== RIGHT PANEL (Hierarchy + Inspector) ====== -->
-            <Grid Grid.Column="2" RowDefinitions="45*,4,55*"
+            <Grid Grid.Column="3" RowDefinitions="45*,4,55*"
                   Background="{StaticResource AnvilPanelBackgroundBrush}">
                 <Grid.Styles>
                     <Style Selector="Border.column">
@@ -2332,6 +2376,10 @@
                                                     <MenuItem Header="Reset Pose" IsVisible="{Binding IsBone}"
                                                               ToolTip.Tip="Put every bone of this gameobject back in its rest pose"
                                                               Command="{Binding ResetPoseCommand}" />
+                                                    <MenuItem Header="Detach from Map" IsVisible="{Binding IsFromMap}"
+                                                              ToolTip.Tip="Turn this generated prop into an ordinary gameobject and remove it from the map"
+                                                              Command="{Binding #RootWindow.((vm:MainWindowViewModel)DataContext).DetachFromMapCommand}"
+                                                              CommandParameter="{Binding}" />
                                                     <MenuItem Header="Delete" IsVisible="{Binding IsNotBone}"
                                                               Command="{Binding #RootWindow.((vm:MainWindowViewModel)DataContext).DeleteSceneObjectCommand}"
                                                               CommandParameter="{Binding}" />
@@ -2964,6 +3012,26 @@
                                                     </Grid>
                                                     <Button Content="Default Size" Command="{Binding ResetColliderSizeCommand}" HorizontalAlignment="Stretch" />
                                                     <CheckBox Content="Is Trigger" IsChecked="{Binding IsTrigger, Mode=TwoWay}" FontSize="11" />
+                                                    <StackPanel Spacing="6" IsVisible="{Binding IsStatic}">
+                                                        <Grid ColumnDefinitions="60,*" ColumnSpacing="8"
+                                                              ToolTip.Tip="What the collider is made of for sound: 3D sounds behind it are muffled by its material">
+                                                            <TextBlock Grid.Column="0" Text="Sound" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                            <ComboBox Grid.Column="1" Classes="field" HorizontalAlignment="Stretch"
+                                                                      ItemsSource="{x:Static m:PhysicsComponentViewModel.SoundMaterials}"
+                                                                      SelectedItem="{Binding SoundMaterial, Mode=TwoWay}" />
+                                                        </Grid>
+                                                        <Grid ColumnDefinitions="60,*,60,*" ColumnSpacing="6" IsVisible="{Binding IsCustomSound}">
+                                                            <TextBlock Text="Block" Classes="muted" FontSize="11" VerticalAlignment="Center"
+                                                                       ToolTip.Tip="0..1 of the sound passing through it that it stops" />
+                                                            <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding SoundBlock, Mode=TwoWay}"
+                                                                           Minimum="0" Maximum="1" Increment="0.05" FormatString="0.##" />
+                                                            <TextBlock Grid.Column="2" Text="Dullness" Classes="muted" FontSize="11" VerticalAlignment="Center"
+                                                                       ToolTip.Tip="0..1 of the treble it takes away on top (bass gets through)" />
+                                                            <NumericUpDown Grid.Column="3" Classes="field" Value="{Binding SoundDullness, Mode=TwoWay}"
+                                                                           Minimum="0" Maximum="1" Increment="0.05" FormatString="0.##" />
+                                                        </Grid>
+                                                        <TextBlock Classes="muted" FontSize="10" TextWrapping="Wrap" Text="{Binding SoundSummary}" />
+                                                    </StackPanel>
                                                     <CheckBox Content="Freeze Rotation" IsChecked="{Binding FreezeRotation, Mode=TwoWay}" FontSize="11" IsVisible="{Binding IsDynamic}" />
                                                     <CheckBox Content="Buoyancy" IsChecked="{Binding Buoyancy, Mode=TwoWay}" FontSize="11" IsVisible="{Binding IsDynamic}" />
                                                     <StackPanel Spacing="8" IsVisible="{Binding IsDynamic}">
@@ -3424,7 +3492,7 @@
                                                     <StackPanel Orientation="Horizontal" Spacing="6">
                                                         <controls:LucideIcon Icon="Sparkles" />
                                                         <TextBlock Text="{Binding DisplayName}" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                                        <controls:HelpButton Description="Breaks this flat gameobject like Half-Life: Alyx's shatter glass during Play (the thinnest local side is the pane's normal). The first hit cracks the pane into Voronoi panels of Crack Size, punches a hole and throws its shards; panels no longer joined to the frame fall. Bodies break it above Impact Speed and Momentum and fly on through; scripts call GetComponent&lt;BreakableGlassComponent&gt;().Shatter(point, direction). Add a Static Physics component so things can hit it. Shards use the gameobject's material and vanish after Debris Lifetime (at most 150 in the scene). Stop puts the pane back." />
+                                                        <controls:HelpButton Description="Breaks this flat gameobject like Half-Life: Alyx's shatter glass during Play (the thinnest local side is the pane's normal). The first hit cracks the pane into Voronoi panels of Crack Size, punches a hole and throws its shards; panels no longer joined to the frame fall. Bodies break it above Impact Speed and Momentum and fly on through; scripts call GetComponent&lt;BreakableGlassComponent&gt;().Shatter(point, direction). Add a Static Physics component so things can hit it. Cracked glass shows the Damaged material and its broken edges the Edge material (built-in looks by default); shards vanish after Debris Lifetime (at most 150 in the scene). Stop puts the pane back." />
                                                     </StackPanel>
                                                 </Expander.Header>
                                                 <StackPanel Spacing="8" Margin="12,8,12,12">
@@ -3464,6 +3532,25 @@
                                                               ToolTip.Tip="Cracked panels lean slightly, so reflections break up along the cracks" />
                                                     <CheckBox Content="Solid Shards" IsChecked="{Binding SolidShards, Mode=TwoWay}" FontSize="11"
                                                               ToolTip.Tip="Shards left in the frame stop bodies" />
+                                                    <TextBlock Text="Broken Look" Classes="muted" FontSize="10" FontWeight="SemiBold" Margin="0,4,0,0" />
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="Material asset the cracked panels show. Built-in: the pane's own material, crazed and scratched. Takes effect at the next crack (Restore or Play)">
+                                                        <TextBlock Grid.Column="0" Text="Damaged" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding MaterialChoices}" SelectedIndex="{Binding DamagedMaterialIndex, Mode=TwoWay}" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="Material asset of the broken edges (their sides and bevel). Built-in: greenish fracture glass with a rippled edge texture">
+                                                        <TextBlock Grid.Column="0" Text="Edge" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding MaterialChoices}" SelectedIndex="{Binding EdgeMaterialIndex, Mode=TwoWay}" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="Width (m) of the chipped bevel along every crack, on both faces, so the cracks show from the front; 0 = square edges">
+                                                        <TextBlock Grid.Column="0" Text="Edge Width" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding EdgeWidth, Mode=TwoWay}"
+                                                                       Minimum="0" Maximum="0.05" Increment="0.001" FormatString="0.####" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="Metres one repeat of the edge texture covers along an edge (Half-Life: Alyx: 0.508 m)">
+                                                        <TextBlock Grid.Column="0" Text="Edge Tex. Size" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding EdgeTextureSize, Mode=TwoWay}"
+                                                                       Minimum="0.01" Maximum="10" Increment="0.05" FormatString="0.###" />
+                                                    </Grid>
                                                 </StackPanel>
                                             </Expander>
                                         </DataTemplate>
@@ -3565,6 +3652,147 @@
                                                               ToolTip.Tip="When it breaks, the bone (and the bones under it) shrink away on the followed gameobject" />
                                                     <CheckBox Content="Ragdoll On Break" IsChecked="{Binding RagdollOnBreak, Mode=TwoWay}" FontSize="11" IsVisible="{Binding IsFollowing}"
                                                               ToolTip.Tip="When it breaks, the followed gameobject's Ragdoll goes limp and is pushed along the hit" />
+                                                </StackPanel>
+                                            </Expander>
+                                        </DataTemplate>
+                                        <DataTemplate DataType="m:DismemberComponentViewModel" x:DataType="m:DismemberComponentViewModel">
+                                            <Expander Theme="{StaticResource InspectorComponent}" IsExpanded="True">
+                                                <Expander.Header>
+                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                        <controls:LucideIcon Icon="Sparkles" />
+                                                        <TextBlock Text="{Binding DisplayName}" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                        <controls:HelpButton Description="Lets the limbs of a skinned character with a Ragdoll component burst into pieces during Play. The character's own mesh is cut by ragdoll part and each part is fractured when Play starts. A script's GetComponent&lt;DismemberComponent&gt;().BurstPart(...) pops a part and everything under it (the bones shrink away), BurstAll pops the whole body in a quick chain, and a limp body that lands faster than Fall Burst Speed after a real drop bursts by itself. Stop restores the character." />
+                                                    </StackPanel>
+                                                </Expander.Header>
+                                                <StackPanel Spacing="8" Margin="12,8,12,12">
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="Pieces each ragdoll part breaks into (2..12)">
+                                                        <TextBlock Grid.Column="0" Text="Pieces Per Part" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding PiecesPerPart, Mode=TwoWay}"
+                                                                       Minimum="2" Maximum="12" Increment="1" FormatString="0" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="Speed (m/s) the pieces fly apart with">
+                                                        <TextBlock Grid.Column="0" Text="Break Force" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding BreakForce, Mode=TwoWay}"
+                                                                       Minimum="0" Maximum="40" Increment="0.5" FormatString="0.##" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="Seconds the pieces last before they shrink away (at most 200 in the scene)">
+                                                        <TextBlock Grid.Column="0" Text="Debris Lifetime" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding DebrisLifetime, Mode=TwoWay}"
+                                                                       Minimum="0.1" Maximum="600" Increment="1" FormatString="0.#" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="Landing speed (m/s) that bursts a limp body completely after a real drop; 0 = off">
+                                                        <TextBlock Grid.Column="0" Text="Fall Burst Speed" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding FallBurstSpeed, Mode=TwoWay}"
+                                                                       Minimum="0" Maximum="200" Increment="0.5" FormatString="0.##" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="Seconds a whole-body burst takes to spread over the parts">
+                                                        <TextBlock Grid.Column="0" Text="Chain Time" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding ChainTime, Mode=TwoWay}"
+                                                                       Minimum="0" Maximum="5" Increment="0.05" FormatString="0.##" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="Colour of the faces the cuts make">
+                                                        <TextBlock Grid.Column="0" Text="Interior" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <Button Grid.Column="1" Background="Transparent" BorderThickness="0" Padding="0" HorizontalAlignment="Left">
+                                                            <Border Width="44" Height="18" CornerRadius="3"
+                                                                    Background="{Binding InteriorColor, Converter={StaticResource ColorToBrush}}"
+                                                                    BorderBrush="{StaticResource AnvilBorderBrush}" BorderThickness="1" />
+                                                            <Button.Flyout>
+                                                                <Flyout Opening="OwnedFlyout_Opening">
+                                                                    <ColorPicker x:DataType="m:DismemberComponentViewModel" Color="{Binding InteriorColor, Mode=TwoWay}" />
+                                                                </Flyout>
+                                                            </Button.Flyout>
+                                                        </Button>
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="What it throws out besides the pieces">
+                                                        <TextBlock Grid.Column="0" Text="Effect" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <ComboBox Grid.Column="1" Classes="field" HorizontalAlignment="Stretch"
+                                                                  ItemsSource="{x:Static m:DismemberComponentViewModel.Effects}"
+                                                                  SelectedItem="{Binding Effect, Mode=TwoWay}" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="Colour of the blood or dust" IsVisible="{Binding HasEffect}">
+                                                        <TextBlock Grid.Column="0" Text="Effect Color" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <Button Grid.Column="1" Background="Transparent" BorderThickness="0" Padding="0" HorizontalAlignment="Left">
+                                                            <Border Width="44" Height="18" CornerRadius="3"
+                                                                    Background="{Binding EffectColor, Converter={StaticResource ColorToBrush}}"
+                                                                    BorderBrush="{StaticResource AnvilBorderBrush}" BorderThickness="1" />
+                                                            <Button.Flyout>
+                                                                <Flyout Opening="OwnedFlyout_Opening">
+                                                                    <ColorPicker x:DataType="m:DismemberComponentViewModel" Color="{Binding EffectColor, Mode=TwoWay}" />
+                                                                </Flyout>
+                                                            </Button.Flyout>
+                                                        </Button>
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="Scales how many particles the effect throws" IsVisible="{Binding HasEffect}">
+                                                        <TextBlock Grid.Column="0" Text="Amount" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding EffectAmount, Mode=TwoWay}"
+                                                                       Minimum="0" Maximum="5" Increment="0.1" FormatString="0.##" />
+                                                    </Grid>
+                                                </StackPanel>
+                                            </Expander>
+                                        </DataTemplate>
+                                        <DataTemplate DataType="m:DestructibleComponentViewModel" x:DataType="m:DestructibleComponentViewModel">
+                                            <Expander Theme="{StaticResource InspectorComponent}" IsExpanded="True">
+                                                <Expander.Header>
+                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                        <controls:LucideIcon Icon="Box" />
+                                                        <TextBlock Text="{Binding DisplayName}" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                        <controls:HelpButton Description="Turns the gameobject into a building of small voxels that can be smashed: punches and blasts remove voxels, whatever is cut off falls as a solid piece that breaks when it lands, and (with Collapse on) a building gives way when what holds it up is overloaded. It is built and drawn while editing; only Play changes it and Stop restores it. The gameobject's origin is the structure's lowest corner; its scale is ignored. A script calls GetComponent&lt;DestructibleComponent&gt;().Damage(point, radius, power, direction) or Explode(...)." />
+                                                    </StackPanel>
+                                                </Expander.Header>
+                                                <StackPanel Spacing="8" Margin="12,8,12,12">
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="Where the voxels come from: a .structure file, or the gameobject's own closed mesh filled with one material">
+                                                        <TextBlock Grid.Column="0" Text="Source" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <ComboBox Grid.Column="1" Classes="field" HorizontalAlignment="Stretch"
+                                                                  ItemsSource="{x:Static m:DestructibleComponentViewModel.Sources}"
+                                                                  SelectedItem="{Binding Source, Mode=TwoWay}" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="Name of the file in Content/Structures (without .structure)" IsVisible="{Binding IsFile}">
+                                                        <TextBlock Grid.Column="0" Text="Structure" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <ComboBox Grid.Column="1" Classes="field" HorizontalAlignment="Stretch"
+                                                                  ItemsSource="{x:Static m:DestructibleComponentViewModel.StructureNames}"
+                                                                  SelectedItem="{Binding Structure, Mode=TwoWay}" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="What the filled mesh is made of" IsVisible="{Binding IsModel}">
+                                                        <TextBlock Grid.Column="0" Text="Material" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <ComboBox Grid.Column="1" Classes="field" HorizontalAlignment="Stretch"
+                                                                  ItemsSource="{x:Static m:DestructibleComponentViewModel.Materials}"
+                                                                  SelectedItem="{Binding Material, Mode=TwoWay}" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="Voxel edge length in metres (0.1 to 0.5); smaller is finer and slower" IsVisible="{Binding IsModel}">
+                                                        <TextBlock Grid.Column="0" Text="Voxel Size" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding VoxelSize, Mode=TwoWay}"
+                                                                       Minimum="0.1" Maximum="0.5" Increment="0.05" FormatString="0.##" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="Bottom: the bottom layer stands on the ground. None: a loose object that falls when Play starts">
+                                                        <TextBlock Grid.Column="0" Text="Anchor" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <ComboBox Grid.Column="1" Classes="field" HorizontalAlignment="Stretch"
+                                                                  ItemsSource="{x:Static m:DestructibleComponentViewModel.Anchors}"
+                                                                  SelectedItem="{Binding Anchor, Mode=TwoWay}" />
+                                                    </Grid>
+                                                    <CheckBox Content="Collapse" IsChecked="{Binding Collapse, Mode=TwoWay}" FontSize="11"
+                                                              ToolTip.Tip="Off: only what is cut off falls (connectivity). On: weight and strength matter too, so a building comes down when its supports are overloaded" />
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="Scales crush and hang strength. Above 1 stands more, below 1 less. The main dial for tuning when a building falls">
+                                                        <TextBlock Grid.Column="0" Text="Strength Scale" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding StrengthScale, Mode=TwoWay}"
+                                                                       Minimum="0.05" Maximum="100" Increment="0.1" FormatString="0.##" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="Scales the power needed to break a voxel; 0 = it can't be damaged">
+                                                        <TextBlock Grid.Column="0" Text="Toughness Scale" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding ToughnessScale, Mode=TwoWay}"
+                                                                       Minimum="0" Maximum="100" Increment="0.1" FormatString="0.##" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="Scales the dust thrown when voxels break">
+                                                        <TextBlock Grid.Column="0" Text="Dust Amount" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding DustAmount, Mode=TwoWay}"
+                                                                       Minimum="0" Maximum="5" Increment="0.1" FormatString="0.##" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="8" ToolTip.Tip="Scales this structure's shake, sounds and big dust clouds; 0 = none. Never changes what falls">
+                                                        <TextBlock Grid.Column="0" Text="Effects Scale" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding EffectsScale, Mode=TwoWay}"
+                                                                       Minimum="0" Maximum="2" Increment="0.1" FormatString="0.##" />
+                                                    </Grid>
+                                                    <TextBlock Text="{Binding ErrorText}" IsVisible="{Binding HasError}" Foreground="#E0705A" FontSize="11" TextWrapping="Wrap" />
+                                                    <Button Content="Remove Component" Command="{Binding RemoveCommand}" HorizontalAlignment="Left" FontSize="11" />
                                                 </StackPanel>
                                             </Expander>
                                         </DataTemplate>
@@ -3772,6 +4000,11 @@
                                                         <TextBlock Grid.Column="0" Text="Eye Height" Classes="muted" FontSize="11" VerticalAlignment="Center" />
                                                         <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding EyeHeight, Mode=TwoWay}"
                                                                        Minimum="-100" Maximum="100" Increment="0.05" FormatString="0.##" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="92,*" ColumnSpacing="8" ToolTip.Tip="Degrees from the gameobject's +Y to the way the model faces (180 for a model that faces -Y).">
+                                                        <TextBlock Grid.Column="0" Text="Model Yaw" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding ModelYaw, Mode=TwoWay}"
+                                                                       Minimum="-360" Maximum="360" Increment="15" FormatString="0.##" />
                                                     </Grid>
                                                     <Grid ColumnDefinitions="92,*" ColumnSpacing="8" ToolTip.Tip="Seconds between noticing the target and reacting.">
                                                         <TextBlock Grid.Column="0" Text="Reaction Time" Classes="muted" FontSize="11" VerticalAlignment="Center" />
@@ -4762,18 +4995,69 @@
                                                                   ItemsSource="{x:Static m:AudioComponentViewModel.Outputs}"
                                                                   SelectedItem="{Binding Output, Mode=TwoWay}" />
                                                     </Grid>
+                                                    <Grid ColumnDefinitions="60,*,40" ColumnSpacing="8"
+                                                          ToolTip.Tip="Playback speed: 2 is an octave up, 0.5 an octave down">
+                                                        <TextBlock Text="Pitch" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <Slider Grid.Column="1" Minimum="0.25" Maximum="3" Value="{Binding Pitch, Mode=TwoWay}" MinHeight="18" />
+                                                        <TextBlock Grid.Column="2" Text="{Binding Pitch, StringFormat={}{0:0.00}}" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="60,*,40" ColumnSpacing="8"
+                                                          ToolTip.Tip="Stereo position of the 2D part of the sound: -1 left speaker, 0 centre, 1 right speaker">
+                                                        <TextBlock Text="Stereo Pan" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <Slider Grid.Column="1" Minimum="-1" Maximum="1" Value="{Binding Pan, Mode=TwoWay}" MinHeight="18" />
+                                                        <TextBlock Grid.Column="2" Text="{Binding Pan, StringFormat={}{0:0.00}}" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="60,*,40" ColumnSpacing="8"
+                                                          ToolTip.Tip="How much of the sound goes into the Reverb Zones' reverb around the listener">
+                                                        <TextBlock Text="Reverb" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <Slider Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding ReverbSend, Mode=TwoWay}" MinHeight="18" />
+                                                        <TextBlock Grid.Column="2" Text="{Binding ReverbSend, StringFormat={}{0:0.00}}" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                    </Grid>
                                                     <CheckBox Content="Loop" IsChecked="{Binding Loop, Mode=TwoWay}" FontSize="11" />
                                                     <CheckBox Content="Play on Start" IsChecked="{Binding PlayOnStart, Mode=TwoWay}" FontSize="11" />
                                                     <CheckBox Content="3D Spatial Audio" IsChecked="{Binding Spatial, Mode=TwoWay}" FontSize="11" />
-                                                    <Grid ColumnDefinitions="60,*,60,*" ColumnSpacing="6" IsVisible="{Binding Spatial}"
-                                                          ToolTip.Tip="Full volume within Min distance, quieter with distance up to Max">
-                                                        <TextBlock Text="Min Dist" Classes="muted" FontSize="11" VerticalAlignment="Center" />
-                                                        <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding MinDistance, Mode=TwoWay}"
-                                                                       Minimum="0.01" ShowButtonSpinner="False" FormatString="0.##" />
-                                                        <TextBlock Grid.Column="2" Text="Max Dist" Classes="muted" FontSize="11" VerticalAlignment="Center" />
-                                                        <NumericUpDown Grid.Column="3" Classes="field" Value="{Binding MaxDistance, Mode=TwoWay}"
-                                                                       Minimum="0.01" ShowButtonSpinner="False" FormatString="0.#" />
-                                                    </Grid>
+                                                    <StackPanel Spacing="8" IsVisible="{Binding Spatial}">
+                                                        <Grid ColumnDefinitions="60,*,60,*" ColumnSpacing="6"
+                                                              ToolTip.Tip="Full volume within Min distance, quieter with distance up to Max">
+                                                            <TextBlock Text="Min Dist" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                            <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding MinDistance, Mode=TwoWay}"
+                                                                           Minimum="0.01" ShowButtonSpinner="False" FormatString="0.##" />
+                                                            <TextBlock Grid.Column="2" Text="Max Dist" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                            <NumericUpDown Grid.Column="3" Classes="field" Value="{Binding MaxDistance, Mode=TwoWay}"
+                                                                           Minimum="0.01" ShowButtonSpinner="False" FormatString="0.#" />
+                                                        </Grid>
+                                                        <Grid ColumnDefinitions="60,*" ColumnSpacing="8"
+                                                              ToolTip.Tip="Inverse: real-world falloff, never silent. Linear / Linear Square: silent at Max Dist. Inverse Tapered: inverse, then silent at Max Dist">
+                                                            <TextBlock Text="Rolloff" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                            <ComboBox Grid.Column="1" Classes="field" HorizontalAlignment="Stretch"
+                                                                      ItemsSource="{x:Static m:AudioComponentViewModel.Rolloffs}"
+                                                                      SelectedItem="{Binding Rolloff, Mode=TwoWay}" />
+                                                        </Grid>
+                                                        <Grid ColumnDefinitions="60,*,40" ColumnSpacing="8"
+                                                              ToolTip.Tip="1 = fully positional, 0 = plain 2D (Stereo Pan, no falloff)">
+                                                            <TextBlock Text="Spatial" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                            <Slider Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding SpatialBlend, Mode=TwoWay}" MinHeight="18" />
+                                                            <TextBlock Grid.Column="2" Text="{Binding SpatialBlend, StringFormat={}{0:0.00}}" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        </Grid>
+                                                        <Grid ColumnDefinitions="60,*,40" ColumnSpacing="8"
+                                                              ToolTip.Tip="Degrees the speakers spread the sound over: 0 = a point, 360 = all around">
+                                                            <TextBlock Text="Spread" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                            <Slider Grid.Column="1" Minimum="0" Maximum="360" Value="{Binding Spread, Mode=TwoWay}" MinHeight="18" />
+                                                            <TextBlock Grid.Column="2" Text="{Binding Spread, StringFormat={}{0:0}}" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        </Grid>
+                                                        <Grid ColumnDefinitions="60,*,40" ColumnSpacing="8"
+                                                              ToolTip.Tip="How much walls (static colliders) between the sound and the camera muffle it: quieter and duller. 0 = never">
+                                                            <TextBlock Text="Walls" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                            <Slider Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding WallMuffling, Mode=TwoWay}" MinHeight="18" />
+                                                            <TextBlock Grid.Column="2" Text="{Binding WallMuffling, StringFormat={}{0:0.00}}" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        </Grid>
+                                                        <Grid ColumnDefinitions="60,*,40" ColumnSpacing="8"
+                                                              ToolTip.Tip="Doppler: pitch rises while the sound and camera approach each other and drops as they part. 0 = off, 1 = real, more = exaggerated">
+                                                            <TextBlock Text="Doppler" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                            <Slider Grid.Column="1" Minimum="0" Maximum="5" Value="{Binding DopplerLevel, Mode=TwoWay}" MinHeight="18" />
+                                                            <TextBlock Grid.Column="2" Text="{Binding DopplerLevel, StringFormat={}{0:0.00}}" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        </Grid>
+                                                    </StackPanel>
                                                     <StackPanel Orientation="Horizontal" Spacing="6">
                                                         <Button Content="Play" Command="{Binding PlayCommand}" />
                                                         <Button Content="Stop" Command="{Binding StopCommand}" />
@@ -4782,14 +5066,63 @@
                                                 </StackPanel>
                                             </Expander>
                                         </DataTemplate>
+                                        <DataTemplate DataType="m:ReverbZoneComponentViewModel" x:DataType="m:ReverbZoneComponentViewModel">
+                                            <Expander Theme="{StaticResource InspectorComponent}" IsExpanded="True">
+                                                <Expander.Header>
+                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                        <controls:LucideIcon Icon="AudioWaveform" Foreground="{StaticResource AnvilAudioBrush}" />
+                                                        <TextBlock Text="{Binding DisplayName}" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                        <controls:HelpButton Description="Reverb for an area: while the camera is inside this gameobject's box (its position, rotation and scale, like a Cube) every sound gets this reverb, fading in over Blend Distance outside the box. Zones blend lowest Priority first; on a tie the smaller box wins, so a room inside a hall needs no priority. Infinite applies everywhere (outdoors). The mesh is hidden while enabled; select it in the hierarchy. How much reverb a sound gets is its Audio component's Reverb." />
+                                                    </StackPanel>
+                                                </Expander.Header>
+                                                <StackPanel Spacing="8" Margin="12,8,12,12">
+                                                    <Grid ColumnDefinitions="80,*" ColumnSpacing="8">
+                                                        <TextBlock Text="Preset" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <ComboBox Grid.Column="1" Classes="field" HorizontalAlignment="Stretch"
+                                                                  ItemsSource="{x:Static m:ReverbZoneComponentViewModel.Presets}"
+                                                                  SelectedItem="{Binding Preset, Mode=TwoWay}" />
+                                                    </Grid>
+                                                    <CheckBox Content="Infinite (everywhere)" IsChecked="{Binding Infinite, Mode=TwoWay}" FontSize="11" />
+                                                    <Grid ColumnDefinitions="80,*" ColumnSpacing="8" ToolTip.Tip="Metres outside the box over which the reverb fades in">
+                                                        <TextBlock Text="Blend Dist" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding BlendDistance, Mode=TwoWay}"
+                                                                       Minimum="0" Increment="0.25" FormatString="0.##" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="80,*" ColumnSpacing="8">
+                                                        <TextBlock Text="Weight" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding Weight, Mode=TwoWay}"
+                                                                       Minimum="0" Maximum="1" Increment="0.05" FormatString="0.##" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="80,*" ColumnSpacing="8">
+                                                        <TextBlock Text="Priority" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding Priority, Mode=TwoWay}"
+                                                                       Increment="1" FormatString="0" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="80,*" ColumnSpacing="8" ToolTip.Tip="Multiplies the preset's reverb tail length">
+                                                        <TextBlock Text="Decay Scale" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding DecayScale, Mode=TwoWay}"
+                                                                       Minimum="0.1" Maximum="10" Increment="0.1" FormatString="0.##" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="80,*" ColumnSpacing="8" ToolTip.Tip="dB added to the preset's reverb loudness: +6 about twice as loud, -6 half">
+                                                        <TextBlock Text="Wet Level" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding WetLevel, Mode=TwoWay}"
+                                                                       Minimum="-40" Maximum="20" Increment="1" FormatString="0.#" />
+                                                    </Grid>
+                                                </StackPanel>
+                                            </Expander>
+                                        </DataTemplate>
                                     </ItemsControl.DataTemplates>
                                 </ItemsControl>
 
                                 <!-- AddComponentButton_Click builds a fresh menu for the shown gameobject on every
                                      click; a reused MenuFlyout kept running the first gameobject's commands. -->
-                                <Button Content="Add Component" Margin="12" HorizontalAlignment="Stretch"
+                                <Button Classes="iconButton" Margin="12" HorizontalAlignment="Center"
+                                        Width="28" Height="28" ToolTip.Tip="Add Component"
+                                        AutomationProperties.Name="Add Component"
                                         IsVisible="{Binding CanAddComponents}"
-                                        Click="AddComponentButton_Click" />
+                                        Click="AddComponentButton_Click">
+                                    <controls:LucideIcon Icon="Plus" />
+                                </Button>
 
                                 <!-- Camera -->
                                 <Expander IsExpanded="True"
@@ -4840,8 +5173,16 @@
             </Grid>
         </Grid>
 
+        <!-- ============================== CUTSCENES PANEL ============================== -->
+        <GridSplitter Grid.Row="2" Height="4" ResizeDirection="Rows" Background="{StaticResource AnvilBorderBrush}"
+                      IsVisible="{Binding IsCutscenePanelOpen}" />
+        <Border Grid.Row="3" BorderBrush="{StaticResource AnvilBorderBrush}" BorderThickness="0,1,0,0"
+                IsVisible="{Binding IsCutscenePanelOpen}" ClipToBounds="True">
+            <views:CutsceneEditorView DataContext="{Binding CutsceneEditor}" />
+        </Border>
+
         <!-- ============================== BOTTOM PANELS ============================== -->
-        <Grid Grid.Row="2" ColumnDefinitions="*,*"
+        <Grid x:Name="BottomPanels" Grid.Row="4" ColumnDefinitions="*,*"
               Background="{StaticResource AnvilPanelBackgroundBrush}">
             <Grid.Styles>
                 <Style Selector="Border.bottomPanel">
@@ -4854,7 +5195,7 @@
                 <Grid RowDefinitions="33,*,29">
 
                     <Border Grid.Row="0" Classes="panelHeader">
-                        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto">
 
                             <StackPanel Grid.Column="0" Orientation="Horizontal"
                                         Spacing="6" VerticalAlignment="Center">
@@ -4863,6 +5204,7 @@
                             </StackPanel>
 
                             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2"
+                                        IsVisible="{Binding !IsConsoleMinimized}"
                                         VerticalAlignment="Center" Margin="0,0,8,0">
                                 <Button Classes="pill" Content="All"
                                         Classes.active="{Binding ConsoleFilter, Converter={StaticResource EnumEquals}, ConverterParameter=All}"
@@ -4896,7 +5238,7 @@
                                 </Button>
                             </StackPanel>
 
-                            <Border Grid.Column="3"
+                            <Border Grid.Column="3" IsVisible="{Binding !IsConsoleMinimized}"
                                     Background="{StaticResource AnvilInputBackgroundBrush}"
                                     BorderBrush="{StaticResource AnvilBorderBrush}"
                                     BorderThickness="1" CornerRadius="3"
@@ -4915,11 +5257,20 @@
                                 </Grid>
                             </Border>
 
-                            <Button Grid.Column="3" Classes="iconButton" HorizontalAlignment="Right"
+                            <Button Grid.Column="4" Classes="iconButton" IsVisible="{Binding !IsConsoleMinimized}"
                                     ToolTip.Tip="Clear console"
                                     Command="{Binding ClearConsoleCommand}">
                                 <controls:LucideIcon Icon="Trash2" />
                             </Button>
+
+                            <Button Grid.Column="5" Classes="iconButton" Content="–" Width="22" Margin="6,0,0,0"
+                                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Height="22" Padding="0" IsVisible="{Binding !IsConsoleMinimized}"
+                                    AutomationProperties.Name="Minimize Console" ToolTip.Tip="Minimize the console"
+                                    Command="{Binding ToggleConsoleCommand}" />
+                            <Button Grid.Column="5" Classes="iconButton" Content="+" Width="22" Margin="6,0,0,0"
+                                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Height="22" Padding="0" IsVisible="{Binding IsConsoleMinimized}"
+                                    AutomationProperties.Name="Restore Console" ToolTip.Tip="Show the console"
+                                    Command="{Binding ToggleConsoleCommand}" />
                         </Grid>
                     </Border>
 
@@ -4983,6 +5334,15 @@
                     <Border Grid.Row="0" Classes="panelHeader">
                         <Grid ColumnDefinitions="Auto,*,Auto,Auto">
 
+                            <Button Grid.Column="3" Classes="iconButton" Content="–" Width="22" Margin="2,0,0,0"
+                                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Height="22" Padding="0" IsVisible="{Binding !IsAssetsMinimized}"
+                                    AutomationProperties.Name="Minimize Assets" ToolTip.Tip="Minimize the assets panel"
+                                    Command="{Binding ToggleAssetsCommand}" />
+                            <Button Grid.Column="3" Classes="iconButton" Content="+" Width="22" Margin="8,0,0,0"
+                                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Height="22" Padding="0" IsVisible="{Binding IsAssetsMinimized}"
+                                    AutomationProperties.Name="Restore Assets" ToolTip.Tip="Show the assets panel"
+                                    Command="{Binding ToggleAssetsCommand}" />
+
                             <StackPanel Grid.Column="0" Orientation="Horizontal"
                                         Spacing="6" VerticalAlignment="Center">
                                 <controls:LucideIcon Icon="Folder"
@@ -4990,7 +5350,7 @@
                                 <TextBlock Text="Assets" Classes="panelTitle" />
                             </StackPanel>
 
-                            <Border Grid.Column="2"
+                            <Border Grid.Column="2" IsVisible="{Binding !IsAssetsMinimized}"
                                     Background="{StaticResource AnvilInputBackgroundBrush}"
                                     BorderBrush="{StaticResource AnvilBorderBrush}"
                                     BorderThickness="1" CornerRadius="3"
@@ -5038,6 +5398,12 @@
                                                           IsVisible="{Binding Kind, Converter={StaticResource EnumEquals}, ConverterParameter=Material}" />
                                                 <MenuItem Header="Create Material" Click="AssetCreateMaterial_Click"
                                                           ToolTip.Tip="A new material asset (.mat) in this folder; edit it in the Inspector and drag it onto gameobjects" />
+                                                <MenuItem Header="Generate Material..." Click="AssetGenerateMaterial_Click"
+                                                          ToolTip.Tip="Generate a tileable PBR material from a text prompt (or a photo) with the local texture generator" />
+                                                <MenuItem Header="Open in Model Editor" Click="AssetOpenInModelEditor_Click"
+                                                          IsVisible="{Binding ModelKey, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                                <MenuItem Header="New Model..." Click="AssetNewModel_Click"
+                                                          ToolTip.Tip="Open the Model Editor and pick a template" />
                                                 <MenuItem Header="Delete" Click="AssetDelete_Click" />
                                             </ContextMenu>
                                         </StackPanel.ContextMenu>
@@ -5078,6 +5444,9 @@
                                             <controls:LucideIcon Icon="Package"
                                                   Foreground="{StaticResource AnvilPrefabBrush}"
                                                   IsVisible="{Binding Kind, Converter={StaticResource EnumEquals}, ConverterParameter=Prefab}" />
+                                            <controls:LucideIcon Icon="Clapperboard"
+                                                  Foreground="{StaticResource AnvilPrimaryBrush}"
+                                                  IsVisible="{Binding Kind, Converter={StaticResource EnumEquals}, ConverterParameter=Cutscene}" />
                                         </Grid>
                                         <TextBlock Text="{Binding Name}" FontSize="11.5"
                                                    VerticalAlignment="Center" />

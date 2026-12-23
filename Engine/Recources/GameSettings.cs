@@ -471,8 +471,8 @@ namespace Engine.Recources
         // Screen Space Ambient Occlusion
         
 
-        //5 and 5 are good, 3 and 3 are cheap
-        private static int msamples = 3;
+        //Ray steps and bisection steps of the SSR ray march
+        private static int msamples = 32;
         public static int g_SSReflections_Samples
         {
             get { return msamples; }
@@ -483,7 +483,7 @@ namespace Engine.Recources
             }
         }
 
-        private static int ssamples = 3;
+        private static int ssamples = 6;
         public static int g_SSReflections_RefinementSamples
         {
             get { return ssamples; }
@@ -494,7 +494,7 @@ namespace Engine.Recources
             }
         }
 
-        private static float minThickness = 70;
+        private static float minThickness = 0.3f; //metres
         public static float g_SSReflections_MinThickness
         {
             get { return minThickness; }

@@ -1,4 +1,5 @@
 using System;
+using Engine.Diagnostics;
 using System.Collections.Generic;
 using System.Linq;
 using Engine.Editor;
@@ -20,6 +21,10 @@ namespace Engine.Physics
         public Vector3 Normal;
         /// <summary>Distance from the ray origin to <see cref="Point"/>.</summary>
         public float Distance;
+        /// <summary>The ragdoll part that was hit, or null when the hit is not a ragdoll part.</summary>
+        public int? RagdollPart;
+        /// <summary>The hit part's bone name, or null when the hit is not a ragdoll part.</summary>
+        public string BodyPart;
     }
 
     /// <summary>A contact passed to a script's OnCollisionEnter/Stay/Exit, seen from the script's gameobject.</summary>
@@ -61,6 +66,8 @@ namespace Engine.Physics
         private const float MaxStep = 1f / 20f;
 
         private readonly PhysicsSystem _physics;
+        /// <summary>The rigid-body world (Dismemberment spawns its pieces here).</summary>
+        internal PhysicsSystem System => _physics;
         private readonly List<BasicEntity> _attached = new List<BasicEntity>();
         private readonly List<WaterVolume> _water = new List<WaterVolume>();
         // Reverse lookup from BEPU handles for raycasts.
@@ -201,8 +208,49 @@ namespace Engine.Physics
                 Normal = normal,
                 Distance = distance,
             };
+            FillPart(ref hit, body);
             return true;
         }
+
+        /// <summary>Sets the ragdoll part fields of a hit on a ragdoll's body.</summary>
+        private static void FillPart(ref RaycastHit hit, BepuPhysics.BodyHandle? body)
+        {
+            Ragdoll ragdoll = hit.GameObject?.Ragdoll;
+            if (body == null || ragdoll == null || ragdoll.IsDisposed) return;
+            int part = ragdoll.PartOf(body.Value);
+            if (part < 0) return;
+            hit.RagdollPart = part;
+            hit.BodyPart = ragdoll.Rig.Skeleton.BoneNames[ragdoll.Rig.Parts[part].Bone];
+        }
+
+        /// <summary>
+        /// Like <see cref="Raycast"/>, but the gameobject's own collider (the capsule or box of a character that has a
+        /// live ragdoll) is see-through, so the ray reaches the limbs and head. Walls and other bodies still block it.
+        /// The hit reports <see cref="RaycastHit.RagdollPart"/> when it lands on a part.
+        /// </summary>
+        public bool RaycastBodyParts(Vector3 origin, Vector3 direction, float maxDistance, out RaycastHit hit, BasicEntity ignore = null,
+            bool includeTriggers = false)
+        {
+            hit = default;
+            _skipBodies.Clear();
+            foreach (Ragdoll ragdoll in _ragdolls)
+                if (!ragdoll.IsDisposed && ragdoll.Owner.DynamicBody is { } own) _skipBodies.Add(own.Value);
+            if (!_physics.RayCast(origin, direction, maxDistance, ignore?.DynamicBody, ignore?.StaticBody,
+                    out float distance, out Vector3 normal, out var body, out var staticHandle, includeTriggers, ignore?.CollisionGroup ?? 0,
+                    skipBodies: _skipBodies))
+                return false;
+            hit = new RaycastHit
+            {
+                GameObject = OwnerOf(body, staticHandle),
+                Point = origin + Vector3.Normalize(direction) * distance,
+                Normal = normal,
+                Distance = distance,
+            };
+            FillPart(ref hit, body);
+            return true;
+        }
+
+        private readonly HashSet<int> _skipBodies = new HashSet<int>();
 
         /// <summary>
         /// Closest static collider along a ray: dynamic bodies, ragdoll parts and triggers are see-through.
@@ -286,6 +334,7 @@ namespace Engine.Physics
             bool resetAll = _wasSimulating && !simulate;
             _wasSimulating = simulate;
 
+            var syncScope = FrameProfiler.Cpu("PhysicsSync");
             for (int i = 0; i < entities.Count; i++)
             {
                 BasicEntity e = entities[i];
@@ -317,6 +366,7 @@ namespace Engine.Physics
             for (int i = _fractures.Count - 1; i >= 0; i--)
                 if (_fractures[i].Owner.PhysicsFrame != _frame) RemoveFracture(_fractures[i]);
             for (int i = 0; i < _fractures.Count; i++) _fractures[i].BeginFrame();
+            syncScope.Dispose();
 
             if (!simulate)
             {
@@ -330,9 +380,13 @@ namespace Engine.Physics
             float step = Math.Min(dt, MaxStep);
             // Without a step there are no fresh contacts, so the current touches stand.
             if (!(step > 0)) return;
-            ApplyBuoyancy(entities, time, step);
-            for (int i = 0; i < _ragdolls.Count; i++) _ragdolls[i].BeforeStep(step);
-            _physics.Step(step);
+            using (FrameProfiler.Cpu("PhysicsStep"))
+            {
+                ApplyBuoyancy(entities, time, step);
+                for (int i = 0; i < _ragdolls.Count; i++) _ragdolls[i].BeforeStep(step);
+                _physics.Step(step);
+            }
+            using var eventsScope = FrameProfiler.Cpu("PhysicsEvents");
 
             for (int i = 0; i < _attached.Count; i++)
                 if (_attached[i].AttachedPhysicsType == PhysicsBodyType.Dynamic)
@@ -343,6 +397,7 @@ namespace Engine.Physics
 
             UpdateTouches();
             // Hits from this step's contacts break the panes now, before the events reach the scripts.
+            for (int i = 0; i < _ragdolls.Count; i++) _ragdolls[i].ApplyPending();
             for (int i = 0; i < _glass.Count; i++) _glass[i].ApplyPending();
             for (int i = 0; i < _fractures.Count; i++) _fractures[i].ApplyPending();
             DispatchContactEvents();
@@ -366,6 +421,8 @@ namespace Engine.Physics
                 PhysicsContact contact = contacts[i];
                 BasicEntity a = OwnerOf(contact.BodyA, contact.StaticA);
                 BasicEntity b = OwnerOf(contact.BodyB, contact.StaticB);
+                // Destructible structures see every contact, a piece touching its own building included.
+                DestructionContact?.Invoke(contact, a, b);
                 if (a == null || b == null || a == b) continue;
                 if (a.Ragdoll != null) NotifyRagdoll(a.Ragdoll, contact.BodyA, contact, b, contact.BodyB);
                 if (b.Ragdoll != null) NotifyRagdoll(b.Ragdoll, contact.BodyB, contact.Swapped(), a, contact.BodyA);
@@ -423,10 +480,15 @@ namespace Engine.Physics
         private static void NotifyRagdoll(Ragdoll ragdoll, BepuPhysics.BodyHandle? body, PhysicsContact seenFromRagdoll, BasicEntity other,
             BepuPhysics.BodyHandle? otherBody)
         {
-            if (ragdoll.Hit == null || body == null) return;
+            if ((ragdoll.Hit == null && ragdoll.Contact == null) || body == null) return;
             int part = ragdoll.PartOf(body.Value);
             if (part < 0) return;
-            try { ragdoll.Hit(part, seenFromRagdoll, other, MassOf(other, otherBody)); }
+            try
+            {
+                float otherMass = MassOf(other, otherBody);
+                ragdoll.Hit?.Invoke(part, seenFromRagdoll, other, otherMass);
+                ragdoll.Contact?.Invoke(part, seenFromRagdoll, other, otherMass);
+            }
             catch (Exception ex) { EditorBridge.Log($"Ragdoll of '{ragdoll.Owner.Name}' threw on contact: {ex.Message}"); }
         }
 
@@ -450,6 +512,7 @@ namespace Engine.Physics
         private static float MassOf(BasicEntity e, BepuPhysics.BodyHandle? body)
         {
             if (body == null) return 0;
+            if (PieceMasses.Count > 0 && PieceMasses.TryGetValue(body.Value.Value, out float pieceMass)) return pieceMass;
             if (e.DynamicBody?.Value == body.Value.Value) return e.AttachedTrigger ? 0 : e.AttachedMass;
             if (e.Ragdoll is { IsActive: true } ragdoll)
             {
@@ -469,6 +532,7 @@ namespace Engine.Physics
             if (owner.CollisionGroup == 0) owner.CollisionGroup = ++_lastCollisionGroup;
             var ragdoll = new Ragdoll(_physics, owner, rig, pose, mass, jointFriction, owner.CollisionGroup);
             for (int p = 0; p < ragdoll.PartCount; p++) _bodyOwners[ragdoll.BodyOf(p).Value] = owner;
+            ragdoll.BodyRemoved = handle => _bodyOwners.Remove(handle.Value);
             // The gameobject's own collider never collides with its parts.
             if (owner.DynamicBody != null) _physics.SetCollisionGroup(owner.DynamicBody.Value, owner.CollisionGroup);
             owner.Ragdoll = ragdoll;
@@ -481,7 +545,8 @@ namespace Engine.Physics
         internal void RemoveRagdoll(Ragdoll ragdoll)
         {
             if (ragdoll == null || !_ragdolls.Remove(ragdoll)) return;
-            for (int p = 0; p < ragdoll.PartCount; p++) _bodyOwners.Remove(ragdoll.BodyOf(p).Value);
+            for (int p = 0; p < ragdoll.PartCount; p++)
+                if (ragdoll.IsPartAlive(p)) _bodyOwners.Remove(ragdoll.BodyOf(p).Value);
             ragdoll.Dispose();
             if (ragdoll.Owner.Ragdoll == ragdoll) ragdoll.Owner.Ragdoll = null;
         }
@@ -541,9 +606,58 @@ namespace Engine.Physics
         internal void RemoveOwnedStatic(BepuPhysics.StaticHandle handle)
         {
             _staticOwners.Remove(handle.Value);
+            StaticChanges++;
             try { _physics.RemoveStatic(handle); }
             catch (Exception ex) { EditorBridge.Log($"ScenePhysics: removing a glass collider threw: {ex.Message}"); }
         }
+
+        /// <summary>Masses of falling structure pieces by body handle, so contacts don't treat them as immovable.</summary>
+        internal static readonly Dictionary<int, float> PieceMasses = new Dictionary<int, float>();
+
+        /// <summary>Called for every contact of a step before pairs of one owner are skipped (destructible structures).</summary>
+        internal Action<PhysicsContact, BasicEntity, BasicEntity> DestructionContact;
+
+        /// <summary>A static box compound (a standing structure chunk) that rays and contacts report as <paramref name="owner"/>.</summary>
+        internal BepuPhysics.StaticHandle AddOwnedStaticCompound(BasicEntity owner, IReadOnlyList<PhysicsSystem.ColliderBox> boxes,
+            Vector3 position, Quaternion orientation, out Vector3 localCenter)
+        {
+            BepuPhysics.StaticHandle handle = _physics.AddStaticCompound(boxes, position, orientation, out localCenter);
+            _staticOwners[handle.Value] = owner;
+            StaticChanges++;
+            return handle;
+        }
+
+        /// <summary>Counts structure colliders added or removed, so navigation notices a changed building.</summary>
+        public int StaticChanges { get; private set; }
+
+        /// <summary>
+        /// Boxes (world min, max) of fallen structure pieces that lie still and are big enough to be rubble the navigation
+        /// should walk around. Set by the destructible system; null when there is none.
+        /// </summary>
+        internal Action<List<(Vector3 Min, Vector3 Max)>> NavBlockers;
+
+        internal void MoveOwnedStatic(BepuPhysics.StaticHandle handle, Vector3 position, Quaternion orientation) =>
+            _physics.SetStaticPose(handle, position, orientation);
+
+        /// <summary>A dynamic box compound (a falling structure piece) that reports as <paramref name="owner"/> with its real mass.</summary>
+        internal BepuPhysics.BodyHandle AddOwnedDynamicCompound(BasicEntity owner, IReadOnlyList<PhysicsSystem.ColliderBox> boxes,
+            Vector3 position, Quaternion orientation, out Vector3 localCenter, out float mass)
+        {
+            BepuPhysics.BodyHandle handle = _physics.AddDynamicCompound(boxes, position, orientation, out localCenter, out mass);
+            _bodyOwners[handle.Value] = owner;
+            PieceMasses[handle.Value] = mass;
+            return handle;
+        }
+
+        internal void RemoveOwnedDynamic(BepuPhysics.BodyHandle handle)
+        {
+            _bodyOwners.Remove(handle.Value);
+            PieceMasses.Remove(handle.Value);
+            try { _physics.RemoveDynamic(handle); }
+            catch (Exception ex) { EditorBridge.Log($"ScenePhysics: removing a structure piece threw: {ex.Message}"); }
+        }
+
+        internal PhysicsSystem Physics => _physics;
 
         private BasicEntity OwnerOf(BepuPhysics.BodyHandle? body, BepuPhysics.StaticHandle? staticHandle)
         {
@@ -637,7 +751,8 @@ namespace Engine.Physics
             // A limp ragdoll's parts stand in for the gameobject's own collider.
             bool limp = e.Ragdoll is { IsActive: true, IsDisposed: false };
             // So do the shards of a cracked pane and the pieces of a broken Breakable.
-            bool shattered = e.Glass is { IsBroken: true, IsDisposed: false } || e.Fracture is { IsBroken: true, IsDisposed: false };
+            bool shattered = e.Glass is { IsBroken: true, IsDisposed: false } || e.Fracture is { IsBroken: true, IsDisposed: false }
+                || e.Ragdoll is { IsDisposed: false, IsEmpty: true } || e.DestructibleActive;
             PhysicsBodyType desired = !hasGeometry || e.Role == GameObjectRole.Water || limp || shattered ? PhysicsBodyType.None : e.PhysicsType;
             float mass = e.Mass;
             bool trigger = desired != PhysicsBodyType.None && e.Physics?.IsTrigger == true;

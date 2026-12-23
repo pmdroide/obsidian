@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Engine.Editor;
+using Engine.Recources;
 using ModelContextProtocol;
 
 namespace Anvil.Mcp;
@@ -82,10 +83,157 @@ public sealed class EditorAutomationService
             target.Name == null ? null : EditorObject.From(target));
     }
 
-    public EditorOperationStatus GetOperation(string requestId)
+    // ---- Material generation (materials_generate): a long job, polled with editor_get_operation ----
+
+    private sealed record MaterialJob(string Fingerprint, Task<MaterialGenerationResult> Task);
+    private readonly Dictionary<string, MaterialJob> _materialJobs = new(StringComparer.Ordinal);
+    private const int MaxPendingMaterialJobs = 2;
+
+    /// <summary>The generator runner; created on first use. Tests assign one with their own settings.</summary>
+    public TexGenRunner? MaterialRunner { get; set; }
+
+    /// <summary>The backend used when materials_generate names none (texgen.json defaultBackend).</summary>
+    public string DefaultMaterialBackend => (MaterialRunner ??= new TexGenRunner()).Settings.DefaultBackend;
+
+    /// <summary>
+    /// Starts (or, for an identical retry, rejoins) a generation: texgen runs off the game thread, then the result is
+    /// imported through the bridge. Returns at once with state "pending"; poll <see cref="GetOperation"/>.
+    /// </summary>
+    public EditorOperationStatus StartMaterialGeneration(string requestId, TexGenParams request, int? assignToId)
+    {
+        if (string.IsNullOrWhiteSpace(requestId) || requestId.Length > 128)
+            throw new McpException("INVALID_ARGUMENT: requestId must contain 1 to 128 characters. Reuse it only to retry the same command.");
+        lock (_gate)
+        {
+            if (!_enabled) throw new McpException("EDITOR_NOT_READY: MCP is disabled or the editor is shutting down.");
+            if (_bridge == null) throw new McpException("EDITOR_NOT_READY: Waiting for the engine bridge.");
+            if (ReadOnly) throw new McpException("READ_ONLY: Disable Read-only in the editor MCP panel to allow commands.");
+            string fingerprint = JsonSerializer.Serialize(new { request, assignToId }, FingerprintJson);
+            if (_materialJobs.TryGetValue(requestId, out var old))
+            {
+                if (fingerprint != old.Fingerprint) throw new McpException("REQUEST_ID_CONFLICT: requestId was already used for different arguments.");
+            }
+            else
+            {
+                if (_materialJobs.Values.Count(j => !j.Task.IsCompleted) >= MaxPendingMaterialJobs)
+                    throw new McpException("QUEUE_FULL: Two materials are already being generated. Wait for one to finish.");
+                if (_materialJobs.Count >= 64)
+                    _materialJobs.Remove(_materialJobs.First(p => p.Value.Task.IsCompleted).Key);
+                _materialJobs.Add(requestId, new(fingerprint, RunMaterialJobAsync(_bridge, request, assignToId, _lifetime.Token)));
+            }
+        }
+        return GetOperation(requestId);
+    }
+
+    private async Task<MaterialGenerationResult> RunMaterialJobAsync(IEditorBridge bridge, TexGenParams request, int? assignToId, CancellationToken ct)
+    {
+        await Task.Yield();
+        var runner = MaterialRunner ??= new TexGenRunner();
+        var generated = await runner.GenerateAsync(request, null, ct).ConfigureAwait(false);
+        if (!generated.Success)
+            throw new McpException($"{(generated.ErrorCode ?? "GENERATION_FAILED").ToUpperInvariant()}: {generated.ErrorMessage}");
+        var imported = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        bridge.EnqueueImportGeneratedMaterial(generated.CacheDir!, (path, error) =>
+        {
+            if (path != null) imported.TrySetResult(path);
+            else imported.TrySetException(new McpException("IMPORT_FAILED: " + (error ?? "unknown error")));
+        }, assignToId);
+        string material = await imported.Task.WaitAsync(TimeSpan.FromMinutes(5), ct).ConfigureAwait(false);
+        return new(material, generated.Id, generated.FromCache,
+            generated.Warnings.Select(w => new MaterialGenerationWarning(w.Code ?? "", w.Message ?? "")).ToArray());
+    }
+
+    // ---- Documents (models_*): not part of the scene, so they carry docId + baseRevision, not sceneGeneration ----
+
+    private sealed record Retained(string Fingerprint, Lazy<object> Result);
+    private readonly Dictionary<string, Retained> _documentWrites = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Retained> _imports = new(StringComparer.Ordinal);
+
+    /// <summary>The bridge, for reads; <paramref name="write"/> also refuses while read-only.</summary>
+    public IEditorBridge RequireBridge(bool write = false)
     {
         lock (_gate)
         {
+            if (!_enabled) throw new McpException("EDITOR_NOT_READY: MCP is disabled or the editor is shutting down.");
+            if (_bridge == null) throw new McpException("EDITOR_NOT_READY: Waiting for the engine bridge.");
+            if (write && ReadOnly) throw new McpException("READ_ONLY: Disable Read-only in the editor MCP panel to allow commands.");
+            return _bridge;
+        }
+    }
+
+    private static T Retain<T>(Dictionary<string, Retained> kept, string requestId, object arguments, Func<T> run) where T : class
+    {
+        if (string.IsNullOrWhiteSpace(requestId) || requestId.Length > 128)
+            throw new McpException("INVALID_ARGUMENT: requestId must contain 1 to 128 characters. Reuse it only to retry the same command.");
+        string fingerprint = JsonSerializer.Serialize(arguments, FingerprintJson);
+        Retained? entry;
+        lock (kept)
+        {
+            if (kept.TryGetValue(requestId, out entry))
+            {
+                if (entry.Fingerprint != fingerprint)
+                    throw new McpException("REQUEST_ID_CONFLICT: requestId was already used for different arguments.");
+            }
+            else
+            {
+                if (kept.Count >= 256) kept.Remove(kept.Keys.First());
+                kept.Add(requestId, entry = new(fingerprint, new Lazy<object>(() => run())));
+            }
+        }
+        return (T)entry.Result.Value;
+    }
+
+    /// <summary>Runs a document write once per requestId; an identical retry gets the same answer.</summary>
+    public T DocumentWrite<T>(string requestId, object arguments, Func<T> run) where T : class
+    {
+        RequireBridge(write: true);
+        return Retain(_documentWrites, requestId, arguments, run);
+    }
+
+    /// <summary>Imports a model document; returns at once, poll <see cref="GetOperation"/>.</summary>
+    public EditorOperationStatus StartModelImport(string requestId, string docId, int revision, string spec, Action onStored,
+        IReadOnlyList<string>? paintFolders = null)
+    {
+        var bridge = RequireBridge(write: true);
+        Retain(_imports, requestId, new { docId, revision }, () =>
+        {
+            var done = new TaskCompletionSource<ModelImportResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+            bridge.EnqueueImportGeneratedModel(spec, result =>
+            {
+                if (result.Ok)
+                {
+                    onStored();
+                    done.TrySetResult(new(result.ModelKey, result.Reimported, result.Report));
+                }
+                else done.TrySetException(new McpException("IMPORT_FAILED: " + (result.Error ??
+                    string.Join("; ", result.Report?.Errors.Take(5) ?? Enumerable.Empty<Engine.Recources.SpecDocuments.SpecIssue>()))));
+            }, paintFolders);
+            return done.Task;
+        });
+        return GetOperation(requestId);
+    }
+
+    public EditorOperationStatus GetOperation(string requestId)
+    {
+        lock (_imports)
+        {
+            if (_imports.TryGetValue(requestId, out var import))
+            {
+                var task = (Task<ModelImportResult>)import.Result.Value;
+                if (!task.IsCompleted) return new(requestId, "pending", null, null);
+                return task.IsCompletedSuccessfully ? new(requestId, "completed", null, null, Model: task.Result)
+                    : new(requestId, "failed", null, task.Exception?.GetBaseException().Message ?? "Cancelled.");
+            }
+        }
+        lock (_gate)
+        {
+            if (_materialJobs.TryGetValue(requestId, out var job))
+            {
+                if (!job.Task.IsCompleted) return new(requestId, "pending", null, null);
+                if (job.Task.IsCompletedSuccessfully) return new(requestId, "completed", null, null, job.Task.Result);
+                return new(requestId, job.Task.IsCanceled ? "cancelled" : "failed", null,
+                    job.Task.Exception?.GetBaseException().Message ?? "Cancelled before it finished.");
+            }
             if (!_operations.TryGetValue(requestId, out var operation))
                 throw new McpException("OPERATION_NOT_FOUND: No retained command has that requestId. Do not blindly retry an unknown write.");
             if (!operation.Task.IsCompleted) return new(requestId, "pending", null, null);

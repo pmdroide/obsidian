@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Engine.Entities;
 using Engine.Logic;
+using Engine.Recources;
 using Engine.Renderer.Helper;
 using Engine.Renderer.Lighting;
 using Microsoft.Xna.Framework;
@@ -29,6 +30,7 @@ namespace Engine.Renderer.RenderModules
         private EffectParameter _paramResolution;
         private EffectParameter _paramFireflyReduction;
         private EffectParameter _paramFireflyThreshold;
+        private EffectParameter _paramSsrSpacing;
         private EffectParameter _paramTransposeView;
         private EffectParameter _paramSpecularStrength;
         private EffectParameter _paramSpecularStrengthRcp;
@@ -336,6 +338,7 @@ namespace Engine.Renderer.RenderModules
             _paramResolution = _deferredEnvironmentShader.Parameters["Resolution"];
             _paramFireflyReduction = _deferredEnvironmentShader.Parameters["FireflyReduction"];
             _paramFireflyThreshold = _deferredEnvironmentShader.Parameters["FireflyThreshold"];
+            _paramSsrSpacing = _deferredEnvironmentShader.Parameters["SsrSpacing"];
             _paramTransposeView = _deferredEnvironmentShader.Parameters["TransposeView"];
             _paramSpecularStrength = _deferredEnvironmentShader.Parameters["EnvironmentMapSpecularStrength"];
             _paramSpecularStrengthRcp = _deferredEnvironmentShader.Parameters["EnvironmentMapSpecularStrengthRcp"];
@@ -417,6 +420,7 @@ namespace Engine.Renderer.RenderModules
         {
             FireflyReduction = fireflyReduction;
             FireflyThreshold = ffThreshold;
+            _paramSsrSpacing.SetValue(GameSettings.g_taa ? 1 : 2);
             
             SpecularStrength = envSample.SpecularStrength;
             DiffuseStrength = envSample.DiffuseStrength;

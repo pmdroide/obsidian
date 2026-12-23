@@ -1,26 +1,28 @@
-# Setup Instructions
+# FMOD (sound)
 
-Because FMOD cannot be bundled with this engine out of the box, you must manually add the FMOD SDK to your local environment to enable audio functionality.
+FMOD's license doesn't let this repository include its DLLs. Without them the engine and Anvil run with no sound.
+You need FMOD Engine **2.02.25**, Windows x64. Other versions don't work.
 
-## Step 1: Download the FMOD Engine SDK
-1. Head over to the official [FMOD Downloads Page](https://www.fmod.com/download).
-2. Create a free account (required by Firelight Technologies to access the SDK).
-3. Under the **FMOD Engine** section, download the **Programmer API** package that matches your development operating system (Windows, macOS, or Linux).
-   > *Note: Please ensure you download version `2.02.25` to match this integration.*
+## With the setup program
 
-## Step 2: Install the Binaries into the Engine
-Once downloaded, extract the SDK and copy the required files into the engine's third-party directory.
-
-1. Locate the `thirdparty/fmod/` folder in this engine's directory.
-2. Copy the contents of the FMOD SDK into it following this structure:
-
-```text
-your-engine-root/
-└── thirdparty/
-    └── fmod/
-        ├── include/           <-- Place FMOD header files here (.h, .hpp)
-        └── lib/
-            ├── win64/         <-- Place Windows .dll and .lib files here
-            ├── osx/           <-- Place macOS .dylib files here
-            └── linux64/       <-- Place Linux .so files here
+```powershell
+.\obsidian-setup.exe --fmod-only                                  # asks for the checkout folder
+.\obsidian-setup.exe --fmod-only --dir C:\Obsidian --fmod C:\Downloads\fmod
+dotnet run --project Tools\Setup\Setup.csproj -- --fmod-only      # without the exe, from the repository root
 ```
+
+It looks for an installed FMOD Engine. If there is none, it opens the download page, waits, and can start the installer it
+finds in your Downloads folder. Then it checks the version and copies the DLLs. Downloading from FMOD needs a free account,
+so that part stays with you.
+
+## By hand
+
+1. Sign in at [fmod.com/download](https://www.fmod.com/download). Under **FMOD Engine**, choose version **2.02.25** and
+   download it for Windows.
+2. Install it, keeping the default folder.
+3. Copy `fmod.dll` and `fmodL.dll` from
+   `C:\Program Files (x86)\FMOD SoundSystem\FMOD Studio API Windows\api\core\lib\x64` to `Engine\thirdparty\fmod\`.
+   Create that folder if it is missing.
+4. If you use a built editor, copy both to `Builds\Anvil\` too. Otherwise build the engine again.
+
+The log then says `Audio: FMOD initialized. Loaded DLL is FMOD 2.02.25 ... MATCH`.

@@ -103,6 +103,7 @@ public partial class PostProcessingViewModel : ObservableObject
     [ObservableProperty] private double _ssrFireflyThreshold;
     [ObservableProperty] private int _ssrSamples;
     [ObservableProperty] private int _ssrRefinementSamples;
+    [ObservableProperty] private double _ssrThickness;
 
     // --------- Project: Ambient Occlusion ---------
     [ObservableProperty] private bool _ssaoEnabled;
@@ -216,6 +217,7 @@ public partial class PostProcessingViewModel : ObservableObject
             SsrFireflyThreshold  = GameSettings.g_SSReflection_FireflyThreshold;
             SsrSamples           = GameSettings.g_SSReflections_Samples;
             SsrRefinementSamples = GameSettings.g_SSReflections_RefinementSamples;
+            SsrThickness         = GameSettings.g_SSReflections_MinThickness;
 
             SsaoEnabled          = GameSettings.g_ssao_draw;
             SsaoBlur             = GameSettings.g_ssao_blur;
@@ -341,6 +343,7 @@ public partial class PostProcessingViewModel : ObservableObject
     partial void OnSsrFireflyThresholdChanged(double value)=> Push(() => GameSettings.g_SSReflection_FireflyThreshold = (float)value);
     partial void OnSsrSamplesChanged(int value)            => Push(() => GameSettings.g_SSReflections_Samples = value);
     partial void OnSsrRefinementSamplesChanged(int value)  => Push(() => GameSettings.g_SSReflections_RefinementSamples = value);
+    partial void OnSsrThicknessChanged(double value)       => Push(() => GameSettings.g_SSReflections_MinThickness = (float)value);
 
     partial void OnSsaoEnabledChanged(bool value)          => Push(() => GameSettings.g_ssao_draw = value);
     partial void OnSsaoBlurChanged(bool value)             => Push(() => GameSettings.g_ssao_blur = value);

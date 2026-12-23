@@ -48,6 +48,7 @@ public static class ComponentEditorRegistry
         Register(MaterialComponent.TypeId, owner => new MaterialInfo(owner));
         Register(PhysicsComponent.TypeId, owner => new PhysicsComponentViewModel(owner));
         Register(AudioComponent.TypeId, owner => new AudioComponentViewModel(owner));
+        Register(ReverbZoneComponent.TypeId, owner => new ReverbZoneComponentViewModel(owner));
         Register(ScriptBehaviourComponent.TypeId, owner => new ScriptBehaviourComponentViewModel(owner));
         Register(AnimatorComponent.TypeId, owner => new AnimatorComponentViewModel(owner));
         Register(RagdollComponent.TypeId, owner => new RagdollComponentViewModel(owner));
@@ -66,6 +67,8 @@ public static class ComponentEditorRegistry
         Register(AoProxyComponent.TypeId, owner => new AoProxyComponentViewModel(owner));
         Register(BreakableGlassComponent.TypeId, owner => new BreakableGlassComponentViewModel(owner));
         Register(BreakableComponent.TypeId, owner => new BreakableComponentViewModel(owner));
+        Register(DismemberComponent.TypeId, owner => new DismemberComponentViewModel(owner));
+        Register(DestructibleComponent.TypeId, owner => new DestructibleComponentViewModel(owner));
     }
 
     public static void Register(string typeId, Func<SceneObjectViewModel, ComponentViewModel> factory) =>

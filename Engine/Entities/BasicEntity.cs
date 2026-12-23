@@ -70,6 +70,8 @@ namespace Engine.Entities
         internal GlassShatter Glass;
         // The Breakable component's pieces (ScenePhysics.CreateFracture); null without one.
         internal FractureShatter Fracture;
+        /// <summary>A Destructible component has built this gameobject's structure: it replaces the gameobject's own collider and mesh.</summary>
+        internal bool DestructibleActive;
         // Bones shrunk to a point while skinning (a Breakable head that broke off this body); runtime only.
         internal readonly HashSet<string> CollapsedBones = new(StringComparer.Ordinal);
         // Bumped when CollapsedBones changes, so skins re-pose.

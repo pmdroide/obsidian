@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "name": "Street Block",
+  "materials": {
+    "brick": { "color": "#9A5A44", "roughness": 0.85 },
+    "boards": { "color": "#8A6440", "roughness": 0.6 },
+    "pavement": { "color": "#77756F", "roughness": 0.9 },
+    "asphalt": { "color": "#3A3A3C", "roughness": 0.9 }
+  },
+  "defaults": { "wallHeight": 3, "wall": "brick", "floor": "boards" },
+  "nodes": [
+    { "id": "ground", "type": "floor", "rect": [-24, -14, 24, 14], "level": -0.2, "material": "pavement" },
+    { "id": "edge", "type": "wall", "points": [[-24, -14], [24, -14], [24, 14], [-24, 14]], "closed": true, "height": 1.2, "level": -0.2 },
+    { "id": "house", "type": "group", "at": [-14, 6], "children": [
+      { "id": "room", "type": "room", "rect": [-4, -3, 4, 3] },
+      { "id": "door", "type": "door", "in": "room", "wall": "south", "at": 0.5, "width": 1.1 },
+      { "id": "window", "type": "window", "in": "room", "wall": "south", "at": 0.1 },
+      { "id": "lamp", "type": "light", "in": "room", "intensity": 6 }
+    ] },
+    { "id": "house_b", "type": "group", "use": "house", "at": [0, 6] },
+    { "id": "house_c", "type": "group", "use": "house", "at": [14, 6] },
+    { "id": "road", "type": "path", "points": [[-23, -5], [23, -5]], "width": 6, "material": "asphalt", "level": -0.2 },
+    { "id": "sun", "type": "light", "kind": "sun", "intensity": 90 },
+    { "id": "start", "type": "spawn", "at": [-22, -9], "facing": "east" }
+  ]
+}

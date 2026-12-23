@@ -34,12 +34,15 @@ public partial class MainWindowViewModel : ViewModelBase
         new WorkspaceTabViewModel("Steam", "Steam"),
         new WorkspaceTabViewModel("Mcp", "MCP"),
         new WorkspaceTabViewModel("Classifications", "Layers, Tags & Roles"),
+        new WorkspaceTabViewModel("ModelEditor", "Model Editor"),
+        new WorkspaceTabViewModel("MapEditor", "Map Editor"),
     };
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsEngineWorkspaceSelected), nameof(IsWorkspaceEnvironmentView),
         nameof(IsWorkspaceWorldView), nameof(IsWorkspaceRenderPipelineView), nameof(IsWorkspacePostProcessingView),
-        nameof(IsWorkspaceLightingView), nameof(IsWorkspaceInputView), nameof(IsWorkspaceSteamView), nameof(IsWorkspaceClassificationsView), nameof(IsWorkspaceMcpView))]
+        nameof(IsWorkspaceLightingView), nameof(IsWorkspaceInputView), nameof(IsWorkspaceSteamView), nameof(IsWorkspaceClassificationsView), nameof(IsWorkspaceMcpView), nameof(IsWorkspaceModelEditorView),
+        nameof(IsWorkspaceMapEditorView), nameof(IsViewportShown))]
     private WorkspaceTabViewModel? _selectedWorkspaceTab;
 
     public bool IsEngineWorkspaceSelected => SelectedWorkspaceTab?.IsEngine == true;
@@ -55,8 +58,19 @@ public partial class MainWindowViewModel : ViewModelBase
     public bool IsWorkspaceClassificationsView => SelectedWorkspaceTab?.Kind == "Classifications";
     public ClassificationsViewModel Classifications { get; } = new();
 
+    public bool IsWorkspaceModelEditorView => SelectedWorkspaceTab?.Kind == "ModelEditor";
+    public bool IsWorkspaceMapEditorView => SelectedWorkspaceTab?.Kind == "MapEditor";
+    /// <summary>The 3D viewport: on its own, or beside the map plan.</summary>
+    public bool IsViewportShown => IsEngineWorkspaceSelected || IsWorkspaceMapEditorView;
+    public MapEditorViewModel MapEditor { get; } = new();
+    public ModelEditorViewModel ModelEditor { get; } = new();
+
     partial void OnSelectedWorkspaceTabChanged(WorkspaceTabViewModel? value)
     {
+        if (value != null) value.HasActivity = false;
+        // The engine draws the model preview only while the tab is on screen.
+        ModelEditor.SetVisible(value?.Kind == "ModelEditor");
+        MapEditor.SetVisible(value?.Kind == "MapEditor");
         if (value?.Kind == "RenderPipeline") RenderPipeline.Refresh();
     }
 
@@ -389,6 +403,35 @@ public partial class MainWindowViewModel : ViewModelBase
         Mcp.AttachBridge(bridge);
         InputDevices.AttachBridge(bridge);
         Classifications.AttachBridge(bridge);
+        MapEditor.AttachBridge(bridge, () => { });
+        // A map an assistant changes shows up the same way as its model work.
+        Anvil.Services.MapSession.Edited += revision => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            if (revision.Author == MapEditorViewModel.Author) return;
+            var tab = WorkspaceTabs.FirstOrDefault(t => t.Kind == "MapEditor");
+            if (tab == null)
+            {
+                tab = AvailableWorkspacePanels.First(t => t.Kind == "MapEditor");
+                WorkspaceTabs.Add(tab);
+            }
+            if (!ReferenceEquals(tab, SelectedWorkspaceTab)) tab.HasActivity = true;
+        });
+        // An assistant's model work shows up as a tab with a dot; it never takes over the screen.
+        ModelEditor.AssistantActivity += () =>
+        {
+            var tab = WorkspaceTabs.FirstOrDefault(t => t.Kind == "ModelEditor");
+            if (tab == null)
+            {
+                tab = AvailableWorkspacePanels.First(t => t.Kind == "ModelEditor");
+                WorkspaceTabs.Add(tab);
+            }
+            if (!ReferenceEquals(tab, SelectedWorkspaceTab)) tab.HasActivity = true;
+        };
+        ModelEditor.AttachBridge(bridge, key =>
+        {
+            OpenWorkspaceTab("Engine");
+            AddEntityFromAsset(key);
+        });
         RenderPipeline.LogRequested += (level, message) => AddConsoleEntry(level, message, "Anvil:RenderPipeline");
         RenderPipeline.AttachBridge(bridge, MoveToRecycleBin);
 
@@ -668,6 +711,12 @@ public partial class MainWindowViewModel : ViewModelBase
     /// links it to the prefab. Hierarchy/Inspector/GameObject menu, or a Hierarchy drag onto the Assets panel.
     /// </summary>
     [RelayCommand]
+    private void DetachFromMap(SceneObjectViewModel? obj)
+    {
+        if (obj?.EngineId is int id) _bridge?.EnqueueDetachMapObject(id);
+    }
+
+    [RelayCommand]
     private void CreatePrefab(SceneObjectViewModel? obj) => CreatePrefabIn(obj ?? SelectedObject, null);
 
     public void CreatePrefabIn(SceneObjectViewModel? obj, string? folder)
@@ -850,6 +899,43 @@ public partial class MainWindowViewModel : ViewModelBase
         });
     }
 
+    // -------- Generated materials (Assets > Generate Material..., Tools/TexGen) --------
+
+    /// <summary>GameObject > Generate Material for Selection...: the dialog, with the result applied to the selection.</summary>
+    [RelayCommand]
+    private Task OpenGenerateMaterialForSelectionAsync(Window? owner) =>
+        owner == null ? Task.CompletedTask : ShowGenerateMaterialAsync(owner, forSelection: true);
+
+    /// <summary>
+    /// Opens the Generate Material dialog. It stays open after an import (one prompt can give several materials); each
+    /// import shows up in the Assets panel and the Inspector, and with <paramref name="forSelection"/> is applied to
+    /// the selected gameobject.
+    /// </summary>
+    public async Task ShowGenerateMaterialAsync(Window owner, bool forSelection)
+    {
+        if (_bridge == null) return;
+        SceneObjectViewModel? target = null;
+        if (forSelection)
+        {
+            target = SelectedObject;
+            if (target?.EngineId == null || target.Kind != EditorObjectKind.BasicEntity)
+            {
+                AddConsoleEntry(ConsoleLevel.Warn, "Select a gameobject to generate a material for it.", "Anvil:Materials");
+                return;
+            }
+        }
+        var dialogModel = new GenerateMaterialViewModel(_bridge, target?.EngineId, target?.Name);
+        dialogModel.Imported += path =>
+        {
+            RefreshAssetTree();
+            OpenMaterialAsset(path);
+            AddConsoleEntry(ConsoleLevel.Log, target == null
+                ? $"Generated material {path}. Drag it onto a gameobject in the Hierarchy to use it."
+                : $"Generated material {path} and applied it to \"{target.Name}\".", "Anvil:Materials");
+        };
+        await new Views.GenerateMaterialWindow { DataContext = dialogModel }.ShowDialog(owner);
+    }
+
     /// <summary>Content folder a drop on <paramref name="node"/> goes to: the folder itself, a file's folder, or null (Prefabs).</summary>
     public static string? FolderFor(AssetNode? node) =>
         node == null ? null
@@ -970,6 +1056,73 @@ public partial class MainWindowViewModel : ViewModelBase
         {
             AddConsoleEntry(ConsoleLevel.Error, "Couldn't save input actions: " + ex.Message, "Anvil:Input");
         }
+    }
+
+    // -------- Cutscenes (Window > Cutscenes, Content/Cutscenes/*.cutscene) --------
+
+    /// <summary>The cutscene maker docked above Console and Assets; created the first time it opens.</summary>
+    [ObservableProperty] private CutscenesViewModel? _cutsceneEditor;
+    [ObservableProperty] private bool _isCutscenePanelOpen;
+
+    // -------- Bottom panels: minimised ones show only their header --------
+
+    [ObservableProperty] private bool _isConsoleMinimized;
+    [ObservableProperty] private bool _isAssetsMinimized;
+
+    internal void LogUpdate(string message, bool failed) =>
+        AddConsoleEntry(failed ? ConsoleLevel.Warn : ConsoleLevel.Log, message, "Anvil:Update");
+
+    private const string DocsUrl = "https://pmdroide.github.io/obsidian/#/docs/getting-started/introduction";
+
+    /// <summary>Help > Anvil Docs: opens the documentation site in the default browser.</summary>
+    [RelayCommand]
+    private void OpenDocs()
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(DocsUrl) { UseShellExecute = true }); }
+        catch (Exception ex) { AddConsoleEntry(ConsoleLevel.Error, $"Couldn't open {DocsUrl}: {ex.Message}", "Anvil"); }
+    }
+
+    [RelayCommand]
+    private void ToggleConsole() => IsConsoleMinimized = !IsConsoleMinimized;
+
+    [RelayCommand]
+    private void ToggleAssets() => IsAssetsMinimized = !IsAssetsMinimized;
+
+    private CutscenesViewModel EnsureCutsceneEditor()
+    {
+        if (CutsceneEditor != null) return CutsceneEditor;
+        var vm = new CutscenesViewModel(_bridge, () => IsPlaying,
+            (message, error) => AddConsoleEntry(error ? ConsoleLevel.Error : ConsoleLevel.Log, message, "Anvil:Cutscenes"),
+            startPlayMode: () => { if (!IsPlaying) TogglePlay(); },
+            stopPlayMode: () => { if (IsPlaying) TogglePlay(); },
+            selectedObject: () => SelectedObject?.EngineId);
+        vm.CloseAction = () => IsCutscenePanelOpen = false;
+        return CutsceneEditor = vm;
+    }
+
+    /// <summary>Window > Cutscenes: shows or hides the docked cutscene maker.</summary>
+    [RelayCommand]
+    private void OpenCutscenes()
+    {
+        EnsureCutsceneEditor();
+        IsCutscenePanelOpen = !IsCutscenePanelOpen;
+    }
+
+    /// <summary>Assets double-click on a .cutscene: opens the panel on that file.</summary>
+    public bool OpenCutsceneAsset(AssetNode? node)
+    {
+        if (node?.Kind != AssetKind.Cutscene) return false;
+        EnsureCutsceneEditor().Open(node.RelativePath);
+        IsCutscenePanelOpen = true;
+        return true;
+    }
+
+    // Hiding the panel ends the viewport preview (overlay, sounds) and gives the editor camera back; showing it
+    // previews the playhead again.
+    partial void OnIsCutscenePanelOpenChanged(bool value)
+    {
+        if (!value) CutsceneEditor?.EndPreview();
+        else CutsceneEditor?.ResumePreview();
     }
 
     // -------- Project settings (Edit > Project Settings, Delete Project) --------
@@ -1153,6 +1306,7 @@ public partial class MainWindowViewModel : ViewModelBase
             [".obsc"] = AssetKind.Scene,
             [Engine.Logic.Prefab.Extension] = AssetKind.Prefab,
             [Engine.Recources.MaterialAsset.Extension] = AssetKind.Material,
+            [Engine.Logic.Cutscene.Extension] = AssetKind.Cutscene,
         };
 
     // Folders the user has expanded, by relative path, so rebuilds keep the tree open.

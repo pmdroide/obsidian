@@ -1,18 +1,23 @@
 import {
-  Boxes, Code2, Image, Joystick, Monitor, PackageOpen, Pencil,
+  Atom, Bot, Boxes, Code2, Image, Joystick, Monitor, PackageOpen, Pencil,
   PersonStanding, Rocket, Volume2, BookOpen,
 } from 'lucide-react';
 
 export const GITHUB_URL = 'https://github.com/pmdroide/obsidian';
 
+export const RELEASES_URL = `${GITHUB_URL}/releases/latest`;
+export const REPO_API_URL = 'https://api.github.com/repos/pmdroide/obsidian';
+
 export const TOPICS = [
   { id: 'getting-started', label: 'Getting Started', icon: Rocket },
+  { id: 'mcp', label: 'AI & MCP', icon: Bot },
   { id: 'scene', label: 'Scene', icon: Boxes },
   { id: 'code', label: 'Code', icon: Code2 },
   { id: 'editor', label: 'Editor', icon: Pencil },
   { id: 'assets', label: 'Assets', icon: PackageOpen },
   { id: 'rendering', label: 'Rendering', icon: Image },
   { id: 'gameplay', label: 'Gameplay & Input', icon: Joystick },
+  { id: 'physics', label: 'Physics & Destruction', icon: Atom },
   { id: 'animation', label: 'Animation', icon: PersonStanding },
   { id: 'ui', label: 'UI', icon: Monitor },
   { id: 'sound', label: 'Sound', icon: Volume2 },
@@ -37,12 +42,42 @@ const PAGE_METADATA: Record<string, PageMetadata> = {
   'Persistent_GameObjects.md': { topic: 'scene', slug: 'persistent-gameobjects', title: 'Persistent GameObjects' },
   'Script_Behaviours.md': { topic: 'code', slug: 'script-behaviours', title: 'Script Behaviours' },
   'Editor_Architecture.md': { topic: 'editor', slug: 'architecture', title: 'Anvil Editor Architecture' },
-  'Editor_MCP.md': { topic: 'editor', slug: 'mcp', title: 'Editor MCP Server' },
+  'Editor_MCP.md': { topic: 'mcp', slug: 'reference', title: 'MCP Server Reference' },
   'Importing Structure.md': { topic: 'assets', slug: 'importing', title: 'Importing Assets' },
   'Material_Component.md': { topic: 'rendering', slug: 'materials', title: 'Materials & Water' },
   'Scene_Lighting_and_Fog.md': { topic: 'rendering', slug: 'lighting-and-fog', title: 'Scene Lighting & Fog' },
   'Input Architecture.md': { topic: 'gameplay', slug: 'input', title: 'Input Architecture' },
   'Steam_Multiplayer.md': { topic: 'gameplay', slug: 'steam-multiplayer', title: 'Steam Multiplayer' },
+  'Networking_Scripting.md': { topic: 'gameplay', slug: 'networking', title: 'Networking from Scripts' },
+  'Releasing.md': { topic: 'exporting-standalone', slug: 'releasing', title: 'Releasing Anvil' },
+  'Model_Editor.md': { topic: 'editor', slug: 'model-editor', title: 'Model Editor & Texture Painting' },
+  'Map_Editor.md': { topic: 'editor', slug: 'map-editor', title: 'Map Editor' },
+  'Cutscenes.md': { topic: 'editor', slug: 'cutscenes', title: 'Cutscenes' },
+  'Generated_Materials.md': { topic: 'assets', slug: 'generated-materials', title: 'Generated Materials' },
+  'Prefabs.md': { topic: 'scene', slug: 'prefabs', title: 'Prefabs' },
+  'Layers_Tags_and_Roles.md': { topic: 'scene', slug: 'layers-tags-roles', title: 'Layers, Tags & Roles' },
+  'Voxel_World.md': { topic: 'scene', slug: 'voxel-world', title: 'Voxel World' },
+  'Water.md': { topic: 'rendering', slug: 'water', title: 'Water' },
+  'Weather.md': { topic: 'rendering', slug: 'weather', title: 'Weather' },
+  'Foliage_Wind.md': { topic: 'rendering', slug: 'foliage', title: 'Foliage & Wind' },
+  'Particle_Systems.md': { topic: 'rendering', slug: 'particles', title: 'Particle Systems' },
+  'Lightmaps.md': { topic: 'rendering', slug: 'lightmaps', title: 'Lightmaps' },
+  'Level_of_Detail.md': { topic: 'rendering', slug: 'lod', title: 'Level of Detail' },
+  'Source2_Look.md': { topic: 'rendering', slug: 'source2-look', title: 'Source 2 Look' },
+  'Render_Features.md': { topic: 'rendering', slug: 'render-features', title: 'Render Features' },
+  'Performance.md': { topic: 'rendering', slug: 'performance', title: 'Performance' },
+  'Input_Actions.md': { topic: 'gameplay', slug: 'input-actions', title: 'Input Actions' },
+  'NPC_Navigation.md': { topic: 'gameplay', slug: 'npcs', title: 'NPCs & Navigation' },
+  'Save_Data.md': { topic: 'gameplay', slug: 'save-data', title: 'Save Data' },
+  'Breakables.md': { topic: 'physics', slug: 'breakables', title: 'Breakables' },
+  'Breakable_Glass.md': { topic: 'physics', slug: 'glass', title: 'Breakable Glass' },
+  'Destructible_Structures.md': { topic: 'physics', slug: 'destructible', title: 'Destructible Structures' },
+  'Dismemberment.md': { topic: 'physics', slug: 'dismemberment', title: 'Dismemberment' },
+  'Cloth.md': { topic: 'physics', slug: 'cloth', title: 'Cloth' },
+  'Bottle_Liquid.md': { topic: 'physics', slug: 'liquid', title: 'Bottle Liquid' },
+  'UI_Components.md': { topic: 'ui', slug: 'components', title: 'UI Components' },
+  'Audio_Spatial_and_Reverb.md': { topic: 'sound', slug: 'spatial-and-reverb', title: 'Spatial Audio & Reverb' },
+  'Audio_Volume.md': { topic: 'sound', slug: 'volume', title: 'Audio Volume' },
   'Collisions_and_Interaction.md': { topic: 'gameplay', slug: 'collisions-and-interaction', title: 'Collisions & Interaction' },
   'Skeletal_Animation.md': { topic: 'animation', slug: 'skeletal-animation', title: 'Skeletal Animation' },
   'Ragdoll_Physics.md': { topic: 'animation', slug: 'ragdolls', title: 'Ragdoll Physics' },
@@ -85,12 +120,25 @@ const starterPages: DocPage[] = Object.entries(STARTER_MARKDOWN).map(([path, con
   };
 });
 
+const mcpInstall = import.meta.glob('./markdown/mcp/install.md', {
+  query: '?raw', import: 'default', eager: true,
+}) as Record<string, string>;
+
+const mcpPages: DocPage[] = Object.values(mcpInstall).map((content) => ({
+  slug: 'mcp/install', topic: 'mcp', title: 'Install the MCP server',
+  content, filename: 'mcp/install.md', source: 'Docs/website/src/markdown/mcp/install.md',
+}));
+
+/** Addresses that moved, so old bookmarks keep working. */
+export const DOC_ALIASES: Record<string, string> = { 'editor/mcp': 'mcp/reference' };
+
 const STARTER_ORDER = ['getting-started/introduction', 'getting-started/first-steps', 'getting-started/reporting-issues'];
 
-export const DOC_PAGES = [...starterPages, ...enginePages].sort((a, b) => {
+export const DOC_PAGES = [...starterPages, ...mcpPages, ...enginePages].sort((a, b) => {
   const topicOrder = TOPICS.findIndex((topic) => topic.id === a.topic) - TOPICS.findIndex((topic) => topic.id === b.topic);
   if (topicOrder) return topicOrder;
   if (a.topic === 'getting-started') return STARTER_ORDER.indexOf(a.slug) - STARTER_ORDER.indexOf(b.slug);
+  if (a.topic === 'mcp') return Number(b.slug === 'mcp/install') - Number(a.slug === 'mcp/install');
   return a.title.localeCompare(b.title);
 });
 

@@ -19,9 +19,44 @@ using Microsoft.Xna.Framework.Input;
 using GameComponent = Engine.Components.GameComponent;
 
 // Integration checks without a graphics device or a test-framework dependency.
+if (args.Contains("--networking"))
+{
+    NetworkingChecks.Run();
+    return;
+}
+if (args.Contains("--destruction"))
+{
+    DestructionChecks.Run();
+    if (args.Contains("--graphics")) MaterialGraphicsChecks.Run(destructionOnly: true);
+    return;
+}
+if (args.Contains("--modelgen"))
+{
+    ModelGenChecks.Run();
+    PaintChecks.Run();
+    SpecDocumentChecks.Run(); MapChecks.Run();
+    if (args.Contains("--graphics")) MaterialGraphicsChecks.Run(modelGenOnly: true);
+    Console.WriteLine("ModelGen checks passed.");
+    return;
+}
 if (args.Contains("--mcp"))
 {
     McpChecks.Run();
+    return;
+}
+if (args.Contains("--audio-checks"))
+{
+    AudioChecks.Run();
+    return;
+}
+if (args.Contains("--cutscenes"))
+{
+    CutsceneChecks.Run();
+    return;
+}
+if (args.Contains("--profiler"))
+{
+    FrameProfilerChecks.Run();
     return;
 }
 if (args.Contains("--liquid"))
@@ -101,7 +136,7 @@ mainVm.OpenWorkspaceTabCommand.Execute("Environment");
 Check(mainVm.IsWorkspaceEnvironmentView && ReferenceEquals(mainVm.Environment, environmentEditor),
     "reopening a closed panel preserves its editor state");
 mainVm.CloseWorkspaceTabCommand.Execute(mainVm.SelectedWorkspaceTab);
-Check(mainVm.IsWorkspaceClassificationsView, "closing the last selected tab selects its left neighbor");
+Check(mainVm.IsWorkspaceMapEditorView, "closing the last selected tab selects its left neighbor");
 mainVm.OpenWorkspaceTabCommand.Execute("Engine");
 var nextTab = mainVm.WorkspaceTabs[1];
 mainVm.CloseWorkspaceTabCommand.Execute(engineTab);
@@ -569,6 +604,7 @@ if (args.Contains("--audio"))
     Channel(spawnedAudio).Native.getAudibility(out float audibility);
     Check(spawnedAudio.IsPlaying && audibility > 0.99f, "a freshly spawned gameobject's 3D audio plays at full volume nearby");
     spawnedAudio.OnStop();
+    AudioChecks.RunLive(manager);
 
     string unique = "anvil-audio-" + Guid.NewGuid().ToString("N");
     string sourceRoot = Path.Combine(Path.GetTempPath(), unique);
@@ -603,8 +639,12 @@ if (args.Contains("--audio"))
     }
 }
 
+ModelGenChecks.Run();
+PaintChecks.Run();
+SpecDocumentChecks.Run(); MapChecks.Run();
 ScriptBehaviourChecks.Run();
 ScriptTimingChecks.Run();
+NetworkingChecks.Run();
 GameObjectMenuChecks.Run();
 SpotLightChecks.Run();
 ScriptFieldChecks.Run();
@@ -630,15 +670,19 @@ CollisionChecks.Run();
 ClothChecks.Run();
 GlassChecks.Run();
 BreakableChecks.Run();
+DismemberChecks.Run();
 NpcChecks.Run();
 LodChecks.Run();
 FoliageChecks.Run();
 LiquidChecks.Run();
+AudioChecks.Run();
+CutsceneChecks.Run();
 FogChecks.Run();
 Source2LookChecks.Run();
 LightmapChecks.Run();
 ParticleChecks.Run();
 VoxelChecks.Run();
+DestructionChecks.Run();
 GridChecks.Run();
 RenderFeatureChecks.Run();
 SaveDataChecks.Run();
@@ -648,7 +692,11 @@ ClassificationChecks.Run();
 McpChecks.Run();
 MaterialAssetChecks.Run();
 TexGenChecks.Run();
+TexGenChecks.RunBridge(bridge, Publish);
+TexGenMcpChecks.Run(bridge, Publish);
 PauseChecks.Run();
+FrameProfilerChecks.Run();
+PlayLoopChecks.Run();
 BuildChecks.Run();
 if (args.Contains("--input-native")) InputDeviceChecks.RunNative();
 if (args.Contains("--steam-native")) SteamChecks.RunNative();

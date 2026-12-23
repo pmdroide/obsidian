@@ -1,0 +1,14 @@
+{
+ "core": [
+  { "name": "LookDev", "scene": "Scenes/LookDev.obsc" },
+  { "name": "SceneLoadingArena", "scene": "Scenes/SceneLoadingArena.obsc" },
+  { "name": "PunchTest", "scene": "Scenes/PunchTest.obsc" },
+  { "name": "DemolitionTest", "scene": "Scenes/DemolitionTest.obsc" },
+  { "name": "VoxelTest", "scene": "Scenes/VoxelTest.obsc" },
+  { "name": "WaterTest", "scene": "Scenes/WaterTest.obsc" },
+  { "name": "FoliageTest", "scene": "Scenes/FoliageTest.obsc" },
+  { "name": "NpcTest", "scene": "Scenes/NpcTest.obsc" },
+  { "name": "ParticleTest", "scene": "Scenes/ParticleTest.obsc" },
+  { "name": "WeatherTest", "scene": "Scenes/WeatherTest.obsc" }
+ ]
+}

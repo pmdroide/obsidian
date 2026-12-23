@@ -159,7 +159,7 @@ namespace Engine.Renderer.RenderModules.Signed_Distance_Fields
             {
                 BasicEntity entity = entities[index];
 
-                if (entity.SignedDistanceField.IsUsed)
+                if (entity.SignedDistanceField?.IsUsed == true)
                 {
                     _instanceInverseMatrixArray[i] = entity.WorldTransform.InverseWorld;
                     _instanceScaleArray[i] = entity.WorldTransform.Scale;

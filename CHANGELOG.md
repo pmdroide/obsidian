@@ -1,5 +1,570 @@
 # Changelog
 
+## Docs: editors, painting and new diagrams (2026-12-23)
+
+- Website: every engine guide is filed under a topic, with a new Physics & Destruction topic; Model Editor & Texture Painting and Map Editor are under Editor.
+- README: features table. Model and Map Editor guides: textures section and cross-links. `Editor_Architecture.md`: content editors table, fixed diagram links.
+- Both Excalidraw diagrams updated: current render order and systems; model, paint, map, material, MCP and updater wiring.
+- Versions: Obsidian 1.30.2.
+- Claude
+
+## Docs: setup, updates and multiplayer across the docs (2026-12-23)
+
+- Website: First Steps and Introduction cover the setup program, editor updates and multiplayer; Networking and Releasing are filed under their topics.
+- `Repo_Map.md`: setup and updater files. `Releasing.md`: removed the old version number in the tag example.
+- Versions: Obsidian 1.30.1.
+- Claude
+
+## Added: editor updater (2026-12-23)
+
+- Anvil checks the latest GitHub release at startup and from **Help > Check for Updates**, and offers to update and restart.
+- `obsidian-setup --update [--wait-pid id]`: moves the source and the editor to the latest release, keeping local changes.
+- Anvil's version now comes from `README.md` at build time. Builds from source only report a new version.
+- Setup checks cover the version comparison and the source update.
+- Versions: Obsidian 1.30.0, Editor 1.20.0.
+- Claude
+
+## Docs: Steam multiplayer (2026-12-23)
+
+- `Steam_Multiplayer.md`: test status, gamepad steps, packaging with the `.bat` files, manual and scripted tests, common problems. Fixed: the scripted test needs `--shot`.
+- `Networking_Scripting.md`: background behaviour and what the sample shows now. Steam `README.md`: pointer to packaging.
+- `RESULTS.md` and `ISSUES.md`: play by hand reported working.
+- Versions: Obsidian 1.29.1.
+- Claude
+
+## Added: gamepad controls for MultiplayerTest (2026-12-23)
+
+- Xbox / ROG Ally: left stick move (pulled back walks backwards), right stick camera, A jump, X dash, B push, Y dance, RT run; D-pad host, join, invite, leave; View connects Steam.
+- The on-screen hints switch between keyboard and gamepad.
+- Rebuilt `C:\Dev\ObsidianP2P` and added `manual.bat` (starts at the main menu, for testing by hand).
+- Recorded that the Steam test ran on one network. Not tried on a real controller yet.
+- Versions: Obsidian 1.29.0.
+- Claude
+
+## Tested: Steam P2P between two accounts (2026-12-23)
+
+- The scripted two-player test passed over Steam: messages, RPCs, variables, animations, dash, push and leaving.
+- Added `Docs/Research/SteamP2P/host.json` and `join.json`; updated `RESULTS.md` and `ISSUES.md`. No code changed.
+- Versions: Obsidian 1.28.1.
+- Claude
+
+## Added: animated players and a scripted two-player test for Steam P2P (2026-12-23)
+
+- The standalone game keeps updating in the background while in a lobby, and ignores keyboard, mouse and gamepad there.
+- **MultiplayerTest**: players are animated characters in their colour (capsules when the model is missing): walk, run (Shift), walk back, dance (F), dash (Q), and a push (E) that the host checks. Lobby key is now `obsidian-players-v3`.
+- `--net-test host|join [--net-seconds n] [--net-report file]`: runs the scene by itself and writes a JSON report.
+- Checks: the probe over a sound and a lossy link, the state byte, dash and push rules.
+- Not run over Steam yet; see `Docs/Research/SteamP2P/RESULTS.md`.
+- Versions: Obsidian 1.28.0.
+- Claude
+
+## Added: Steam P2P test plan (2026-12-23)
+
+- `Docs/Research/SteamP2P/PLAN.md`: how to test `NetworkSession` between two real Steam accounts with the MultiplayerTest scene. Plan only, no code changed.
+- Claude
+
+## Added: model tool from the command line; painted guns (2026-12-23)
+
+- `Engine.exe --model <spec or name>... [--preview out.png] [--import] [--size n]`: build report, preview and import without the editor.
+- The preview "sheet" leaves out the 1.75 m figure for models under 0.3 m wide and tall, so small props are no longer a few pixels.
+- The pistol and shotgun are painted (brushed and worn metal, wood grain, grip checkering, slide and pump grooves).
+- Removed the duplicate `Content/ModelSpecs/pistol.omodel` and `shotgun.omodel`; the sources are beside the imported models.
+- Versions: Obsidian 1.27.0, Editor 1.19.1.
+- Claude
+
+## Added: pistol and shotgun, Anvil Docs link, resizable sidebar (2026-12-23)
+
+- **PunchDemolition** has a pistol and a shotgun (`punch-gun` script): 1 fists, 2 pistol, 3 shotgun, click to fire. Shot force adds up per head, arm and leg until it comes off; twice a limb's toughness at once takes the whole limb. Walls break and props are thrown.
+- Gun models `pistol` and `shotgun` (made with the model tool); sounds `pistol.wav`, `shotgun.wav`.
+- Anvil: **Help > Anvil Docs** opens the documentation site. The right sidebar (Hierarchy and Inspector) is resizable.
+- Versions: Obsidian 1.26.0, Editor 1.19.0.
+- Claude
+
+## Added: cutscene scene auto-load, minimizable bottom panels (2026-12-23)
+
+- A cutscene records its scene (**Scene** box, `"Scene"` in the file). Opening one while no scene is loaded loads it; Save fills an empty box with the open scene.
+- The preview at 0 s no longer draws the opening fade, so the first shot is visible.
+- Anvil: Console and Assets have a minimize button (also **Window > Console / Assets**).
+- Versions: Obsidian 1.25.0, Editor 1.18.0.
+- Claude
+
+## Improved: cutscene maker (2026-12-23)
+
+- Timeline: separate Subtitle, Fade, Sound and Message lanes, so labels no longer cover each other.
+- Camera key and event rows are one line each and the panel opens taller, so about three of each show instead of one.
+- The playhead follows **Play with Scene**, and **From playhead** starts it part-way (`Cutscenes.Play(cutscene, startAt)`).
+- Added undo/redo, **Duplicate**, previous/next marker buttons, **Aim at Selection** and keyboard shortcuts ([Cutscenes.md](Docs/markdown/Cutscenes.md)). **Set Selected from View** is now **Set from View**.
+- Punch intro: the player now has a jump pose and bends its knees on landing, posed from bones (`PunchIntroScript.cs`).
+- Versions: Obsidian 1.24.0, Editor 1.17.0.
+- Claude
+
+## Added: intro cutscene for the punch game (2026-12-23)
+
+- `PunchTest` opens with `Content/Cutscenes/PunchIntro.cutscene` (8 s, skippable): a portal opens at the edge of the roof, the player jumps out of it, and the camera moves into the first-person view as the game starts.
+- New script **Punch Intro** (`PunchIntroScript.cs`, on the Game Manager): builds the portal and a Y Bot stand-in from the cutscene's Message events. New sound `Audio/Punch/portal.wav`.
+- The player (input, HUD, fists, capsule) and the waves wait while a cutscene plays. Restarting with R skips the intro.
+- Fixed: Anvil's **Play with Scene** stopped Play after about a second when a script in the scene played the same cutscene. `Cutscenes.Play(name)` now keeps a copy of that file which started in the same frame.
+- Version: Obsidian 1.23.0.
+- Claude
+
+## Added: setup program (2026-12-23)
+
+- `Tools/Setup` (`obsidian-setup.exe`): downloads the source, installs Git and the .NET SDK if missing, installs or builds the Anvil editor, adds the FMOD DLLs and a desktop shortcut. `--check` reports what is missing, `--fmod-only` repairs an existing checkout.
+- FMOD is not bundled or downloaded, because of its license: setup finds the copy you got from fmod.com, checks that it is 2.02.25 x64 and copies it.
+- `Tools/Scripts/build-setup.ps1`, `Tests/Setup`; the release guide covers the new file.
+- Fixed: the audio log named the wrong FMOD version (2.02.37 instead of 2.02.25). `setup_fmod.md` had the wrong folders.
+- Version: Obsidian 1.22.0.
+- Claude
+
+## Changed: website and docs redesign (2026-12-22)
+
+- `Docs/website`: the colours and font of the Anvil editor, a new home page with an editor screenshot, dark by default.
+- Header: GitHub button with a live star count, Download button to the latest GitHub release.
+- Docs: new **AI & MCP** topic with an install guide; the MCP server reference moved there (old `editor/mcp` links still work).
+- Claude
+
+## Added: release guide (2026-12-22)
+
+- Added `Docs/markdown/Releasing.md`: how people and agents build, package, test and publish the Anvil editor and the MCP installer on GitHub. Linked from the README, `Engine_Wiring.md` and `Docs/Agent/Recipes.md`.
+- Claude
+
+## Fixed: speckle and stripes on reflective surfaces (2026-12-22)
+
+- Screen-space reflections: 32 steps and 6 bisections instead of 3 and 3, 0.3 m thickness instead of 70, rays that follow the material's GGX lobe, a frame counter for the noise, and the hit read where it was last frame (with TAA).
+- Resolve: weighted by normal and roughness, no blur on mirrors, wider step with TAA off.
+- Anvil: **Thickness (m)** next to the SSR sample fields.
+- LookDev: pixels changing between two frames fell from 3 888 to 416; SSR costs 0.58 ms at 1920x1080 on an RTX 3060 (was 0.12 ms), and the resolve about 0.17 ms more.
+- Plan `Docs/Research/ReflectionNoise/PLAN.md`. A moving camera has not been tried.
+- Version: Obsidian 1.21.1, Editor 1.16.1.
+- Claude
+
+## Planned: reflection noise fix (2026-12-22)
+
+- Added `Docs/Research/ReflectionNoise/PLAN.md` with a tested prototype shader: the speckle and stripes on reflective surfaces come from screen-space reflections (3 march steps, depth constants of 50-70 m, poor random rays). No engine code changed.
+- Claude
+
+## Added: animated UI components and showcase (2026-12-22)
+
+- Vista: transforms, `@keyframes`, rounded corners, box shadows, blur, glass, gradient text, custom properties, pointer and focus handling, and a component system (`Docs/markdown/UI_Components.md`).
+- Components: animated text, six shader backgrounds, reveal/tilt/spotlight/magnetic and other behaviours, scroll view, marquee, dock, slider, page transition, focus ring.
+- Example: `Scenes/UIShowcase.obsc`, a landing page for a made-up game, and `UI/ComponentGallery.xml`.
+- Fixed: the standalone game crashed writing `cube.sdft` when started from another folder (`dotnet run` from the repo root).
+- No automated checks were written or run (owner's request); looked at in captured pictures only.
+- Version: Obsidian 1.21.0.
+- Claude
+
+## Faster: script update and standalone editor snapshots (2026-12-22)
+
+- The script update no longer searches the entity list for every entity: 4 000 static cubes went from 22.6 to 7.2 ms a frame.
+- The standalone game no longer builds editor snapshots every 6th frame, which removes a spike of up to 30 ms in large scenes.
+- Measurements in `Docs/Research/Performance/RESULTS.md` (phase 4). Checks: `Tests/Components/PlayLoopChecks.cs`.
+- Version: Obsidian 1.20.1.
+- Claude
+
+## Added: frame profiler, benchmark runs and stress tests (2026-12-22)
+
+- Plan `Docs/Research/Performance/PLAN.md` phases 1-3. Numbers and a proposed fix order are in `Docs/Research/Performance/RESULTS.md`; nothing is optimised yet.
+- Engine: a CPU and GPU frame profiler with scopes over update, physics, components and every render pass, listed on screen with `d_profiler`; `Engine.exe --bench` writes frame times, scopes and memory to JSON and CSV.
+- `Tools/Bench/`: `bench.py` (run, compare, report, stress, sweep, soak), `scenes.py` (12 stress scenarios), `suites.json`.
+- Removed the old `d_profile*` settings and the commented-out timers in the renderer.
+- Fixed: `--set` of a setting that writes into a shader (such as `g_ssao_draw`) crashed the engine at start.
+- Checks: `Tests/Components/FrameProfilerChecks.cs`. Docs: `Docs/markdown/Performance.md`.
+- Version: Obsidian 1.20.0 (Editor unchanged).
+- Claude
+
+## Planned: animated UI components and showcase (2026-12-22)
+
+- `Docs/Research/AnimatedUI/PLAN.md`: transforms, keyframes, rounded corners, blur and shaders for Vista, a component library (animated text, shader backgrounds, tilt, reveal, scrolling) and a landing-page style example scene. Nothing is built yet.
+- No version change (plan only).
+- Claude
+
+## Planned: performance benchmark and stress tests (2026-12-22)
+
+- `Docs/Research/Performance/PLAN.md`: a CPU and GPU frame profiler, `Engine.exe --bench`, a runner that compares builds and finds the engine's limits, then fixes ordered by what the numbers show. Nothing in the engine is built yet.
+- `ISSUES.md`: three likely performance problems found by reading the code, not measured.
+- No version change (plan only).
+- Claude
+
+## Added: texture painting for 3D models, Move/Rotate/Size buttons (2026-12-21)
+
+- Plan `Docs/Research/ModelGen/PLAN.md` phases 11-13. Gaps are in `Docs/Research/ModelGen/PROGRESS.md`.
+- `.omodel` gains `texture` and `paint` layers (fill, gradient, stripes, noise, edges, stroke, pixels, brush) in a `default` and a `pixel` style, and a `layer` edit operation.
+- Engine: one texture atlas per model, a CPU painter, base colour, roughness and metallic textures in the preview and on import.
+- Anvil: **Paint** mode in the Model Editor (layer list, ready-made layers, palettes, brush, eraser, fill, line, colour picker, mirror, flat texture view; the mouse pointer is a brush or an eraser with those tools) and **Move**, **Rotate**, **Size** buttons.
+- MCP: `models_preview` views `texture` and `texture_grid`; `models_get_schema` topics `painting` and `pixel_art`. No new tools.
+- Samples `chest_default` and `chest_pixel`; `Content/ModelSpecs/paint/` holds the ready-made layers and palettes.
+- Version: Obsidian 1.19.0, Editor 1.16.0.
+- Claude
+
+## Planned: texture painting for 3D models (2026-12-21)
+
+- `Docs/Research/ModelGen/PLAN.md` Part C (phases 11-13): paint layers on materials and parts, a `default` and a `pixel` style, painting by hand in the Model Editor, and the same for assistants through the existing `models_*` tools. Nothing in the engine or editor is built yet.
+- Two example models with the same shapes, `Docs/Research/ModelGen/examples/chest_default.omodel` and `chest_pixel.omodel`, with pictures from a small prototype (`paint_prototype.py`).
+- No version change (plan only).
+- Claude
+
+## Added: Map Editor and map MCP tools (2026-12-21)
+
+- Plan `Docs/Research/ModelGen/PLAN.md` phases 5-9 (levels). Progress, measurements and gaps are in `Docs/Research/ModelGen/PROGRESS.md`.
+- New `.omap` format (`Docs/Agent/Map_Authoring.md`): rooms, walls, doors, windows, floors, stairs, terrain, paths, water, props, scatter, structures, lights, zones, spawns and repeated groups. Six templates in `Content/Maps/Templates`.
+- Engine: map compiler, playability check, scene sync that keeps gameobject IDs and hand-added components, scene files that link to their map, asset sizes and scene pictures over the bridge.
+- Anvil: **Map Editor** tab with a plan beside the live 3D view, drawing tools, properties, outline with locks, issues with fixes, history and JSON; **Detach from Map** in the Hierarchy.
+- MCP: 10 new tools (`maps_*`, `scene_open`, `scene_capture`, `assets_describe`), 31 in total; `documents_undo` covers maps.
+- Fixed: the signed distance field pass threw every frame when a scene held a model made in memory (maps, generated models), so the viewport stopped updating.
+- Docs: `Docs/markdown/Model_Editor.md`, `Docs/markdown/Map_Editor.md`.
+- Version: Obsidian 1.18.0, Editor 1.15.0.
+- Claude
+
+## Added: Model Editor and model MCP tools (2026-12-21)
+
+- Plan `Docs/Research/ModelGen/PLAN.md` phases 0-4 (3D models). The Map Editor (Part B) is not built yet; progress and gaps are in `Docs/Research/ModelGen/PROGRESS.md`.
+- New `.omodel` format (`Docs/Agent/Model_Authoring.md`): boxes, cylinders, spheres, capsules, toruses, lathe, extrude, sweep and raw meshes, placed on each other, repeated, mirrored and grouped, with named parameters. Six samples in `Content/ModelSpecs`.
+- Engine: shared spec documents (operations, undo, conflict detection, recovery), mesh builder, live preview renderer with captured view sheets, import through the content pipeline with the spec kept beside the model, bridge calls.
+- Anvil: **Model Editor** tab (Window menu, or Assets right-click > Open in Model Editor / New Model...): shape palette, part tree, preview with move/rotate/size handles and snapping, property fields and parameter sliders, profile editor, JSON pane, history, Import as Asset and Place in Scene.
+- MCP: 8 new tools (`models_*`, `documents_undo`), 21 in total; an assistant's changes show in the editor with a dot on the tab.
+- Version: Obsidian 1.17.0, Editor 1.14.0.
+- Claude
+
+## Planned: Model Editor and Map Editor (2026-12-21)
+
+- `Docs/Research/ModelGen/PLAN.md` extended; nothing is built yet. Part A (3D models) is now a mouse-driven Model Editor instead of a JSON viewer: shape palette, drag handles, sliders for named numbers, profile drawing, and placing parts on each other's faces.
+- New Part B: a Map Editor for rooms, doors, stairs, terrain, paths, props, scatter, lights and zones in `.omap` files, with a top-down plan next to the 3D viewport and a check that a player can reach every room.
+- Both share one document with small edit operations, undo and conflict detection, so a person and an assistant can work on the same model or map. New MCP tools are planned for both, plus `scene_open`, `scene_capture` and `assets_describe`.
+- No version change (plan only).
+- Claude
+
+## Added: destruction effects, plan 8.5 (2026-12-21)
+
+- New `DestructionEffects` (`DestructibleSystem.Effects`): shake events (`Shaken`, `Thumped`), sounds with a limit of 6 voices per half second, and dust clouds (at most 12, none within 2 m of a live one). All cosmetic; `Falloff` fades shake to 0 at the range.
+- Collapse: every failure that gives way shakes the world (strength from mass, 2.5 s, 40 m), a rumble sound and a large dust cloud at the building's base (at most every 3 s), and a field-of-view kick for the player within 35 m.
+- Warning: an overloaded place now creaks for 0.8-1.6 s (was 0.3-1.0 s) before it gives way, with a creak sound every 1.2 s, a light shake (25 m), dust and one or two falling chips.
+- Landing: a big piece landing (above 3000 J) thumps with a pitch from its mass, shakes (15 m, 0.4 s), throws up a cloud and makes loose props within 6 m hop.
+- Punching or breaking voxels plays a crumble (stone, brick, plaster) or a wood crack, at most 10 per second per structure.
+- `DestructibleComponent.EffectsScale` (0-2, Anvil inspector "Effects Scale"): 0 turns this structure's shake, sounds and big clouds off; it never changes what falls.
+- `PunchPlayerScript`: camera tremble and roll while the ground shakes, `QuakeScale` field (0 = off), FOV kick.
+- 11 new sounds in `Engine/Content/Audio/Destruction/` from `Tools/Scripts/generate_punch_sounds.py`.
+- Checks: shake falloff, three heavy punches in a row digging into a pillar, and (with `--graphics`) that a collapse shakes. The graphics run could not start on this machine (Shaders static initializer failed), so those two are not run yet.
+- Not done: slow-motion beat (no time scale in the engine), hanging haze after a collapse, a play-through.
+- Version: Obsidian 1.16.0, Editor 1.13.0.
+- Claude
+
+## Fixed: punches stopped digging into concrete pillars (2026-12-21)
+
+- Punch power was too low: concrete needs 4, and a heavy punch of power 4 only broke voxels at the exact centre of the hit, then nothing once a small dent existed. Heavy punches are now power 6 and light punches power 3 (`StructureHeavyPower`, `StructureLightPower` in `PunchPlayerScript`), so a heavy punch digs concrete about 0.25 m wide and deep each time and a pillar goes in a few hits.
+- New plan task 8.5 (ground shake, collapse warning, dust clouds, sounds, FOV kick) written in `Docs/Research/PunchGame/PLAN.md`; not built yet.
+- Version: Obsidian 1.15.1, Editor 1.13.0. Not played yet, only built.
+- Claude
+
+## Added: PunchDemolition level and navigation around destroyed buildings (2026-12-21)
+
+- New scene `Scenes/PunchDemolition.obsc` (in the scene list, `Tools/Scripts/generate_punch_demolition_scene.py`): the punch game at street level with a house, the pillar building with three enemies on its roof ("Roof Enemy 1..3", counted in wave 1), a water tower, crates and four spawn pads. At most 5 enemies at once. Knocking out a pillar brings the building down.
+- `PunchGameScript`: `MaxAlive` and `CollapseScore` fields; a collapsing building scores 500 once ("BUILDING DOWN"); hand-placed "Roof Enemy" objects count for wave 1.
+- `PunchPlayerScript`: `FallDamage` is a field (with `RoofHeight` 0 the roof-fall check is off); a player buried under rubble for 2 s is moved on top of it ("FREED").
+- Navigation: `ScenePhysics.StaticChanges` counts structure colliders added/removed; `Navigation` rebuilds the grid once a building has been quiet for 1 s (60 frames) instead of on every punch; resting pieces at least 0.5 m big block their footprint in `NavGrid` (`ScenePhysics.NavBlockers`). The rebuild is a full rebuild, not the regional `RebuildRegion` of the plan.
+- New check in `DestructionChecks` for the new scene. `PunchTest` is unchanged (its parapets/hut are not destructible yet).
+- Not done: crushing by falling pieces, landing on rubble counting for the fall burst, bodies through walls, `NavGrid.RebuildRegion`, performance targets, a play-through. Not played in the game yet.
+- Version: Obsidian 1.15.0, Editor 1.13.0.
+- Claude
+
+## Added: speed readout and third person toggle for the punch player (2026-12-21)
+
+- The punch HUD (`PunchGame.xml/.css`) shows `SPEED x.x m/s` (horizontal speed) above the key help line.
+- `PunchPlayerScript`: new `ThirdPerson` option (start in third person), `AllowViewToggle` (V switches first/third person while playing) and `ThirdPersonDistance`. The third person camera sits behind and slightly right of the player and stops short of walls. Punches, picking up props and the fists still come from the eye position.
+- DemolitionTest keeps first person at start, with the toggle on. Not played in the game yet, only built.
+- Version: Obsidian 1.14.2, Editor 1.13.0.
+- Claude
+
+## Added: bunny hop in the DemolitionTest scene (2026-12-21)
+
+- `PunchPlayerScript` has a `BunnyHop` option (off by default): hold Jump to hop again on the landing frame with no ground friction, and strafe in the air (move keys plus turning the view) to build speed, Source style. Tuned with `AirStrafeCap` and `AirStrafeAcceleration`.
+- `generate_demolition_scene.py` turns it on for the DemolitionTest player; the scene is regenerated.
+- Not played in the game yet, only built.
+- Version: Obsidian 1.14.1, Editor 1.13.0.
+- Claude
+
+## Added: destructible structures (2026-12-21)
+
+- New **Destructible** component (`destructible`, `DestructibleComponent`): a building of small voxels (0.2 m) from a `.structure` file or a filled mesh. Punches and blasts remove voxels, cut-off parts fall as rigid pieces and break on landing, and a load check (crush, hang, span, balance) makes a building collapse when its supports are overloaded. Docs: `Docs/markdown/Destructible_Structures.md`.
+  - `Engine/Destruction/`: `VoxelGrid`, `StructureFile`, `StructureAnalysis` (worker thread), `BoxMerger`, `GridVisual`, `FallingPiece`, `DestructibleStructure`, `DestructibleSystem` (`MainSceneLogic.Destructibles`), `ModelVoxelizer`, `StructureMaterials`.
+  - Voxel blocks Concrete, Plaster, Metal, RoofTile (numbers 11-14); `VoxelMesher` works on any `IVoxelSource`; `VoxelMaterialSet` split out of `VoxelSystem`.
+  - Physics: `PhysicsSystem` compound colliders, `ScenePhysics` owned compounds, piece masses, `DestructionContact` hook; shapes are now removed recursively.
+  - `ScriptBehaviour.Explode(point, radius, power)`; the punch player punches structures (light radius 0.3 power 2, heavy 0.5 power 4).
+  - Anvil inspector page for Destructible. Removed a duplicate Dismember inspector template in `MainWindow.axaml`.
+  - Content: eight `.structure` files, `Scenes/DemolitionTest.obsc` (in the scene list, `Tools/Scripts/generate_demolition_scene.py`), script `demolition-test`.
+  - New checks: `DestructionChecks` (`--destruction`, plus `--graphics` for the runtime: build, damage, collapse, Stop restore).
+- Not done yet: crushing people with pieces, navigation changes, the PunchDemolition level, destruction sounds and camera shake (see `Docs/Research/PunchGame/PROGRESS.md`).
+- Version: Obsidian 1.14.0, Editor 1.13.0.
+- Claude
+
+## Added: demolition phases in the punching game plan (2026-12-21)
+
+- `Docs/Research/PunchGame/PLAN.md` Part B (phases 6-9), with its tasks in `PROGRESS.md`: Teardown-like destructible buildings.
+  - Voxel structures with a new **Destructible** component: holes where you hit, cut-off parts fall as rigid pieces and break on landing.
+  - A load check (crush, span, balance), so knocking out one pillar can bring down a building.
+  - A `DemolitionTest` scene and a second level, `PunchDemolition`, where enemies fall with the building.
+- Plan only; no code changed, so there is no version bump.
+- Claude
+
+## Added: first-person punching game "Loose Limbs" and the Dismemberment component (2026-12-21)
+
+- **Dismemberment** component (`dismember`, `DismemberComponent`): bursts single ragdoll parts into Voronoi pieces with blood; falls bursts a limp character. Docs: `Docs/markdown/Dismemberment.md`.
+  - `Ragdoll.RemovePart`, `IsPartAlive`, `Contact`/`Pending`/`BodyRemoved` hooks; `RagdollComponent.RemovePart`.
+  - New `BodyPartMesh` (cuts a skinned mesh per part and caps it) and shared `DebrisPieces` (`FractureShatter` now uses it).
+  - Inspector page in Anvil.
+- First-person groundwork: per-camera `Camera.NearPlane` (saved in scenes), mouse capture (`GameInput.MouseCaptured`, `MouseLookDelta`), `ScenePhysics.RaycastBodyParts` + `RaycastHit.RagdollPart/BodyPart`, `NpcComponent.ModelYaw` (+ Anvil field), NPCs stop steering while limp.
+- New game content: `Scenes/PunchTest.obsc` (in the scene list), `Prefabs/PunchEnemy.prefab`, scripts `punch-player`, `punch-enemy`, `punch-game`, HUD `UI/PunchGame.xml/.css`, `Audio/Punch/*.wav`, generators `Tools/Scripts/generate_punch_scene.py` and `generate_punch_sounds.py`.
+- New component checks (`DismemberChecks`). Skipped from the plan: the custom fist model (fists are IsoSphere + Cube) and the haze light. The play-through and tuning are still open (see ISSUES.md).
+- Versions: Obsidian 1.13.0, Editor 1.12.0.
+- Claude
+
+## Added: implementation plan for a first-person punching game with exploding limbs (2026-12-21)
+
+- New `Docs/Research/PunchGame/PLAN.md`: a phased plan for an implementing agent (Sonnet) for the scene `PunchTest.obsc`.
+  - Punched heads, arms and legs burst into pieces, torso punches launch the enemy as a ragdoll, and a high fall bursts every body part.
+  - Engine work it needs first: a near plane per camera, mouse capture, raycasts that report the ragdoll part, NPC model facing, removable ragdoll parts, and a reusable **Dismemberment** component.
+- Plan only; no code changed, so there is no version bump.
+- Claude
+
+## Added: implementation plan for AI model generation and the Model Viewer (2026-12-20)
+
+- New `Docs/Research/ModelGen/PLAN.md`: a phased plan for an implementing agent (Sonnet).
+  - AIs and people write `.omodel` JSON specs (primitives, lathe, extrude, sweep, raw mesh, materials). An engine-side builder (`Engine/Recources/ModelGeneration/`) turns them into meshes.
+  - An offscreen preview renderer feeds a new Anvil **Model Viewer** workspace tab and returns preview images over MCP.
+  - Import writes OBJ/MTL + the source spec to `GameObjects/Models/<key>/` through the existing `AssetImporter`.
+  - New MCP tools: `models_get_spec_schema`, `models_validate_spec`, `models_preview`, `models_preview_existing`, `models_import`, `models_get_spec`, `models_list_generated`.
+- Plan only; no code changed, so there is no version bump.
+- Claude
+
+## Added: Player and Implementer agents (2026-10-23)
+
+- New `.claude/agents/player.md` (**Player**, Sonnet) plays scenes and the standalone game like a player or beta tester would, using the `run-obsidian` driver plus small scratchpad input helpers for held keys and mouse look.
+  - It reports bugs (repro steps, expected vs actual, reproduction rate, screenshots, log lines) and how the game feels.
+  - It records showcase footage: an `.mp4` through ffmpeg `gdigrab` when ffmpeg is installed, otherwise a numbered PNG sequence, in the git-ignored `shots/` folder.
+  - It never edits code or content.
+- New `.claude/agents/implementer.md` (**Implementer**, Sonnet) follows a written plan or fixes a simple, well-scoped issue.
+  - It works within the CLAUDE.md rules (bridge/game thread, never-rename saved names, `Recources` spelling, content paths) and matches the surrounding code style.
+  - It builds and runs the relevant checks, stops and reports if the plan turns out wrong, and leaves CHANGELOG, version, Engine_Wiring and ISSUES to whoever delegated the task.
+- Claude
+
+## Changed: Cutscenes editor docked in the main window, .cutscene files open it (2026-10-23)
+
+- The Cutscenes editor is now a panel docked in Anvil's main window, between the viewport and the Console/Assets row, instead of a separate window.
+  - The new `Views/CutsceneEditorView.axaml` replaces `CutscenesWindow.axaml`. It spans the full width.
+  - A splitter above it resizes it, and the **x** next to its title closes it.
+  - Window > **Cutscenes** opens and closes it. It comes back at the height it had, at least 270 px so the key and event lists stay usable, and always leaves the viewport about 200 px.
+  - The root grid rows are now `36,*,splitter,panel,176`, sized from `MainWindowViewModel.IsCutscenePanelOpen` in `MainWindow.UpdateCutscenePanelRows`.
+  - Hiding the panel ends the viewport preview, and showing it again previews the playhead. A Fade In at 0 s shows black there, which is correct.
+- Double-clicking a `.cutscene` file in Assets opens the panel on that cutscene. New `AssetKind.Cutscene` with a clapperboard icon; `MainWindowViewModel.OpenCutsceneAsset`, `CutscenesViewModel.Open`.
+- Docs: `Cutscenes.md`, `Engine_Wiring.md`, `Repo_Map.md`, `Recipes.md`, `ISSUES.md`. Editor 1.11.0.
+- Claude
+
+## Changed: cutscene timeline resizing, preview sounds, Play with Scene (2026-10-23)
+
+- Timeline (`Controls/CutsceneTimeline.cs`): drag a subtitle or fade bar's right edge to change how long it lasts, or its left edge to move its start while the end stays put. The selected bar shows grips. A grey handle after the last second changes the cutscene's length. The cursor turns into a resize arrow over these edges.
+- Sound: the Edit-mode preview now plays Sound events as the playhead passes them (`Cutscenes.Preview(..., playedFrom)`). Pausing or closing the window stops them (`Cutscenes.StopPreviewSounds`). A sound that can't play is logged. Sound events now pick from the files in `Content/Audio` instead of a free text field, because a mistyped name silently played nothing.
+- New **Play with Scene** button, which replaces Play in Game. It enters Play mode like the toolbar button, so the scene's scripts, physics and Audio components run, then plays the edited cutscene on the game camera with its sounds and messages. With **Stop Play when done** ticked, Play stops when the cutscene ends.
+- Docs: `Cutscenes.md`, `Engine_Wiring.md`, `ISSUES.md`. Obsidian 1.12.1; Editor 1.10.1.
+- Claude
+
+## Added: basic cutscene maker (2026-10-23)
+
+- New **Window > Cutscenes...** in Anvil. It is a non-modal window (`Views/CutscenesWindow.axaml`, `ViewModels/CutscenesViewModel.cs`) with these parts:
+  - A list of cutscenes with New, two-click Delete, Save and Revert.
+  - Settings: Duration, Letterbox, Skippable and Restore Camera.
+  - A timeline control (`Controls/CutsceneTimeline.cs`) with a seconds ruler, a Camera track (green diamonds for keys, yellow for cuts) and an Events track. Click to scrub; drag a key or event to retime it, snapping to 0.05 s (0.1 s with Shift).
+  - Camera keys taken from the viewport camera (**+ Key from View**, **Set Selected from View**), each with time, FOV, Cut and Ease.
+  - Events: Subtitle, Fade Out, Fade In, Sound and Message.
+  - Preview in the viewport (Play/Pause, Camera follows timeline). It moves the editor camera and draws the overlay; closing the window puts the camera back. **Play in Game** runs the edited cutscene while in Play mode.
+- Engine: new `Engine/Logic/Cutscene.cs`, the asset. Cutscenes are `.cutscene` JSON files in `Content/Cutscenes`, written in the scene file format. Event kinds are saved by name. The camera position follows a Catmull-Rom curve, cuts break the curve, and yaw turns the short way round. Engine.csproj ships the files in builds.
+- Engine: new `Engine/Logic/Cutscenes.cs`, the player that scripts use:
+  - API: `Play(name)`, `Skip`, `Stop`, `IsPlaying`, `Current`, `Time`, and the `Finished` and `EventFired` events.
+  - In Play mode it drives the game camera after the scripts run, so it overrides camera scripts. Enter, Space, gamepad A or Start skips. The pause menu holds it, and a scene load ends it.
+  - It draws the letterbox, fade and subtitle after `GameUI.Draw`.
+  - `PlayModeController.Stop` resets it.
+- New **Cutscene Trigger** script (`Content/Scripts/CutsceneTriggerScript.cs`) with Play On Start, Play On Trigger Enter, Required Tag and Once.
+- Checks: new `Tests/Components/CutsceneChecks.cs` (`--cutscenes`, also in the full run). It covers camera evaluation, cuts, yaw wrapping, fades, subtitles, paths and the JSON round trip. The Tester agent drove the window in Anvil: creating a cutscene, keys, the subtitle/letterbox/fade preview, playback, saving and deleting all worked. After that run I made these fixes:
+  - The editor camera is now restored when the window closes.
+  - Fields are wider and the event text has its own row.
+  - Subtitles are bigger and sit above the bottom bar.
+  - New now says "Created" and saves the first key.
+  - `Watermark` is replaced by `PlaceholderText`.
+
+  These fixes are built and the checks pass, but they have not been looked at in Anvil yet. Play in Game, dragging on the timeline, and Sound/Message events have not been tested in Anvil yet.
+- Docs: new `Docs/markdown/Cutscenes.md`; updated `Engine_Wiring.md`, `Repo_Map.md`, `Recipes.md` and `ISSUES.md`. Obsidian 1.12.0; Editor 1.10.0.
+- Claude
+
+## Added: FMOD scripting controls (2026-10-23)
+
+- New `Engine/Recources/AudioManager.Mixing.cs` (AudioManager is now `partial`). **Per sound** (`ScriptSound`): `FadeTo/FadeIn/FadeOut` (sample-accurate FMOD fade points; FadeOut stops at the end; a new fade starts where the last one is), `Time` (seek) and `Length`, `Mute`, `Audibility`, 3D `Position` (pins it), `MinDistance/MaxDistance`, `Rolloff`, `SpatialBlend`, `Spread`. Audio component: `FadeIn(owner, s)`, `FadeOut(s)`, `Time`; `ScriptBehaviour.PlayAudio(fadeIn)`, `StopAudio(fadeOut)`.
+- **Buses** (`Audio`): `SetPaused/IsPaused`, `SetPitch` (slow motion), `SetLowPass` (MULTIBAND_EQ low-pass at the bus tail), `FadeBus/GetBusFade`, `GetLevel` (RMS metering), `GetSpectrum` (FFT, log-spaced bands for visualisers). Put back by `ResetMixing()` when Play stops (with `DopplerScale`).
+- **Music**: `PlayMusic(..., crossfade)` fades the old track out while the new one fades in; `PauseMusic/ResumeMusic` on `Audio` and `ScriptBehaviour`.
+- **Helpers**: `PlayRandomSound` / `PlayRandomSoundAt` (random clip, never twice in a row, random pitch/volume), `Audio.Preload`, `Audio.DopplerScale`, `Audio.Stats` (channels, real channels, DSP CPU). `AudioManager.Initialize(silent: true)` mixes on FMOD's no-sound output.
+- Fixed: the earlier `Tests/Components --audio` flag I added for the offline audio checks shadowed the existing live FMOD `--audio` block; it is now `--audio-checks`, and `--audio` runs the live block again, now also `AudioChecks.RunLive` (19 checks against real FMOD at master volume 0: seek, fades, crossfade, bus level / spectrum / low-pass / pitch / pause / fade, Doppler scale, reset). Full suite passes with `--audio`.
+- Docs: `Script_Behaviours.md` (ScriptSound and `Audio` mixer tables + example), `Audio_Architecture.md`, `Audio_Spatial_and_Reverb.md`, `Engine_Wiring.md`, `Repo_Map.md`. Obsidian 1.11.0.
+- Claude
+
+## Added: sound materials for wall muffling (2026-10-23)
+
+- The Physics component has a new **Sound Material** (Static bodies; Inspector > Physics > Sound, with a line saying what it does): Default, Wood, Plaster, Glass, Metal, Brick, Concrete, Stone, Fabric, Foliage, or Custom with its own Sound Block / Sound Dullness. Saved by name; older records are Default (the previous behaviour, `Audio.WallOcclusion`).
+- Each material stops a share of the sound (Block: concrete 0.9, brick 0.8, metal 0.7, wood 0.45, glass 0.4, fabric 0.15...) and takes a share of the treble on top (Dullness: concrete 0.85, wood 0.6, glass 0.3, metal 0.25...), so concrete gives a dull thump, wood a muffled voice, glass and metal stay brighter. `AudioOcclusion.Trace` multiplies what gets through each wall along the 3 rays and averages the rays (`AcousticPath`); `AudioManager` sends block to `set3DOcclusion` and dullness to `setLowPassGain`, both eased. `AudioComponent.Emitter` now has `Dullness`.
+- AudioTest: room walls got materials (Hut and Concert Hall Wood, Bathroom Plaster, Padded Booth Fabric, Sewer Tunnel Concrete); at the Walls station **M** cycles the free wall's material and recolours it; the HUD shows % quieter, % duller and the material.
+- Checks: material ordering, concrete/wood/custom paths through BEPU walls, walls in a row, saving, the sample's concrete + wood path. Docs: `Audio_Spatial_and_Reverb.md` (material table), `Audio_Architecture.md`, `Engine_Wiring.md`, `Repo_Map.md`, `ISSUES.md`. Obsidian 1.10.0; Editor 1.9.0.
+- Claude
+
+## Added: wall muffling and Doppler for 3D sounds (2026-10-23)
+
+- **Wall muffling**: new `Engine/Recources/AudioOcclusion.cs`. Each frame `AudioManager.UpdateListener` casts 3 rays (to the sound and 0.6 m either side, averaged, so doorways blend) from the camera to every playing 3D sound against the static colliders (`ScenePhysics.RaycastStatic`); each gameobject passed through is one wall (the sound's own gameobject never counts, max 3). Occlusion `1 - 0.4^walls` x the sound's Wall Muffling, eased ~0.15 s, goes to FMOD `set3DOcclusion` (reverb path half), which with `CHANNEL_LOWPASS` makes it quieter and duller. `Audio.WallOcclusion` (default 0.6 per wall). Works in Edit too.
+- **Doppler**: listener and emitter velocities from smoothed position changes (`UpdateListener` now takes `dt`), passed to FMOD (340 m/s, metres). Jumps faster than 120 m/s are treated as teleports. All 3D channels are tracked now (fixed-position ones too).
+- Audio component: new **Walls** (Wall Muffling 0..1, default 1) and **Doppler** (0..5, default 1) settings, inspector sliders, saved; `AudioComponent.Emitter` (position, velocity, walls, muffling). `ScriptSound.DopplerLevel` / `WallMuffling`; `Audio.ListenerVelocity`; `AudioManager.SetEmitter` / `TryGetEmitter`. Script `PlaySound3D` sounds ignore their own gameobject's colliders.
+- AudioTest scene: room walls now have Static colliders; new **Walls** station (key 6: radio in a closed hut with a side door behind a free wall: 2 / 1 / 0 walls) and **Doppler** station (key 5: key 4 starts an engine sound racing past at 35 m/s, [ ] speed, HUD shows the expected pitch). New sound `Content/Audio/Test/engine_loop.wav`. Fixed a 2D position in the generator.
+- Checks (`AudioChecks`): wall counting against BEPU statics (mesh walls count once, own gameobject, dynamic bodies, over the top, door-edge blend), occlusion curve, Doppler pitch readout, new component fields, the sample hut's 2 / 1 / 0 walls from the scene's own colliders. How it sounds still needs a listen.
+- Docs: `Audio_Spatial_and_Reverb.md`, `Audio_Architecture.md`, `Engine_Wiring.md`, `Repo_Map.md`, `ISSUES.md`. Obsidian 1.9.0; Editor 1.8.0.
+- Claude
+
+## Added: Reverb Zones, stereo/distance settings on the Audio component, AudioTest scene (2026-10-23)
+
+- Fixed: 3D sounds had left and right swapped. FMOD defaults to a left-handed world; `AudioManager.Initialize` now starts it with `FMOD.INITFLAGS._3D_RIGHTHANDED` (plus FmodForFoxes' default low-pass/distance-filter flags).
+- New **Reverb Zone** component (`Engine/Components/ReverbZoneComponent.cs`, type id `reverb-zone`, Anvil inspector with preset list): an FMOD reverb preset (Room, Bathroom, Concert Hall, Cave, Sewer Pipe, Underwater, ... 23 in all) inside the gameobject's box, or everywhere with Infinite. Blend Distance fades it in outside the box, Weight, Priority (ties: smaller box wins, so nested rooms just work), Decay Scale and Wet Level (dB) tune it. The mesh is hidden like the other volumes. `AudioManager.UpdateListener(camera, entities)` evaluates the zones around the listener each frame (edit mode too) and sets FMOD reverb instance 0 when it changes; outside every zone the reverb is off. `ReverbZoneComponent.ActiveZones`, `Audio.Reverb`, `Audio.IsAvailable` for scripts.
+- **Audio component**: new Pitch, Stereo Pan, Reverb (send), Rolloff (`AudioRolloff`: Inverse / Linear / LinearSquare / InverseTapered), Spatial (3D level) and Spread, in the inspector and saved. Defaults keep the old sound (Inverse rolloff, fully 3D). `PlaySound`/`PlaySound3D`/`PlayMusic` now start paused and take an optional `configure` callback so these settings apply before the first audible frame. Music never goes into the reverb. `ScriptSound` gets `Pan` and `ReverbSend`.
+- New sample **`Scenes/AudioTest.obsc`** (added to the scene list) with the `audio-test` script (`Content/Scripts/AudioTestSceneScript.cs`) and HUD (`UI/AudioTest`): Stereo station (2D left/right check, 2D pan sweep, 3D emitter orbiting the listener), Distance station (beacon with posts at min/10 m/max, R cycles the rolloff, T shuttles it, HUD shows the expected volume), Reverb rooms (Bathroom, Concert Hall with a nested Padded Booth, Sewer Tunnel; F claps, C toggles the rooms' echo emitters). Keys 7/8/9 jump between stations. Generated by `Tools/Scripts/generate_audio_test_scene.py`; sounds `Content/Audio/Test/clap.wav`, `pulse_loop.wav`, `stereo_check.wav` by `Tools/Scripts/generate_audio_test_sounds.py`.
+- Checks: new `Tests/Components/AudioChecks.cs` (`--audio`, also in the full run): zone blending, nesting, priority, infinite/disabled zones, inspector edits, saving, older Audio records, rolloff readout, the sample scene. Full component suite passes. The sound itself (pan direction, reverb) still needs a listen; FMOD 2.02.37 starts with the new flag (log: MATCH).
+- Docs: new `Docs/markdown/Audio_Spatial_and_Reverb.md`; `Audio_Architecture.md`, `Engine_Wiring.md`, `Repo_Map.md`, `ISSUES.md`.
+- Obsidian 1.8.0; Editor 1.7.0.
+- Claude
+
+## Added: crash handler for the engine and Anvil exes (2026-10-22)
+
+- New `Engine/Logic/CrashHandler.cs`, installed at the top of `Engine/Program.cs` and `Editor/Anvil/Program.cs`. Catches unhandled exceptions on any thread, unobserved task exceptions and WinForms window-proc exceptions (no more WinForms continue/quit dialog). A fatal crash writes `%LOCALAPPDATA%/Obsidian/Crashes/<App>-crash-<time>.txt` (version, OS, runtime, memory, command line, exception, last 200 log lines) and a small minidump, keeps writing `crash.log` next to the exe, and shows a native error dialog that can open the crash folder. Keeps the newest 20 reports.
+- Anvil: `MonoGameHost` now also writes a non-fatal report for each distinct exception swallowed from `RunOneFrame` or engine construction (max 10 per session), so editor-side errors aren't only in the log.
+- `OBSIDIAN_NO_CRASH_DIALOG=1` or `--no-crash-dialog` turns the dialog off for automation. Checked with a throwaway exe that crashes on a worker thread (report + 2.5 MB dump written). Docs: `Engine_Wiring.md`, `ISSUES.md`.
+- Obsidian 1.7.0; Editor 1.6.0.
+- Claude
+
+## Changed: Add Component plus button and dedicated Anvil log folders (2026-10-22)
+
+- Replaced the Inspector's Add Component text button with the existing Lucide Plus icon in a compact button. Kept the component menu behavior, visibility, tooltip and accessible Add Component name.
+- `EditorBridge.Log` now writes to `%LOCALAPPDATA%/Anvil/Logs/anvil-bridge.log`, with `%TEMP%/Anvil/Logs/anvil-bridge.log` as fallback. Both directories are created automatically; Console history and non-throwing file logging are preserved. Updated log location documentation and run-obsidian guidance.
+- Obsidian 1.6.3; Editor 1.5.2.
+- Codex
+
+## Changed: generated normal maps get real brick/stone forms; new relief test scene (texgen pipeline version 6) (2026-10-22)
+
+- Why generated normals looked flat: the `classic` estimator took height from luminance alone (brighter = higher), blurred 1.5 px. Against Poly Haven's real normals that correlated ~0 on bricks (light mortar between dark bricks came out *raised*) and turned photo colour noise into an even grain of bumps, with every edge capped at a 40 degree slope. Bricks and cobbles had no raised shape.
+- `classic_pbr.py`: new `solid_phase` splits the surface into two colour phases (Lab 2-means) and treats the thinner, network-like one as the gap (mortar, joints, cracks) whatever its brightness. `structure_height` bevels the solid phase (blurred masks averaged, edges round off over ~16 px, wide faces stay flat). `height_and_structure` mixes it into the luminance height in proportion to a confidence (how cleanly the colours split, and whether one phase really is a network), so dirt/plaster/metal keep the old behaviour and flat inputs stay flat. Confident structure also strengthens the shape normal (`STRUCTURE_RELIEF`) and weakens the luminance grain (`STRUCTURE_GRAIN_CUT`). `MAX_SLOPE` 0.85 -> 1.3 so bevels can be steep. CHORD's derived height map uses it too.
+- Measured on the Poly Haven references (slope correlation with the real normal map, x / y): Bricks 0.05 / 0.07 -> 0.45 / 0.44 (large-scale 0.13 -> 0.76), Cobblestone 0.44 / 0.51 -> 0.53 / 0.61, RockyDirt unchanged (~0.07, no gap network). Median/p90 slopes now close to the references.
+- New `Scenes/NormalReliefTest.obsc` (light from the left) and `NormalReliefTest_Top.obsc` (from above), written by `Tools/TexGen/lab/generate_normal_relief_test.py`: a night-dark scene where each wall has its own grazing point light, so relief shows. Generated material (`MaterialLab.Target*` wall, cube, sphere) next to Poly Haven bricks as shipped and with the green channel inverted. The slabs show the texture upright.
+- Normal map convention (PLAN task 0.2) settled with that scene: with light from above the DirectX bricks show lit tops and dark undersides, the inverted copy looks sunken. The engine reads DirectX / Y-, which texgen already writes.
+- `PIPELINE_VERSION` / `MaterialGenerationId.PipelineVersion` = "6". Checks: new `test_joints_sink_whether_lighter_or_darker_than_the_bricks`, all `Tools/TexGen/tests` and component checks pass. Docs: `Generated_Materials.md`, `Engine_Wiring.md`, `ISSUES.md`, `PROGRESS.md`, `Repo_Map.md`. Obsidian 1.6.2.
+- Claude
+
+## Changed: generated materials get warm greys and less clean-cut contrast (texgen pipeline version 5) (2026-10-22)
+
+- Why AI materials still didn't read as Source 2: measured against HLA crops and Poly Haven's delit photos, SDXL/CHORD paint greys (plaster, mortar) dead neutral or blue (Lab b* -0.5; HLA 6-12, photos 5-11) and put near-white plaster beside bright brick (large-scale log-luminance spread 0.45; lit HLA brick 0.24, photos 0.04-0.23). The style step only touched brightness and saturation.
+- `styles/style.py`: new `warm_neutrals` (near-grey pixels warmed to the family's `neutral_warmth`, L* kept, already-warm albedos and black untouched) and `limit_macro_contrast` (soft cap at `macro_contrast`, fine detail kept), run for every backend before the brightness fit. `imageops.srgb_to_lab`/`lab_to_srgb`. `source2.json`: warmth brick/plaster 6, stone 5, ground 9, wood 10, concrete 2, tile 3; macro cap 0.25 (tile 0.45, wood 0.4); brick albedo band [70, 125] -> [65, 110] (Poly Haven Bricks 88, HLA 98).
+- HLA brick CHORD run (seed 7): grey b* -0.5 -> 4.8, macro contrast 0.45 -> 0.23, luma 120 -> 105, no warnings; `classic` from the HLA crop unchanged. Captured in `Scenes/Source2MaterialTest.obsc` (`Tools/TexGen/cache/_shots/hla_brick_v5/`, import removed afterwards). Tried and reverted: keeping CHORD's roughness absolute (glossier brick, no extra variation).
+- `PIPELINE_VERSION` / `MaterialGenerationId.PipelineVersion` = "5". Checks: `Tools/TexGen/tests/test_style.py` `Source2GradeTests`, `test_cli.py`; component checks pass. Docs: `D2_CALIBRATION.md`, `Generated_Materials.md`, `Engine_Wiring.md`, `ISSUES.md`. Obsidian 1.6.1.
+- Claude
+
+## Added: essential networking functions for scripts (2026-10-22)
+
+- Added `Engine.Networking`: transport-independent `NetworkSession`, lazy `SteamNetworkTransport`, host/join/leave/invite, peer IDs/events/ping, named reliable or unreliable sequenced messages, explicit server/client RPC registration and authority checks, local network ticks, and host-written `NetworkVariable<T>` with late-join snapshots and dirty-state retries.
+- Added bounded little-endian `NetworkWriter`/`NetworkReader`, built-in primitive/vector/quaternion variable codecs and custom codecs. Packets are capped at 1200 bytes and receive work at 256 packets/frame; malformed packets, stale sequenced messages and unauthorized variable/client-RPC senders are rejected.
+- `ScriptBehaviour.CreateNetwork` polls before gameplay Update and releases its session during shutdown, including faulted scripts. Updated Multiplayer Test to use the scripting API and compatible-lobby key `obsidian-capsules-v2`. Steam receive now releases an entire native batch even when a callback throws and bounds receive work/payload allocation.
+- Added deterministic in-memory integration checks (`Tests/Components --networking`) for serialization, authority, late joins, failed-send retries, sequencing/wraparound, receive/tick bounds and lifecycle cleanup. Usage and scope: `Docs/markdown/Networking_Scripting.md`; updated Steam/script/wiring docs and known networking limits. Obsidian 1.6.0; Editor unchanged.
+- Codex
+
+## Added: damaged material and edge texture for breakable glass (2026-10-22)
+
+- Cracked glass no longer reuses the pane's material everywhere. Like Half-Life: Alyx's `m_hGlassMaterialDamaged` and `shatterglass_edge_uv_scale`, the panels and falling shards show a **damaged material**, and their broken edges an **edge material** with an edge texture along them (one repeat per 0.508 m = 0.05/in).
+- Every shard is now a bevelled prism: a chipped bevel (Edge Width, 3 mm) runs along each crack on both faces, so the cracks read from the front. Sides on the pane's border keep the damaged material. New `GlassFracture.Inset` and `IsBorderEdge`.
+- Built-in looks, painted once per device by `Engine/Physics/GlassTextures.cs` (no content files): the pane's material with fine crazing, faint scratches and frost; greenish, denser edge glass with hackle bands.
+- `BreakableGlassComponent`: `DamagedMaterial`, `EdgeMaterial` (`.mat` asset paths, empty = built-in), `EdgeWidth`, `EdgeTextureSize`. Anvil Inspector > Breakable Glass > Broken Look (material dropdowns listing the project's material assets).
+- Checks: `GlassChecks` (inset geometry, border edges, defaults, inspector edits, save round-trip). Checked visually with a crate dropped through a glass skylight in a temporary copy of CollisionTest. Docs: `Breakable_Glass.md`, `Engine_Wiring.md`, `Docs/Research/BreakableGlass/README.md`. Obsidian 1.5.3, Editor 1.5.1.
+- Claude
+
+## Changed: shorter CLAUDE.md and a cheaper run-obsidian skill (2026-10-22)
+
+- **CLAUDE.md** 72.9 KB -> 5.2 KB: keeps the agent/test rules, project snapshot, quick commands, a short Core Files list, Project-Specific Rules and the end-of-session rules. The rest moved word for word into `Docs/Agent/`: `Repo_Map.md` (feature map), `Recipes.md` (change recipes), `Architecture.md` (runtime/renderer flow, asset pipeline), `Adding_Components.md`, `Blender.md`. Fixed the `Engine_Wiring.md` link (`Docs/markdown/Engine_Wiring.md`).
+- **`run-obsidian` skill**: runs on Sonnet (`model: sonnet`), starts with a cheapest-path ladder (component checks -> headless `Engine.exe --shot` -> driving Anvil), asks for fewer screenshots/`find` calls and no subagents; removed the human-path section and two duplicate troubleshooting rows.
+- Researcher/Tester agents point at `Docs/Agent/`; the Tester stops at the first check that answers the question. No code changed; README version unchanged (Obsidian 1.5.2).
+- Claude
+
+## Changed: generated materials follow the Source 2 look, fixed parallax, Source2MaterialTest scene (2026-10-21)
+
+- **Texture generator, pipeline version 4** (`PIPELINE_VERSION` and `MaterialGenerationId.PipelineVersion` = "4"): per-family albedo brightness bands, clip and saturation caps in `styles/source2.json` (brick [70, 125] sRGB luma, concrete [85, 160], ...; the validator uses them too), highlights roll off instead of clipping (`compress_highlights`), masonry prompts ask for aged, muted surfaces and the negative prompt rejects stylised/oversaturated/clean ones. `classic`: an `--input-rgb` photo that doesn't tile is made tileable (`imageops.make_tileable`, `texgen.json` `source_made_tileable`) instead of being refused; contact shadows become shallow (`soften_shadows`) and normal slopes are capped (`limit_slope`). HLA brick test: CHORD albedo 148 -> 120 luma (HLA ~98), classic seam 10.1 -> 0.72, classic normal tilt p99 0.78 -> 0.54.
+- **Fixed parallax**: `DrawTextureDisplacement` (`Gbuffer.fx`) computed the view direction from SV_POSITION (pixels) instead of the world position, smearing every material with a height map (generated materials, the Poly Haven references) in curved streaks across the screen.
+- **New scene `Scenes/Source2MaterialTest.obsc`** (`Tools/TexGen/lab/generate_source2_material_test.py`): a 3 x 2 m wall of 1 m slabs lit softly and neutrally like the HLA screenshots, next to the Poly Haven bricks, 18 % grey/white cards and a chrome sphere. `Tools/TexGen/lab/compare_source2_look.py` compares a generated albedo with HLA screenshot crops (brick, plaster, wood, concrete, tile, checker) and writes a side-by-side image.
+- `LookDevCapture --tiling <t>`: overrides the tiling of the `MaterialLab.Target*` gameobjects so each lab slab repeats the texture exactly once.
+- Checks: `Tools/TexGen/tests/test_style.py` `Source2LookTests`, `test_cli.py` (photos are made tileable), `TexGenChecks.Pipeline.cs` (version 4 id). Docs: `Generated_Materials.md`, `Engine_Wiring.md`, `D2_CALIBRATION.md`, `PROGRESS.md`, `ISSUES.md`. Obsidian 1.5.2.
+- Claude
+
+## Tested: generated materials against a Half-Life: Alyx screenshot (2026-10-21)
+
+- Cropped the brick wall of `Docs/Research/Source2Look/screenshots/Captura de ecrã 2026-10-17 202630.png` and ran it through `classic` (`--input-rgb`) and a matching prompt through `sdxl_chord`, then captured both in `Scenes/MaterialLab.obsc` next to Poly_Bricks (overview + cube close-up; shots in `Tools/TexGen/cache/_shots/hla_brick/`, imports removed afterwards).
+- Result: `classic` keeps HLA's colour but over-carves the photo's contact shadows and doesn't tile; `sdxl_chord` tiles but is ~2.5x too bright and too vivid to read as Source 2. The style has no per-family albedo target; proposal in `Docs/Research/AiTextures/D2_CALIBRATION.md` > Source 2 look check (not applied). No code changed; README version unchanged (Obsidian 1.5.1).
+- Claude
+
+## Added: CHORD backend for the texture generator (2026-10-21)
+
+Phase E2 of `Docs/Research/AiTextures/PLAN.md` (the CHORD license, research-only, was accepted by the user).
+
+- **`sdxl_chord` backend** (`Tools/TexGen/texgen/backends/chord_pbr.py`): the SDXL image goes through CHORD (single-step diffusion, base colour / normal / roughness / metalness), wrapped 128 px around the border so the maps tile; height comes from the albedo; the `source2` style applies afterwards. Offline: the Stable Diffusion 2.1 configs come from `third_party/chord/sd21` and the weights from `third_party/chord/weights` (CHORD's default config key points at a repository that no longer exists). The checkpoint's transformers 4.x key names are translated for the installed 5.x.
+- CHORD writes DirectX / Y- normals (checked against Poly Haven's maps). Against them its roughness follows the real one far better than the classic estimator (Cobblestone correlation 0.81 vs ~0) and its normals are softer.
+- `texgen check --backend sdxl_chord` checks the packages (omegaconf, torchvision, imageio), the CHORD files and CUDA. Setup in `Docs/markdown/Generated_Materials.md`.
+- The "unavailable backend" checks (`test_cli.py`, `TexGenChecks.Pipeline.cs`, `TexGenMcpChecks.cs`) now skip where the GPU backends are installed.
+- Claude
+
+## Added: Stable Diffusion backend for the texture generator and pipeline version 3 (2026-10-21)
+
+Phase E1 of `Docs/Research/AiTextures/PLAN.md`, plus the metal calibration of phase D.
+
+- **`sdxl_classic` backend** (`Tools/TexGen/texgen/backends/sdxl_rgb.py`): SDXL through diffusers from `Tools/TexGen/models/sdxl`, offline (`local_files_only`), float16, DPM++ 2M, 25 steps, seeded; every Conv2d of the UNet and VAE pads circularly so the image tiles. Its prompts are the `source2` family and common suffixes; progress is reported per step. `texgen check` reports it ready when the packages, the weights and CUDA exist. Verified on an RTX 3060 with SDXL base 1.0 (fp16): "red brick wall" tiles (seam score 0.37, no style warnings) and renders correctly in the MaterialLab; the loader uses `variant="fp16"` for fp16-only folders and `check` now requires `model_index.json`. Setup steps are in `Docs/markdown/Generated_Materials.md`. `sdxl_chord` stays unavailable until the CHORD license is decided (E2).
+- **Pipeline version 3**: the classic estimator's height now follows the input's contrast (`HEIGHT_REFERENCE_STD`), so a nearly flat photo (polished steel) no longer turns into bumps (Metal063 normal tilt 0.54 -> 0.18; the reference is 0.006); the `metal` roughness floor drops from 0.2 to 0.08. Version 2 (earlier today) had lowered the normal strengths and the stone/ground roughness. `PIPELINE_VERSION` and `MaterialGenerationId.PipelineVersion` are "3", so older cache entries aren't reused.
+- Checks: `Tools/TexGen/tests/test_sdxl.py`, a flat-input estimator test; the id vectors in `TexGenChecks.Pipeline.cs` pin version 1 where they were computed.
+- Docs: `Generated_Materials.md`, `D2_CALIBRATION.md`, `PROGRESS.md`, `ISSUES.md`. README versions unchanged (Obsidian 1.5.1).
+- Claude
+
+## Added: MaterialLab scene and a calibration of the texture generator (2026-10-21)
+
+Phase D of the AI texture generator (`Docs/Research/AiTextures/PLAN.md`).
+
+- **`Content/Scenes/MaterialLab.obsc`** (generated by `Tools/TexGen/lab/generate_material_lab.py`): a floor of 16 one-metre slabs (so tiling seams show), a cube and a sphere, a neutral grey (0.5 linear) and a chrome reference sphere, a sun, a side point light and a reflection probe. Everything named `MaterialLab.Target*` takes the material under test.
+- `LookDevCapture`: `--material <.mat>` applies a material to the targets; `--import-generated <texgen cache folder>` imports a generated set through `GeneratedMaterialImporter` first. `--reference-mats` of the lab script writes `Materials/Reference/Poly_{Bricks,Cobblestone,RockyDirt}.mat` (CC0 Poly Haven sets already in Content).
+- **Fix: `IsoSphere` had no tangents** (`GenerateTangentFrames=False` in `Content.mgcb`), so any material with a normal map on a sphere crashed the renderer ("vertex declaration does not include all the elements required"). It is now built with tangent frames.
+- `Tools/TexGen/lab/calibrate_references.py` + `Docs/Research/AiTextures/D2_CALIBRATION.md`: the `classic` backend against the references. Albedo is preserved and the DirectX / Y- normal convention matches the references; generated normals are 2-3x too strong and stone/dirt roughness too high. The adjustments were then applied to `source2.json` (normal strength about 1.0/0.9, lower stone/ground roughness) and the pipeline version is now 2 (`PIPELINE_VERSION` and `MaterialGenerationId.PipelineVersion`; the id test vectors pin version 1 explicitly), which also makes old cache entries unusable; mean normal tilt dropped from 0.50-0.76 to 0.29-0.52 against 0.16-0.37 in the references.
+- README versions: Obsidian 1.5.1, Editor 1.5.0.
+- Claude
+
+## Added: Generate Material in Anvil and the materials_generate MCP tool (2026-10-21)
+
+Phase C of the AI texture generator (`Docs/Research/AiTextures/PLAN.md`): generated materials can now be made from the editor and from an assistant.
+
+- **Generate Material dialog** (`GenerateMaterialViewModel`, `Views/GenerateMaterialWindow`): Assets right-click > **Generate Material...** and GameObject > **Generate Material for Selection...** (the imported material is also applied to the selection).
+  - Prompt, Avoid, Seed (+ Random), Size, Backend, Family, Force dielectric, and **Use photo...** (classic backend). Backends and families come from `texgen check` / `texgen styles`: only the ones that work here are listed, and the dialog says why a backend isn't.
+  - Runs `TexGenRunner` off the UI thread with a progress bar (stage + %), Cancel, and the style warnings; thumbnails of the generated maps are read from the cache folder, not through the engine.
+  - **Regenerate** rolls a new seed; **Import** goes through `EnqueueImportGeneratedMaterial` and the dialog stays open, so one prompt gives several independent `.mat` files. Each import refreshes Assets and opens the material in the Inspector.
+- **`materials_generate`** MCP tool (13 tools now): returns a pending operation at once; `editor_get_operation` reports `completed` with `material.materialPath`, `cacheId`, `fromCache` and the warnings, or `failed` with texgen's reason. Retries with the same `requestId` rejoin the job, a different payload under the same id is a `REQUEST_ID_CONFLICT`, at most two jobs run at once, and writes must be enabled. `EditorOperationStatus` gained an optional `Material`.
+- `TexGenRunner.QueryAsync`, `CheckBackendsAsync` and `ListStylesAsync` run the short texgen commands.
+- Docs: new `Docs/markdown/Generated_Materials.md`; `Editor_MCP.md`; `Engine_Wiring.md`; CLAUDE.md repo map and recipe. README versions: Obsidian 1.5.0, Editor 1.5.0.
+- Checks: `Tests/Components/TexGenMcpChecks.cs` (read-only refusal, argument validation, completion with the real generator, cache reuse, retries, conflicts, an unavailable backend, unknown operation); the MCP client check now expects 13 tools. The dialog was driven in Anvil: generate with the `fake` backend, thumbnails, Import (mgcb build, `.xnb` copied, `.mat` opened in the Inspector) and the material on a cube.
+- Claude
+
+## Added: AI texture generator, phase B: runner, importer and bridge (2026-10-21)
+
+The engine side of generated materials (`Docs/Research/AiTextures/PLAN.md` B1-B4). Anvil's dialog and the MCP tool are phase C.
+
+- New `Engine/Recources/TextureGeneration/`:
+  - `MaterialGenerationId`: the material id (first 16 hex characters of SHA-256 of `v<pipeline>|backend|style|family|resolution|seed|dielectric|input hash|prompt|negative`), `PipelineVersion` (keep equal to `PIPELINE_VERSION` in `Tools/TexGen/texgen/__init__.py`) and the file-name `Slug`. Test vectors come from Python's `hashlib`.
+  - `TexGenProtocol`: parses texgen's JSON lines (`Progress`, `Warning`, `Done`, `Error`; anything else is `Unknown`).
+  - `TexGenSettings`: reads `Tools/TexGen/texgen.json` (python, cache folder, default backend, timeout); a missing or damaged file gives the defaults.
+  - `TexGenRunner.GenerateAsync`: runs `python -m texgen generate` off the game thread, reports events, kills the process tree on cancel or timeout, and returns an existing valid `cache/<id>` without running Python. Errors carry texgen's code and exit code (`python_missing` when the venv is absent).
+  - `GeneratedMaterialSet`: reads and validates a cache folder (five maps, Metallic optional, `texgen.json` schema 1).
+  - `GeneratedMaterialImporter`: copies the maps to `Content/Materials/Generated/<slug>_<id>/`, registers them with `ContentManifest.RegisterGeneratedTextures`, runs mgcb, copies the `.xnb` next to the exe and writes `Materials/Generated/<slug>_<id>.mat` (five texture slots, Metallic map only when the set has metal, tiling and shader type from the suggestion). A failed build rolls the manifest and the folder back; importing the same id twice doesn't duplicate entries.
+- `IEditorBridge.EnqueueImportGeneratedMaterial(cacheDir, onCompleted, assignToId)`: imports on the game thread and optionally links the material to a gameobject (`MaterialAsset.Assign`).
+- Checks: `Tests/Components/TexGenChecks.Pipeline.cs` (ids, protocol, settings, importer with a fake mgcb in a temporary Content folder, the real runner with the venv - generation, cache hit, unavailable backend, missing photo, cancel, missing Python - and the bridge).
+- Docs: `Engine_Wiring.md`, CLAUDE.md repo map, `PROGRESS.md`. README version 1.4.2.
+- Claude
+
 ## Added: AI texture generator, phases 0 and A (2026-10-21)
 
 Groundwork for generating Source 2-style PBR material sets from a prompt (plan: `Docs/Research/AiTextures/PLAN.md`, progress: `PROGRESS.md`). Nothing is wired into Anvil yet (phases B and C).

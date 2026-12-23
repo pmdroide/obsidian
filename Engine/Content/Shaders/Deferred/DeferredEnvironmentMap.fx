@@ -232,13 +232,20 @@ float3 AddSkySun(float3 skyColor, float3 viewDir)
 
 // Resolves the noisy SSR target: rgb = reflected colour, a = coverage (0 where the ray missed).
 // Each pixel's jittered ray either hits or misses, so neighbours on the same surface are averaged
-// (5x5, depth-aware): hit colours weighted by coverage, coverage itself averaged. This turns the
-// per-pixel hit/miss pattern into a smooth partial blend instead of speckle.
+// (5x5; same depth, normal and roughness): hit colours weighted by coverage, coverage itself averaged.
+// This turns the per-pixel hit/miss pattern into a smooth partial blend instead of speckle. Mirrors keep
+// only their own pixel, so they stay sharp.
+int SsrSpacing = 1; //2 without TAA, so the kernel covers more of the noise pattern
+
 float4 GetSSR(float2 TexCoord)
 {
 	int3 texCoord = int3(TexCoord * Resolution, 0);
 
 	float centerDepth = DepthMap.Load(texCoord).r;
+	float4 centerData = NormalMap.Load(texCoord);
+	float3 centerNormal = decode(centerData.xyz);
+	float roughness = centerData.a;
+	float spread = saturate((roughness - 0.1f) / 0.2f);
 
 	float3 colorAcc = 0;
 	float colorWeight = 0;
@@ -251,13 +258,19 @@ float4 GetSSR(float2 TexCoord)
 		[loop]
 		for (int y = -2; y <= 2; y++)
 		{
-			int3 sampleCoord = int3(texCoord.x + x, texCoord.y + y, 0);
+			int3 sampleCoord = int3(texCoord.x + x * SsrSpacing, texCoord.y + y * SsrSpacing, 0);
 
 			float weight = (abs(x) > 1 || abs(y) > 1) ? 0.5f : 1;
 
 			//Stay on the same surface
 			float sampleDepth = DepthMap.Load(sampleCoord).r;
-			weight *= saturate(1 - abs(sampleDepth - centerDepth) / (centerDepth * 0.02f + 0.0001f));
+			weight *= saturate(1 - abs(sampleDepth - centerDepth) / (centerDepth * 0.02f * SsrSpacing + 0.0001f));
+			if (x != 0 || y != 0)
+			{
+				float4 sampleData = NormalMap.Load(sampleCoord);
+				weight *= spread * pow(saturate(dot(centerNormal, decode(sampleData.xyz))), 32)
+						* saturate(1 - abs(sampleData.a - roughness) * 10);
+			}
 
 			float4 reflection = ReflectionMap.Load(sampleCoord);
 

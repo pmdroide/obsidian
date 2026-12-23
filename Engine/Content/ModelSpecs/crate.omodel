@@ -1,0 +1,16 @@
+// A wooden crate with two metal bands.
+{
+  "version": 1,
+  "name": "Wooden Crate",
+  "key": "wooden_crate",
+  "params": { "size": 1.0, "band": 0.08 },
+  "materials": {
+    "wood":  { "color": "#8A5A32", "roughness": 0.8 },
+    "metal": { "color": "#9A9A9A", "roughness": 0.35, "metallic": 1.0 }
+  },
+  "parts": [
+    { "name": "body", "shape": "box", "size": ["=size", "=size", "=size"], "material": "wood", "bevel": 0.02 },
+    { "name": "band", "shape": "box", "size": ["=size+0.02", "=size+0.02", "=band"], "position": [0, 0, "=-size*0.35"],
+      "material": "metal", "array": { "count": 2, "offset": [0, 0, "=size*0.7"] } }
+  ]
+}

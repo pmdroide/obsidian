@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { BookOpen, Moon, Sun } from 'lucide-react';
-import Github from './github-icon';
+import { BookOpen, Bot, Moon, Sun } from 'lucide-react';
+import { DownloadButton, GitHubButton } from './header-actions';
 import WelcomePage from './welcome';
-import { docHref, GITHUB_URL } from './docs';
+import { docHref, GITHUB_URL, RELEASES_URL } from './docs';
 
 const DocsPage = lazy(() => import('./devdocs'));
 
@@ -26,6 +26,7 @@ export default function App() {
   }, [route]);
 
   const isWelcome = route === '/';
+  const isMcp = route.startsWith('/docs/mcp/');
 
   return (
     <div className={isWelcome ? 'site welcome-site' : 'site docs-site'}>
@@ -37,23 +38,28 @@ export default function App() {
         <div className="header-inner">
           <a href="#/" className="brand" aria-label="Obsidian home">
             <img src={`${import.meta.env.BASE_URL}logo.png`} alt="" className="brand-logo" />
-            <span>obsidian<span className="brand-dot">.</span></span>
+            <span>Obsidian</span>
           </a>
           <nav className="header-nav" aria-label="Main navigation">
-            <a href={docHref()} className={!isWelcome ? 'nav-active' : ''}><BookOpen size={16} /><span>Documentation</span></a>
-            <a href={GITHUB_URL} target="_blank" rel="noreferrer"><Github size={16} /><span>GitHub</span></a>
-            <button className="icon-button theme-button" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-              aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}>
-              {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-            </button>
+            <a href={docHref()} className={!isWelcome && !isMcp ? 'nav-link nav-active' : 'nav-link'}><BookOpen size={16} /><span>Docs</span></a>
+            <a href={docHref('mcp/install')} className={isMcp ? 'nav-link nav-active' : 'nav-link'}><Bot size={16} /><span>MCP</span></a>
           </nav>
+          <div className="header-actions">
+            <GitHubButton />
+            <DownloadButton />
+            <button className="icon-button" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+              aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}>
+              {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
+          </div>
         </div>
       </header>
       {isWelcome ? <WelcomePage /> : <Suspense fallback={<main id="main-content" className="docs-loading" tabIndex={-1} role="status">Loading documentation…</main>}><DocsPage key={route.split('?')[0]} route={route} /></Suspense>}
       <footer className="site-footer">
-        <a className="footer-brand" href="#/">obsidian.</a>
+        <a className="footer-brand" href="#/">Obsidian</a>
         <p>An open source C# game engine.</p>
-        <a href={`${GITHUB_URL}/blob/HEAD/LICENSE`} target="_blank" rel="noreferrer">MIT licensed · {new Date().getFullYear()}</a>
+        <a href={RELEASES_URL} target="_blank" rel="noreferrer">Releases</a>
+        <a href={`${GITHUB_URL}/blob/HEAD/LICENSE`} target="_blank" rel="noreferrer">MIT license</a>
       </footer>
     </div>
   );

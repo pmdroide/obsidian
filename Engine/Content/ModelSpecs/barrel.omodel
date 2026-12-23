@@ -1,0 +1,18 @@
+// A barrel turned from a profile [radius, height], with two metal hoops.
+{
+  "version": 1,
+  "name": "Barrel",
+  "params": { "height": 1.0, "radius": 0.3, "bulge": 0.07 },
+  "materials": {
+    "wood": { "color": "#7A4E2A", "roughness": 0.75 },
+    "iron": { "color": "#4A4A4E", "roughness": 0.45, "metallic": 1.0 }
+  },
+  "parts": [
+    { "name": "body", "shape": "lathe", "material": "wood", "segments": 32, "hardPoints": [1, 5],
+      "profile": [[0, 0], ["=radius", 0], ["=radius+bulge*0.75", "=height*0.25"], ["=radius+bulge", "=height*0.5"],
+                  ["=radius+bulge*0.75", "=height*0.75"], ["=radius", "=height"], [0, "=height"]] },
+    { "name": "hoop", "shape": "torus", "radius": "=radius+bulge*0.6", "tube": 0.015, "segments": 32, "sides": 8,
+      "material": "iron", "position": [0, 0, "=height*0.18"],
+      "array": { "count": 2, "offset": [0, 0, "=height*0.64"] } }
+  ]
+}

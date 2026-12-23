@@ -268,11 +268,19 @@ What keeps the frame free of speckle and haze, and what to check if it comes bac
   material without a roughness map with 0.5, so matte surfaces got glossy reflections.
 - **SSR blends into the cubemap reflection.** The SSR pass writes the reflected colour
   and a coverage value (edge and facing fade). `DeferredEnvironmentMap.fx` (`GetSSR`)
-  averages a depth-aware 5 × 5 neighbourhood, then blends by coverage with the same
+  averages a 5 × 5 neighbourhood of the same depth, normal and roughness (mirrors below
+  0.1 roughness keep only their own pixel; the step is 2 pixels with TAA off), then blends by coverage with the same
   `(1 - roughness) × fresnel` weight as the cubemap. Before, a ray hit replaced the
   reflection with the full-strength scene colour, so each pixel flipped between hit and
   miss: salt-and-pepper speckle on every surface below 0.8 roughness.
-- **SSR ray spread follows roughness²** (the GGX lobe width), not roughness.
+- **SSR rays follow the material's GGX lobe** (one ray per pixel, interleaved gradient
+  noise that changes every frame). The march takes `g_SSReflections_Samples` steps (32),
+  then `g_SSReflections_RefinementSamples` bisection steps (6); a ray passing more than
+  `g_SSReflections_MinThickness` (0.3 m) behind a surface is not a hit and falls back to
+  the reflection probes. Don't raise the thickness to hide gaps. With TAA on, the hit's
+  colour is read where it was last frame.
+- **SSR speckle or stripes** come from too few steps or too large a thickness. Check the
+  raw buffer with `--rendermode SSR`.
 - **Bloom** strengths default to 0.25 / 0.5 / 0.5 / 0.5 / 0.5 (were 0.5 / 1 / 1 / 1 / 1).
   With threshold 0 the whole frame blooms, and at 1 the widest mips smeared it and cost
   contrast.
@@ -467,9 +475,6 @@ up with the line of sight, so you see bright gaps instead.
   look may need **Sun Scatter** or **Anisotropy** adjusted.
 - **Not yet reviewed in Anvil.** The probe, fog and image-clarity fixes were checked
   in a hidden engine instance and by `Tests/Components`, not in the editor viewport.
-- **Glossy surfaces are still slightly blotchy at grazing angles.** SSR marches only
-  3 steps across the screen, so on the 0.4-roughness sphere in `GodRayTest` the
-  reflected floor stripes break up near the rim.
 
 ## Where the code lives
 

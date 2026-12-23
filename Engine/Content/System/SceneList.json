@@ -7,6 +7,9 @@
     "Scenes/MultiplayerTest.obsc",
     "Scenes/CollisionTest.obsc",
     "Scenes/BreakableTest.obsc",
+    "Scenes/PunchTest.obsc",
+    "Scenes/DemolitionTest.obsc",
+    "Scenes/PunchDemolition.obsc",
     "Scenes/WeatherTest.obsc",
     "Scenes/PersistenceTest.obsc",
     "Scenes/PersistenceTest2.obsc",
@@ -15,7 +18,9 @@
     "Scenes/ParticleTest.obsc",
     "Scenes/SmokeTest.obsc",
     "Scenes/WaterTest.obsc",
+    "Scenes/AudioTest.obsc",
     "Scenes/SceneLoadingTest.obsc",
-    "Scenes/SceneLoadingArena.obsc"
+    "Scenes/SceneLoadingArena.obsc",
+    "Scenes/UIShowcase.obsc"
   ]
 }

@@ -1,0 +1,169 @@
+{
+  "Version": 1,
+  "Duration": 8.0,
+  "Letterbox": true,
+  "Skippable": true,
+  "RestoreCamera": true,
+  "Scene": "Scenes/PunchTest.obsc",
+  "CameraKeys": [
+    {
+      "Time": 0.0,
+      "Position": [
+        -5.5,
+        -5.5,
+        14.4
+      ],
+      "Yaw": 311.58,
+      "Pitch": -6.2,
+      "Fov": 45,
+      "Cut": false,
+      "Smooth": true
+    },
+    {
+      "Time": 2.9,
+      "Position": [
+        -3.4,
+        -7.4,
+        13.6
+      ],
+      "Yaw": 308.33,
+      "Pitch": -1.05,
+      "Fov": 42,
+      "Cut": false,
+      "Smooth": true
+    },
+    {
+      "Time": 3.0,
+      "Position": [
+        -2.1,
+        -6.0,
+        12.7
+      ],
+      "Yaw": -68.01,
+      "Pitch": 8.12,
+      "Fov": 52,
+      "Cut": true,
+      "Smooth": true
+    },
+    {
+      "Time": 4.3,
+      "Position": [
+        -2.3,
+        -6.2,
+        12.9
+      ],
+      "Yaw": -54.29,
+      "Pitch": 1.45,
+      "Fov": 52,
+      "Cut": false,
+      "Smooth": true
+    },
+    {
+      "Time": 5.2,
+      "Position": [
+        -3.4,
+        -7.9,
+        13.9
+      ],
+      "Yaw": -19.44,
+      "Pitch": -14.02,
+      "Fov": 48,
+      "Cut": false,
+      "Smooth": true
+    },
+    {
+      "Time": 6.6,
+      "Position": [
+        -1.2,
+        -10.8,
+        14.3
+      ],
+      "Yaw": 75.96,
+      "Pitch": -12.53,
+      "Fov": 55,
+      "Cut": false,
+      "Smooth": true
+    },
+    {
+      "Time": 8.0,
+      "Position": [
+        -0.0,
+        -9.0,
+        13.7
+      ],
+      "Yaw": 90,
+      "Pitch": 0.0,
+      "Fov": 65,
+      "Cut": false,
+      "Smooth": true
+    }
+  ],
+  "Events": [
+    {
+      "Time": 0.0,
+      "Duration": 1.0,
+      "Kind": "FadeIn",
+      "Text": ""
+    },
+    {
+      "Time": 0.5,
+      "Duration": 1.0,
+      "Kind": "Message",
+      "Text": "PortalOpen"
+    },
+    {
+      "Time": 0.5,
+      "Duration": 1.0,
+      "Kind": "Sound",
+      "Text": "Punch/portal"
+    },
+    {
+      "Time": 0.9,
+      "Duration": 2.1,
+      "Kind": "Subtitle",
+      "Text": "Something is coming through..."
+    },
+    {
+      "Time": 3.0,
+      "Duration": 1.0,
+      "Kind": "Sound",
+      "Text": "Punch/whoosh2"
+    },
+    {
+      "Time": 3.0,
+      "Duration": 1.0,
+      "Kind": "Message",
+      "Text": "Jump"
+    },
+    {
+      "Time": 3.9,
+      "Duration": 1.0,
+      "Kind": "Message",
+      "Text": "Land"
+    },
+    {
+      "Time": 3.9,
+      "Duration": 1.0,
+      "Kind": "Sound",
+      "Text": "Punch/thud1"
+    },
+    {
+      "Time": 4.6,
+      "Duration": 2.4,
+      "Kind": "Subtitle",
+      "Text": "Three waves. Aim for the limbs."
+    },
+    {
+      "Time": 5.0,
+      "Duration": 1.0,
+      "Kind": "Message",
+      "Text": "PortalClose"
+    },
+    {
+      "Time": 6.8,
+      "Duration": 1.0,
+      "Kind": "Message",
+      "Text": "HideActor"
+    }
+  ]
+}

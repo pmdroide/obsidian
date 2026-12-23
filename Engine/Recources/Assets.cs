@@ -443,6 +443,7 @@ namespace Engine.Recources
                     {
                         var md = new ModelDefinition(content, $"GameObjects/Models/{key}/{key}", graphicsDevice);
                         RegisterModel(key, md);
+                        ApplyGeneratedMaterials(dir, key, md);
                         // Re-bind textures dropped in a previous session so the model keeps
                         // its appearance across restarts (matches the import-time binding).
                         TryBindStoredTextures(content, key);
@@ -458,6 +459,31 @@ namespace Engine.Recources
             {
                 EditorBridge.Log("Assets: ReimportExistingModels failed: " + ex.Message);
             }
+        }
+
+        private readonly HashSet<string> _ownMaterials = new HashSet<string>();
+
+        /// <summary>
+        /// True for an imported model whose mesh parts carry their own materials (generated from a spec), so placing
+        /// it must not give it one material for the whole model.
+        /// </summary>
+        public bool HasOwnMaterials(string key) => key != null && _ownMaterials.Contains(key);
+
+        public void MarkOwnMaterials(string key) => _ownMaterials.Add(key);
+
+        // A model generated from a spec keeps its .omodel beside the build; MTL cannot carry roughness or metallic.
+        private void ApplyGeneratedMaterials(string directory, string key, ModelDefinition model)
+        {
+            string spec = System.IO.Path.Combine(directory, key + ModelGeneration.ModelSpec.Extension);
+            if (!System.IO.File.Exists(spec)) return;
+            ModelGeneration.ModelBuildResult build = ModelGeneration.ModelBuilder.Build(System.IO.File.ReadAllText(spec));
+            if (!build.Ok)
+            {
+                EditorBridge.Log($"Assets: '{key}' has a broken .omodel: {string.Join("; ", build.Errors)}");
+                return;
+            }
+            ModelGeneration.GeneratedModelFactory.ApplyMaterials(this, model, build, key);
+            MarkOwnMaterials(key);
         }
 
         /// <summary>
@@ -578,6 +604,7 @@ namespace Engine.Recources
         {
             if (string.IsNullOrEmpty(key)) return false;
             _dynamicMaterials.Remove(key);
+            _ownMaterials.Remove(key);
             bool removed = _dynamicModels.Remove(key);
             // Reuse ModelRegistered to trigger a model-key rebuild on the bridge side.
             if (removed) ModelRegistered?.Invoke(key, null);

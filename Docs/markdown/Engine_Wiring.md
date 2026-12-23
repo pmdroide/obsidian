@@ -13,6 +13,10 @@ It complements the topic docs instead of repeating them:
 
 Paths are relative to the repo root. Identifiers match the source. Line numbers are left out on purpose because they drift. Search for the method name instead.
 
+Anvil's Inspector uses a compact **+** button for Add Component (`AddComponentButton_Click`); its tooltip and accessibility name remain **Add Component**, and each click builds the selected object's component menu. `EditorBridge.Log` writes engine/editor diagnostics to `%LOCALAPPDATA%/Anvil/Logs/anvil-bridge.log`, creating the directory automatically, with `%TEMP%/Anvil/Logs/anvil-bridge.log` as fallback. Logging retains its synchronized Console history if both file writes fail.
+
+Crash handling: `Engine/Logic/CrashHandler.cs` is installed first thing in both `Engine/Program.cs` (`"Obsidian"`) and `Editor/Anvil/Program.cs` (`"Anvil"`). It hooks `AppDomain.UnhandledException`, `TaskScheduler.UnobservedTaskException` and sets WinForms' exception mode to `ThrowException` (MonoGame's window), so a fatal exception on any thread writes `%LOCALAPPDATA%/Obsidian/Crashes/<App>-crash-<time>.txt` (system info, exception, last 200 `EditorBridge` log lines) plus a small `.dmp` minidump (temp fallback; still also `crash.log` next to the exe), then shows a native error dialog that can open the folder. Both `Main`s also call `ReportFatal` in their catch and rethrow. Anvil's `MonoGameHost` keeps swallowing per-frame engine exceptions but now writes one `<App>-error-<time>.txt` per distinct exception (max 10 per session) via `ReportNonFatal`. The newest 20 reports are kept. `OBSIDIAN_NO_CRASH_DIALOG=1` or `--no-crash-dialog` skips the dialog.
+
 The documentation website lives in `Docs/website`. Its shared neutral light/dark color tokens are defined in `src/styles/theme.css`; `src/styles/site.css` consumes them for the homepage and documentation reader. The theme toggle in `src/app.tsx` sets `data-theme` on `<html>` and saves the choice in local storage; `index.html` restores it before paint. The homepage crystal in `src/welcome.tsx` uses grayscale SVG fills.
 
 ---
@@ -40,6 +44,12 @@ How each kind of file reaches the running game (`Engine/Engine.csproj`):
 NuGet dependencies that matter at runtime: `MonoGame.Framework.WindowsDX 3.8.4.1`, `BepuPhysics 2.4.0`, `FmodForFoxes 3.2.0`, `LibVLCSharp`, Steamworks.NET (from `thirdparty/steam`).
 
 **Repository scripts:** `Tools/Scripts/` contains `bootstrap.bat`, `build-editor.ps1`, `build-mcp-installer.ps1`, `clean.ps1` and `install-mcp.ps1`. Each resolves the repository root two levels above its own location, so project paths and default outputs remain relative to the checkout. `bootstrap.bat` restores/builds `Engine.slnx`; `clean.ps1` removes only `bin/` and `obj/` folders next to project/content manifests (`-WhatIf` previews the cleanup). See the [README repository structure](../../README.md#repository-structure) for folder descriptions and script links.
+
+**Setup program:** `Tools/Setup` (`obsidian-setup.exe`, published by `Tools/Scripts/build-setup.ps1`) sets up a PC: Git and the .NET SDK (winget), a clone of the repository, the FMOD DLLs, then the editor. `Release` downloads the latest release's editor zip and checks it against `SHA256SUMS.txt`, only when the checkout is at that release's tag; otherwise `Checkout.BuildEditor` runs `build-editor.ps1`. Both first restore mgcb and build `ContentPipeline`, which asset import needs. `Fmod` copies a user-supplied 2.02.25 x64 `fmod.dll`/`fmodL.dll` to `Engine/thirdparty/fmod` and `Builds/Anvil`; it never downloads them. `Tests/Setup` checks it without network or engine builds.
+
+**Editor updates:** `Editor/Anvil/Services/EditorUpdate.cs` + `Views/MainWindow.Update.cs` check the latest release at startup and from **Help > Check for Updates**. Anvil compiles `Release`, `Checkout`, `Shell` and `SetupOptions` from `Tools/Setup`; its version is read at build time from `README.md`'s `- Obsidian x.y.z` line (`Anvil.csproj`), and a release tag `v<x.y.z>` above it counts as newer. Only an editor running from `<checkout>/Builds/Anvil`, with the checkout on a tag or `main`, offers to update. It downloads the new release's `obsidian-setup.exe` (checksum checked) to a temp folder, starts it with `--update --dir <root> --wait-pid <id>` and closes. `Updater` waits, downloads the editor zip, moves the source (`checkout --detach`, or `merge --ff-only` on `main`; Git refuses rather than overwrite local changes), swaps `Builds/Anvil`, copies FMOD back and restarts Anvil.
+
+**Publishing a GitHub release** (editor zip + MCP installer): [Releasing.md](Releasing.md).
 
 **Release build of the editor:** `Tools/Scripts/build-editor.ps1` (`-Clean`, `-Run`, `-Output`) runs `dotnet tool restore` in `Engine/`, then a self-contained win-x64 Release `dotnet publish` of `Anvil.csproj` into `Builds/Anvil` (git-ignored). The Engine's `.xnb` content and native DLLs come along through the project reference. The script also copies `steam_appid.txt`, which `Engine.csproj` keeps out of published games, because `SteamService.Connect` needs it next to the exe outside the Steam client. The output must stay **inside the checkout**: Anvil finds the source `Engine/Content` through `AssetImporter.LocateEngineContentRoot`, which walks up from the exe folder. Asset import, scene/settings saving and `GameBuilder` (File > Build, which needs the .NET SDK) all depend on that path.
 
@@ -162,9 +172,10 @@ MonoGame calls `Engine.Update`, then `Engine.Draw`. Anvil gets the same calls th
 
 ```
 Engine.Update
+├─ FrameProfiler.BeginFrame()            ← closed in Engine.EndDraw (section 4.4)
 ├─ _steam.Update(); _inputDevices.Update(dt)
 ├─ ApplyPendingResize()                 ← before the active gate (section 4.3)
-├─ active = _isActive || IsHostedByEditor   (if not active: return)
+├─ active = _isActive || IsHostedByEditor || LookDevCapture || SteamNetworkTransport.AnyConnected   (if not active: return)
 ├─ Escape → Exit() if GameFlow.EscapeQuits  (reads last frame's Input state)
 ├─ ScreenManager.Update
 │   ├─ _audio.SystemUpdate()            ← FMOD pump, even during the intro
@@ -178,6 +189,7 @@ Engine.Update
 │   │   ├─ GameInput.Update(dt)         ← script-facing input, gamepads, menu repeat, MouseDelta
 │   │   │   └─ InputActions.Update(dt)  ← reload if Anvil saved; every action reads its bindings (strongest wins)
 │   │   ├─ PlayMode.UpdateScripts(gameTime) ← component OnUpdate (Play only; particle systems step here)
+│   │   ├─ Cutscenes.Update(dt)         ← Play only: the playing cutscene's events (sounds, messages) and camera track; after the scripts so it wins the game camera
 │   │   ├─ ParticleSystemComponent.UpdatePreviews(...) ← Edit only: Play On Awake particle systems preview
 │   │   ├─ FoliageWindComponent.UpdateAll(entities, dt (0 while paused), scene wind) ← Edit and Play: tree wind clocks, TransformMatrix.Wind, HasChanged
 │   │   ├─ LiquidComponent.UpdateAll(entities, dt (0 while paused), physics gravity) ← Edit and Play: bottle liquid slosh (LiquidSlosh), TransformMatrix.Liquid/LiquidLook
@@ -189,7 +201,7 @@ Engine.Update
 │   ├─ _renderer.Update(...)            ← editor mouse-moved timer, SDF generator
 │   ├─ _sceneLogic.Lighting.Update(...) ← collect a finished bake, upload probe textures
 │   ├─ _debug.Update
-│   ├─ GameUI.Update                    ← Vista layout and XML/CSS hot reload, after scripts
+│   ├─ GameUI.Update                    ← Vista hot reload, pointer/focus, components, layout; after scripts (ScreenManager.Draw starts with GameUI.Prepare)
 │   └─ _bridge.DrainAndPublish()        ← apply Anvil's queued edits; publish a snapshot every 6 frames
 └─ ScreenManager.UpdatePhysics(dt, totalSeconds)
     ├─ MainSceneLogic.UpdatePhysics → VoxelSystem.Update(ActiveScene, playing)   ← also while paused
@@ -223,6 +235,7 @@ Engine.Draw
     │        pointLights, directionalLights, envSample, debugEntities, editorData, gameTime,
     │        lighting, lightingSettings, scene)          (section 9.4)
     ├─ GameUI.Draw(spriteBatch)         ← script menus and HUDs over the 3D image, then engine overlays (loading screen)
+    ├─ Cutscenes.Draw(spriteBatch, body font) ← cutscene letterbox, fade and subtitle (playing, or Anvil's Edit-mode preview)
     └─ _debug.Draw(gameTime)            ← stats and console on top
 ```
 
@@ -249,6 +262,12 @@ Inspector component headers use the `InspectorComponent` control theme in `Edito
 
 The viewport debug stats in `Engine/Logic/DebugScreen.cs` draw in `Color.White` with their existing black shadow. The console prompt and suggestions still use `consoleColor`; stats no longer inherit that color.
 
+### 4.4 Frame profiler and benchmark runs
+
+`Engine/Diagnostics/FrameProfiler.cs` is static and game-thread only. `Engine` enables it when `GameSettings.d_profiler` is set or the process runs `--bench`. `Update` opens the frame and `Engine.EndDraw` closes it: `ReadMetrics` (before `Present`, which resets MonoGame's draw counts), the `Present` scope, then `EndFrame`. `FrameProfiler.Cpu(name)` and `Gpu(name)` return struct scopes; GPU timestamps are read a few frames later, so `FrameCompleted` delivers a finished `FrameSample` with a delay. Scopes cover the steps of 4.1, the component and script types in `PlayModeController.UpdateScripts`, the physics stages in `ScenePhysics.Update` and every pass of `Renderer.Draw`. `DebugScreen` lists them under the stats.
+
+`--bench` is parsed by `LookDevCapture` and run by `Engine/Logic/BenchmarkRun.cs`: warm up (also until scene loads and voxel generation finish), collect frames from `FrameCompleted`, write JSON and CSV, exit. In such a run time advances 1/60 s per frame (`Engine` passes a fixed `GameTime` to `Update` and `Draw`), VSync and the frame cap are off, `InactiveSleepTime` is zero, keyboard, mouse and gamepads read as untouched, and `ScriptRandom` is seeded. `--set` values are applied again after the scene's post processing. The runner is `Tools/Bench/bench.py` ([Performance.md](Performance.md)).
+
 ---
 
 ## 5. Global and static state
@@ -263,6 +282,8 @@ Most cross-system wiring goes through statics. Knowing them saves a lot of searc
 | `GameStats.*` | renderer, editor | Per-frame counters, `e_gizmoMode`, `e_EnableSelection`, `e_LocalTransformation` |
 | `GameFlow.SceneLogic`, `QuitHandler`, `Paused`, `EscapeQuits`, `CurrentLoad`/`LastLoad`, `LoadBudgetMs`, `LoadingScreenDocument` | `MainSceneLogic.Initialize`, `Engine` ctor, scripts | Script API for scenes, loads and pausing |
 | `LoadingScreen` (`_ui`, `_load`, fade) | `GameFlow.UpdateLoad` | The engine loading screen overlay of `LoadSceneAsync` |
+| `DestructibleSystem.Effects` (`Shaken`, `Thumped`) | `DestructibleStructure` collapse, warning and damage; piece landings | `PunchPlayerScript` camera shake / FOV kick, `Audio.PlaySound3D` |
+| `ScenePhysics.StaticChanges` / `NavBlockers` | structure colliders added/removed; `DestructibleSystem` (resting pieces) | `Navigation.For` (rebuild after 1 s quiet), `NavGrid.Cast` |
 | `ScenePhysics.Current` | `ScenePhysics` ctor | Script raycasts (also `RaycastWater`), navigation |
 | `Input.*` state, `Input.HostBridge` | `Input.Update`, `EditorBridge.Bind` | Raw keyboard/mouse, Anvil key merge |
 | `GameInput.*` (pad overrides for checks: `OverrideGamePad`) | `GameInput.Update` | Script input |
@@ -347,7 +368,7 @@ Scene loads that scripts request during Play take a different path (section 7.5)
 - BEPU runtime state: `StaticBody`, `DynamicBody`, `Attached*` caches, `SyncedPosition/Rotation`, `CollisionGroup`, `Ragdoll`, `Glass` (a Breakable Glass pane's `GlassShatter`), `Fracture` (a Breakable's `FractureShatter`)
 - `CollapsedBones` / `CollapsedBonesVersion` (internal, runtime only): bone names `Animation.BoneCollapse` shrinks to their joint when skinning (a Breakable head shot off this body); the Animator, Ragdoll and `BonePose` pass their skin matrices through `BoneCollapse.Apply`
 - `PartMaterial(part, index)` (internal): the material the library draws one model part with; Breakable pieces draw each part's triangles with it
-- `DrawMaterial` (internal): the material the mesh library draws the model with (the Material component's instance, else `Material`, else the first part's effect); glass shards draw with it
+- `DrawMaterial` (internal): the material the mesh library draws the model with (the Material component's instance, else `Material`, else the first part's effect); cracked glass clones it for its damaged/edge materials
 - `WorldTransform : TransformMatrix`
 
 `TransformMatrix` is the object the renderer actually holds. It has `World`, `InverseWorld`, `Scale`, `Id`, `HasChanged`, `Rendered`, plus `Skin` (`SkinnedMeshInstance`) and `Cloth` (`ClothMeshInstance`) when the vertices are deformed on the CPU.
@@ -442,6 +463,8 @@ ScriptBehaviourComponent  (component "script-behaviour"; persisted: ScriptId, Fi
 - Script transform helpers use Z-up conventions: Forward = local +Y, Up = local +Z.
 - Timers, tweens and coroutines (`Engine/Scripting/ScriptBehaviour.Timing.cs`, `ScriptTimer.cs`, `ScriptCoroutine.cs`, `Ease.cs`) are per script instance, with no global scheduler. They advance only inside `Tick`, after `Update`, so they follow the script's own update rules: they get no frames while paused unless the script has `UpdateWhilePaused`, and even then game-time ones get a delta of 0 (only `realtime` ones count). A callback that throws escapes `Tick`, so `ScriptBehaviourComponent` marks the script faulted, the same as a throwing `Update`. Timers and coroutines started during the pass run from the next frame. `StartCoroutine` runs the first step at once, inside the caller (`Start`, `Update` or a hook). `ScriptMath`/`ScriptRandom` are static helpers with no engine state; `ScriptRandom` is one shared `System.Random`, game thread only.
 
+- Networking (`Engine/Networking/`, `ScriptBehaviour.Networking.cs`): a controller calls `CreateNetwork(gameKey, tickRate)` once and shares its `NetworkSession`. `ScriptBehaviour.Tick` polls it before `Update`; `Shutdown` disposes it in a finally block even if `Stop` throws. Callbacks execute on the game thread in the owning script's context. Polling follows the script's pause rules (`UpdateWhilePaused` for a controller that should keep receiving). `INetworkTransport` separates gameplay from Steam; `SteamNetworkTransport` lazily creates `SteamP2PSession`, reserves channel 17185 and enforces one scripting transport per process. The lobby owner is the server. `NetworkSession` handles host/join/leave/invite, roles/peer events, explicit named server/client RPCs, reliable and unreliable sequenced messages (wrap-safe per-sender/route ordering), and bounded local tick catch-up. `NetworkVariable<T>` accepts host writes only, replicates changed values reliably, retries failed sends and requests initial snapshots for joins/late registration. `NetworkWriter`/`NetworkReader` bound little-endian fields/UTF-8/finite values; packets cap at 1200 bytes and receive work at 256 packets/frame. Steam native receive releases all fetched messages even on a throwing callback. The Multiplayer Test sample (`obsidian-players-v3`) spawns a Y Bot with an added `AnimatorComponent` per peer (capsule fallback) and smooths positions in script; `MultiplayerActions` carries position/yaw/state byte, the reliable dash and the host-checked push, and each PC plays the animations. `--net-test host|join` (`NetworkTestOptions`, parsed in `Program.Main`) runs a scripted test with `MultiplayerTestProbe` and writes a JSON report; automatic network spawn, prediction and host migration are not implemented (owner changes end the session). Checks: `NetworkingChecks` (`--networking`) with an in-memory transport. See [Networking_Scripting.md](Networking_Scripting.md).
+
 ### 7.5 Scene loads during Play (`GameFlow` → `SceneLoadOperation` → `ActivateLoadedScene`)
 
 Every load is a `SceneLoadOperation` (`Engine/Logic/SceneLoadOperation.cs`) in `GameFlow.CurrentLoad`; one at a time, a new request cancels one that hasn't swapped (or ends one that is finishing). `GameFlow.UpdateLoad(assets, ActivateLoadedScene)` runs at the start of each `MainSceneLogic.Update` and advances it:
@@ -528,6 +551,7 @@ The physics *component* is just data. `ScenePhysics` reads it every frame throug
 - Contacts with the pane's collider or its shards reach `GlassShatter.Hit` from `UpdateTouches` (as for ragdolls); the component queues a Blunt hit above Impact Speed/Momentum. Scripts' `Shatter` queue and apply at once. Queued hits apply after `UpdateTouches` so no static is removed while contacts are read.
 - The first hit cracks the pane (`GlassFracture.CrackPane`: Valve's jittered-grid Voronoi), hides the intact mesh (`TransformMatrix.Hidden`) and makes `Reconcile` drop the gameobject's own collider. Panels left in the frame are one mesh part on the pane's matrix plus one `AddOwnedStatic` convex collider each, mapped in `_staticOwners` to the gameobject (rays and contacts report it). Slivers (area/perimeter < 4 mm) get no collider.
 - Falling debris: a dynamic convex body each (in their own collision group, so they ignore each other; not in `_bodyOwners`, so no contact events and rays report `GameObject == null`), a mesh part with its own `TransformMatrix` (Id = the gameobject's), removed after Debris Lifetime or when `GlassShatter.MaxDebris` (150) is exceeded scene-wide, or when the solver loses the body.
+- Broken look: the first crack makes the damaged and edge materials (`PrepareMaterials`: a `.mat` from Damaged/Edge Material applied over a clone of `DrawMaterial`, else the built-in clones with `GlassTextures.Damaged`/`Edge`; owned and disposed by the `GlassShatter`). `AppendPrism` builds every shard (frame and debris) as a bevelled prism into two `MeshBuilder`s, faces with pane-fitted UVs and cracked sides/bevels (`!GlassFracture.IsBorderEdge`) with UVs along the edge in Edge Texture Size units, registered as two parts on the same `TransformMatrix`.
 - After a body breaks through, `PassThrough` gives it back 75 % of its approach speed (it bounced off the static in the step). Stop/Restore/disable remove everything and show the pane again.
 
 **Breakables** (`BreakableComponent` → `ScenePhysics.CreateFracture` → `FractureShatter`, mesh math in `MeshFracture`; see [Breakables.md](Breakables.md)):
@@ -629,7 +653,7 @@ Two things depend on the material:
 | 8b | `OcclusionCulling.Update` (when `g_occlusionculling`) | occlusion queries on instance boxes; results read next frame into `MeshLibrary.Occluded` | G-buffer depth |
 | 9 | Decals (premultiplied-alpha blend; skips disabled ones and `g_drawdecals` off) | Albedo (copied through `DecalOffTarget`) | Depth |
 | 9b | **Lightmaps** (`DrawLightmaps` → `LightmapRenderModule`, only when `LightingSystem.Lightmaps` exists and Lighting > Use lightmaps is on): clears `_renderTargetLightmap` to 0 and `_renderTargetShadowMask` to 1. Then it redraws each Lightmap Static gameobject that has a baked lightmap (`LightmapResources.Find`: same model part/vertex counts, LOD 0, not hidden, in the frustum). It uses the gameobject's split lightmap geometry plus its UVs as a second stream (TEXCOORD1), and `clip`s where the G-buffer linear depth differs. It points `PointLightRenderModule.ShadowMask` / `ShadowMaskChannel` and the environment module (`SetLightmaps`) at the targets; without lightmaps it unsets them | `_renderTargetLightmap` (`HalfVector4`: rgb directional irradiance for the G-buffer normal, a = 1 + baked AO, 0 = not lightmapped), `_renderTargetShadowMask` (`Color`: 4 static-light channels) | Depth, Normal, lightmap pages |
-| 10 | SSR | `ScreenSpaceEffectReflection` | **previous** TAA buffer (or Composed) |
+| 10 | SSR (one GGX ray per pixel, 32 steps + 6 bisections; resolved in pass 14 by `GetSSR`) | `ScreenSpaceEffectReflection` | **previous** TAA buffer read at the hit's last-frame position (`_currentViewToPreviousViewProjection`), or Composed |
 | 11 | SSAO + bilateral blur | `SSAOEffect` (half res) → `…BlurVertical/Horizontal` → `BlurFinal` | Normal, Depth |
 | 12 | Froxel fog (`Renderer.DrawFroxelFog`): history dropped on a scene swap or while `g_FroxelsEnabled` is off; `SetFogVolumes(entities)` (up to 8 enabled `FogVolumeComponent` boxes as world-to-unit-cube matrices; keeps their meshes `Hidden`); `SetProbeVolume` (the baked probes and intensity the environment pass uses); then `RenderFroxelFog`: injection (rgb = scattering source per metre from the sun, the 8 ranked point/spot lights (`RankPointLights`) and the probes' L0 × `g_FroxelIndirectScatter`; a = density × absorption, density = scene density × lerp(Near Density, 1, distance ramp) + Fog Volume density), temporal resolve (reprojected into last frame's grid, neighbourhood-clamped, `g_FroxelHistoryBlend`), seed + 7 prefix-scan passes along Z | injection atlas (reused as a scan target), 2 history atlases (`FroxelMedium`), scan atlas; `FroxelAccumulation` = the prefixes (rgb in-scattering, a optical depth). All 160 × 90·128 `HalfVector4` | lights, shadow maps, entities, probe volume |
 | 13 | `LightAccumulationModule.DrawLights` | rebuild hardware depth into `Diffuse`'s D24S8 from linear depth (`ReconstructDepth`), then additive MRT `[Diffuse, Specular, Volume]`. Point and spot lights draw sphere proxies (stencil-culled) with sized sources (`lightSourceRadius/Length/Axis`, representative point), cookies (`CookieTexture`) and atlas tiles (`ShadowTiles`); directional lights draw full-screen with cascades (`CascadeViewProjection` set in view space each frame). All share `EvaluateLightSplit` in `helper.fx` (tinted F0, Lambert × (1 - F)). A light with a lightmap shadow mask channel (`LightingSystem.ShadowMaskChannel`: Baked Shadows on, given a channel at bake time, not moved since) multiplies its light by that channel of `_renderTargetShadowMask` (`BakedShadow` in both shaders), on top of its shadow map. Reflection captures (`CaptureCube`) unset the mask first | G-buffer, shadow atlas, cascades, shadow mask |
@@ -725,10 +749,59 @@ surfaces drawn after composition, and clipmaps.
   - **The link:** `MaterialComponent.MaterialPath`. A linked component keeps a *copy* of the asset's values (saved in the scene as the fallback for a missing file); `SyncedAsset`/`SyncedPath` (runtime only) record which asset version it copied. `MaterialAsset.SyncScene` (every frame in `MainSceneLogic.Update`) re-copies and calls `RefreshMaterials` only when the file's parsed instance changed: at once after a write from this process (`_revision`), else after a poll every 30 frames (outside edits). An unchanged asset never overwrites runtime changes, so a script can still tint a linked gameobject.
   - **Writes back:** only `MaterialAsset.SaveFrom(component)` (Anvil's linked Material Inspector) and `MaterialAsset.Write` (the asset Inspector) write a file. `OnAdded` with a `MaterialPath` (scripts, `Assign`, scene loads) takes the asset's values instead, so adding a component can never overwrite an asset.
   - **Capture** (`MaterialAsset.Capture/CreateFrom`): the component's values (or `MaterialComponent.FromOwner`) with every `null` slot filled from the model's displayed `MaterialEffect` (`entity.Material`, else the first textured part). `TexturePathOf` maps a `Texture2D.Name` (set by the content manager) to its source file, trying `<name>` and `<name minus _0>` (textures a model references are built as `<name>_0`) with each image extension; no texture becomes `""`, an untraceable one stays `null`. `MaterialComponent.ApplyTexture` loads `<path>_0` when `<path>` has no xnb of its own.
-- **AI texture generator** (`Tools/TexGen`, Python, not a build dependency; phases 0 and A of `Docs/Research/AiTextures/PLAN.md`): `python -m texgen generate --prompt ... --seed ... --out <cache>/<id>` writes a PBR set (separate Roughness/Metallic/AO/Height grayscale PNGs, normal map DirectX / Y- by default, `texgen.json`) for the `source2` style. Nothing in the engine calls it yet; the planned importer (phase B) copies a set under `Content/Materials/Generated/<slug>_<id>/`, registers the PNGs with `ContentManifest.RegisterGeneratedTextures` (no colour key, no premultiplied alpha, mipmaps) and writes a `.mat`.
+- **AI texture generator** (`Tools/TexGen`, Python, not a build dependency; `Docs/Research/AiTextures/PLAN.md`): `python -m texgen generate --prompt ... --seed ... --out <cache>/<id>` writes a PBR set (separate Roughness/Metallic/AO/Height grayscale PNGs, DirectX / Y- normal map by default, `texgen.json`) for the `source2` style. The engine side is `Engine/Recources/TextureGeneration/`:
+  - `MaterialGenerationId` (id = SHA-256 prefix of the canonical request; `PipelineVersion` must equal texgen's `PIPELINE_VERSION`), `TexGenSettings` (`Tools/TexGen/texgen.json`), `TexGenProtocol` (stdout JSON lines).
+  - `TexGenRunner.GenerateAsync` (off the game thread, kills the process tree on cancel/timeout, returns a valid `cache/<id>` without running Python).
+  - `GeneratedMaterialImporter.Import(cacheDir)` (game thread, like `AssetImporter`): copies the maps to `Content/Materials/Generated/<slug>_<id>/`, `ContentManifest.RegisterGeneratedTextures` (no colour key, no premultiplied alpha, mipmaps), mgcb, `.xnb` copy, then a `.mat` through `MaterialAsset.Write`; a failed build rolls the manifest back. Reached through `IEditorBridge.EnqueueImportGeneratedMaterial(cacheDir, done, assignToId)`.
+  - Anvil: `GenerateMaterialViewModel` + `Views/GenerateMaterialWindow` (Assets context menu, GameObject menu; `MainWindowViewModel.ShowGenerateMaterialAsync`) run the runner, show thumbnails from the cache folder and import through the bridge. `TexGenRunner.CheckBackendsAsync/ListStylesAsync` fill the backend and family lists.
+  - MCP: `materials_generate` (`EditorWriteTools`) starts a job in `EditorAutomationService.StartMaterialGeneration` (texgen, then the bridge import); `editor_get_operation` reports it (`EditorOperationStatus.Material`). See [Generated_Materials.md](Generated_Materials.md).
+  - Checking a material: `Content/Scenes/MaterialLab.obsc` (`Tools/TexGen/lab/generate_material_lab.py`) and, for the Source 2 look, `Content/Scenes/Source2MaterialTest.obsc` (`generate_source2_material_test.py`: a wall of stood-up `Cube` slabs under soft neutral light; `lab/compare_source2_look.py` measures the albedo against HLA screenshot crops). `LookDevCapture --material <.mat>` / `--import-generated <cache>` apply it to the `MaterialLab.Target*` gameobjects; `--tiling <t>` then overrides their linked copy's `TilingU/V` (the link only re-copies when the `.mat` file changes), so each 1 m slab repeats the texture once. Built-in models need tangent frames in `Content.mgcb` to take normal maps (`IsoSphere`, `Cube`, `Capsule` have them).
+  - Checking normal maps: `Content/Scenes/NormalReliefTest.obsc` / `NormalReliefTest_Top.obsc` (`lab/generate_normal_relief_test.py`): night sky, one grazing point light per wall; the `MaterialLab.Target*` wall, cube and sphere beside Poly Haven bricks as shipped (DirectX) and green-inverted. The engine reads DirectX / Y- normal maps (`Gbuffer.fx` `GetNormalMap` uses the MonoGame tangent frame as is).
+  - Texgen stages that shape the look (pipeline version 6): `classic_pbr.height_and_structure` (luminance height mixed with `solid_phase` + `structure_height`, the bevelled non-gap colour phase, by its confidence; also CHORD's height); per-family `albedo_mean`/`albedo_clip`/`max_saturation` in `styles/source2.json` (`Style.albedo_mean` etc., used by `style.fit_dielectric` and `validate.py`); before that fit, `apply_style`'s `grade` runs `style.limit_macro_contrast` (`macro_contrast`) and `style.warm_neutrals` (`neutral_warmth`, Lab via `imageops.srgb_to_lab`/`lab_to_srgb`) for every backend; `imageops.make_tileable` for `--input-rgb` photos that fail the seam check (four half-shifted copies, variance-preserving blend), `classic_pbr.soften_shadows` + `limit_slope`.
+- **Parallax (`DrawTextureDisplacement` in `Gbuffer.fx`)**: chosen by `GBufferRenderModule` for a non-wet material with albedo + normal + displacement maps. The tangent-space view vector is `mul(WorldToTangentSpace, WorldPos - Camera)` (the rows are the tangent frame); the UV offset is `xy / min(z, -0.25) * -height * 0.01`. Roughness/metallic come only from `WriteBuffers`' component override, so a model's own material with a displacement map uses the scalar values (see `ISSUES.md`).
 - **`GameInfo.ResolveContentFile`** prefers the *source* `Engine/Content` copy when it exists, which is the dev case, and falls back to `<exe>/Content`. That is why scenes, UI and audio edits show up without a rebuild during development.
 
 ---
+
+### Generated models (`.omodel`)
+
+```text
+.omodel text -> ModelSpecParser -> ModelBuilder (GenMesh per part) -> preview: GeneratedModelFactory (in-memory Model)
+                                                                  -> import: ObjWriter -> mgcb -> GameObjects/Models/{key}
+```
+
+- `Recources/SpecDocuments/`: `SpecDocument` (operations, revisions, conflicts, undo, recovery) with a `SpecAdapter` per format. Every editor change and every MCP change goes through `Apply`.
+- `Recources/ModelGeneration/`: parser, shapes, builder, OBJ writer, in-memory factory and importer. The spec is stored next to the built model, and its materials are applied by mesh name after each load (`Assets.MarkOwnMaterials`).
+- `Renderer/Helper/Editor/ModelPreviewRenderer.cs` draws the editor's picture and the captures, before the main frame (`ScreenManager`).
+- `Editor/EditorBridge.ModelGen.cs`: preview, capture, pick and import calls.
+- Anvil: `ModelEditorViewModel` + `Views/ModelEditorView` + `Controls/ModelViewport` (handles) and `ProfileCanvas`; `Services/SpecDocumentStore` shares open documents with `Mcp/Tools/ModelTools.cs`.
+
+Texture paint:
+
+```text
+paint layers -> PaintLayout (one atlas per model; UVs on the shape, so copies share them) -> ModelPainter.Bake
+  -> preview: textures in memory        -> import: {key}_BaseColor/_Roughness/_Metallic.png -> mgcb -> ApplyMaterials
+brush stroke: ModelViewport -> bridge -> ModelPreviewRenderer (hit -> face position) -> PaintStroke (PNG per face)
+  -> one "layer" operation on the document
+```
+
+- `ModelBuilder` gives painted parts texture UVs in place of metre UVs; unpainted models build as before.
+- Pixel textures are enlarged with nearest-neighbour when saved, because the G-buffer samplers filter.
+- Brush files (`PaintFiles`) are named by content hash and never overwritten, so undo only restores the spec.
+- Anvil: `ModelEditorViewModel.Paint.cs`, `Views/ModelEditorView.Paint.cs`.
+
+Maps (`Maps/`, `.omap`) reach the scene like this:
+
+```text
+.omap text -> MapSpecParser -> MapCompiler (meshes, lights, zones, spawns) -> MapScene.Sync -> gameobjects and lights
+                               MapCompiler result -> MapCheck (playability) and MapPlan (2D shapes) -> canvas, PlanPicture
+```
+
+- A scene stores `MapRecord { Path, Hash }` and a `MapNode` key on each generated object. `SceneBuilder` compiles the map on load; a missing or broken map sets `Scene.MapMissing`, and such a scene is not saved.
+- `MapScene.Sync` changes the scene in place by node key: gameobject IDs, names, tags, layers and hand-added components stay. Generated models are registered as `map:<name>/<content hash>` and are not listed as assets.
+- `Editor/EditorBridge.Maps.cs`: create, attach, apply (only the newest queued revision is built), viewport edits (`MapObjectsMoved`, level geometry is put back), asset sizes, scene pictures (`CaptureAfterDraw` borrows the editor camera for 45 frames).
+- Anvil: `Services/MapSession` is the one document of the open scene's map. The Map Editor, viewport edits and `Mcp/Tools/MapTools.cs` all change it through `SpecDocument.Apply`; it sends each change to the bridge and keeps the report.
+- The distance field passes skip models without a distance field (every in-memory model).
 
 ## 11. The editor seam (`EditorBridge`)
 
@@ -808,6 +881,8 @@ Avalonia binding → [ObservableProperty] partial OnXChanged → (SuppressPush? 
 - `MonoGameHost` sets `Environment.CurrentDirectory` to the Engine assembly folder before it creates the engine, so `Content/` resolves.
 - It reparents the engine window under a `STATIC` container window as `WS_CHILD`, with no caption or border and `WS_EX_TOOLWINDOW`.
 - When hosted, the engine ignores window activation (`active = _isActive || IsHostedByEditor`) and skips `GameInfo`.
+- A standalone game whose scripting session is in a lobby also keeps updating without focus. `Input.Unfocused` then
+  reads keyboard, mouse buttons and gamepads as untouched (never in Anvil or `--bench`); the draw gate is unchanged.
 
 **Input from Anvil**
 - **Keyboard:** Avalonia key events are mapped to XNA `Keys` by `Anvil.Services.KeyMap.ToXna` (the whole keyboard: letters, digits, F1–F24, numpad, punctuation, modifiers, arrows, navigation keys). They go into `EditorBridge._hostKeysDown` through `SetHostKeyState`.
@@ -815,7 +890,7 @@ Avalonia binding → [ObservableProperty] partial OnXChanged → (SuppressPush? 
 
 ---
 
-## 12. Input, script UI, audio
+## 12. Input, script UI, audio, cutscenes
 
 - **`Input`** (engine-level, raw):
   - `Update` copies the current state to "last", then reads `Keyboard.GetState()` and the filtered mouse.
@@ -834,13 +909,29 @@ Avalonia binding → [ObservableProperty] partial OnXChanged → (SuppressPush? 
   - `Open("UI/Name")` creates a `Vista.UIManager` layer, loading `.xml` + `.css` through `ResolveContentFile`. It records the owning script's gameobject.
   - `Update` hot-reloads changed files every 0.5 s, then lays out each layer, scaled from a 1080-high canvas.
   - `Draw` draws the layers in the order they were opened, then the engine overlays (`OpenOverlay`: the loading screen), which `CloseAll` leaves open.
-  - Vista has **no input handling**. Scripts poll `GameInput` and hit-test with `GameUI.ElementAt` / `UIManager.ElementAt`.
+  - `Update` also feeds each layer a `UIPointer` (the topmost layer under the mouse gets it; none while the console is open or the mouse is captured) and drives keyboard/gamepad focus in layers that have `[data-focus]` elements. Scripts may use `UIManager.Clicked` or still hit-test with `ElementAt`.
+  - `Prepare` runs at the start of `ScreenManager.Draw`, before the renderer: blurred elements and the glass backdrop go into pooled render targets. `Effects` (`UIEffectRegistry`) holds the `Content/Shaders/UI` pixel shaders, registered in `LoadUIFonts`.
+  - Vista components ([UI_Components.md](UI_Components.md)) are mounted on the game thread at the first update after a load (documents load on a worker thread).
 - **Audio** (`AudioManager`, FMOD Core through FmodForFoxes):
-  - `SystemUpdate` runs every frame. `UpdateListener(camera)` moves the listener and the 3D emitters.
+  - `SystemUpdate` runs every frame. `UpdateListener(camera, BasicEntities, dt)` moves the listener and the 3D emitters with their velocities (Doppler; jumps over 120 m/s are teleports), muffles each 3D emitter by the walls between it and the listener (`AudioOcclusion.Trace`: 3 rays against `ScenePhysics.Current` static colliders; each wall's `PhysicsComponent.SoundMaterial` gives block -> `set3DOcclusion` and dullness -> `setLowPassGain`), then sets FMOD reverb instance 0 from the scene's Reverb Zones (`ReverbZoneComponent.Evaluate`, box zones blended by priority/size around the listener, OFF outside; edit mode too). FMOD starts right-handed (`INITFLAGS._3D_RIGHTHANDED`) so left/right match the Z-up world.
+  - Script mixer controls (`AudioManager.Mixing.cs`, `Audio.SetPaused/SetPitch/SetLowPass/FadeBus/GetLevel/GetSpectrum`, `ScriptSound.FadeTo/Time/...`) work on FMOD fade points and DSPs on the bus channel groups; `PlayModeController.Stop` calls `ResetMixing()` so they don't outlive Play.
+  - `AudioComponent` passes a `configure` callback into `PlaySound`/`PlaySound3D` (both start paused) so pitch, pan, rolloff (`AudioRolloff`), 3D level, spread and reverb send apply before the first audible frame; `OnChanged` (every Play frame) re-applies them. See [Audio_Spatial_and_Reverb.md](Audio_Spatial_and_Reverb.md); sample `Scenes/AudioTest.obsc`.
   - Files are loose (`Audio/<name>.wav`). In Anvil, changed source files are copied to `<exe>/Content` before loading.
   - Buses (`AudioBus`): `Initialize` creates FMOD channel groups `Music` and `Effects` under the master group. `PlayMusic` plays on Music; `PlaySound`/`PlaySound3D` take a `bus` (Effects by default; `Master` = no group). `MasterVolume` sets the master group, `MusicVolume`/`EffectsVolume` (or `SetVolume(bus, v)`) their group. The volumes are fields, applied again after FMOD starts.
   - `Audio.Instance` is set at the start of `Initialize`, before FMOD starts, so volume settings work without FMOD. If FMOD fails to start, every play call becomes a no-op.
   - Menus: `MenuSettings.Audio()` (Master/Music/Sound effects rows) heads the Settings page of `MainMenuScript` and `PauseMenuScript`. Both settings lists scroll (8 visible rows, `#settings-scroll-up/down`). See [Audio_Volume.md](Audio_Volume.md).
+- **Cutscenes** (`Engine/Logic/Cutscene.cs` asset, `Cutscenes.cs` static player; [Cutscenes.md](Cutscenes.md)):
+  - `.cutscene` JSON files in `Content/Cutscenes` (scene JSON options; event kinds by name), read through `GameInfo.ResolveContentFile`, written to the source Content folder, shipped by Engine.csproj.
+  - `Cutscenes.Play(cutscene, startAt)` (Anvil's From playhead) runs the time before `startAt` on the next `Update`, after the scripts, in 1/30 s steps: messages fire with `Time` at their own moment, sounds are skipped.
+  - `Engine.exe --model ...` (`Logic/ModelCommand`, parsed in `Program`, run on the first `Update`, then exit) builds, previews (`ModelPreviewRenderer` "sheet") and imports (`GeneratedModelImporter`) specs without the editor.
+  - PunchDemolition guns: `punch-gun` (`PunchGunScript`, after `punch-player` on the Player) sets `PunchPlayerScript.GunEquipped` (fists away, no punching), raycasts body parts, sums pellet force per enemy and `BodyRegion`, and calls `PunchEnemyScript.TakeShot`, which pops limbs through `DismemberComponent.BurstPart`. HUD `#weapon` shows `PunchState.Weapon`. Models `pistol`/`shotgun` have their sources in `Content/GameObjects/Models/<key>/<key>.omodel`.
+  - Anvil: Help > Anvil Docs is `MainWindowViewModel.OpenDocsCommand`; the right sidebar's width is the fourth column of the main row, with a `GridSplitter`.
+  - `Cutscene.Scene` (optional) is the scene it belongs to; `CutscenesViewModel.LoadSceneFor` loads it when the bridge has no scene path and nothing unsaved. Anvil's Console and Assets minimise to their headers (`MainWindow.UpdateBottomPanels`, also in the Window menu).
+  - The maker's undo is a list of whole `Cutscene` copies in `CutscenesViewModel`; an edit that changes nothing (a field writing its value back) is ignored. Keyboard shortcuts are in `CutsceneEditorView.axaml.cs`; `Cutscenes.PositionOf(id)` serves Aim at Selection.
+  - `Cutscenes.Play(name)` does nothing when that file already started this frame, so Anvil's Play with Scene (edited copy) wins over a script that plays the same cutscene on start.
+  - The punch game's intro: `PunchIntroScript` (`PunchTest`, Game Manager) plays `Cutscenes/PunchIntro.cutscene` from its first `Update` and acts out its Message events (`PortalOpen`, `Jump`, `Land`, `PortalClose`, `HideActor`) with runtime gameobjects. `PunchPlayerScript` and `PunchGameScript` hold while `Cutscenes.IsPlaying`; `PunchState.SkipIntro` (set by R) skips it on restart.
+  - `Cutscenes.Play` takes the active camera (`MainSceneLogic.Camera`, the scene's MainCamera in Play) and saves its pose for Restore Camera. `Update` (Play only, held while `GameFlow.Paused`) fires Sound/Message events crossed this frame, evaluates the camera track and writes the camera after the scripts; a camera swap (scene load) ends it. `PlayModeController.Stop` calls `Reset()` before `RestoreSnapshot`.
+  - Anvil's Cutscenes panel (docked above Console/Assets, `CutsceneEditorView`) never touches engine state directly: preview (`Cutscenes.Preview` on the editor camera), key capture (`CaptureEditorCamera`, result posted back to the UI thread) and Play with Scene (Anvil's Play request, then `Cutscenes.Play` queued after it; a one-shot `Finished` handler posts the Stop back to the UI thread) all go through `IEditorBridge.EnqueueGameThreadAction` with a fresh `Cutscene` copy.
 
 ---
 
@@ -860,6 +951,7 @@ Avalonia binding → [ObservableProperty] partial OnXChanged → (SuppressPush? 
 12. **The environment shader is at MonoGame's 16 texture slots.** Probe volumes are packed into one `Texture3D` for that reason; a new texture there means packing or dropping another one (`IndexOutOfRangeException` in `TextureCollection` otherwise).
 13. **Material asset edits during Play are kept.** Inspector edits of a linked Material component (or the asset Inspector) write the `.mat` file, which Stop doesn't restore (component state isn't snapshotted either, see 5). A prefab whose Material component is linked keeps a copy of the asset's values in the prefab file, so an asset edit can show up as overrides on its instances.
 14. **`new ModelMeshPart()` is marked obsolete in MonoGame 3.8.4,** but it is the only way to build parts outside the content pipeline. `VoxelSystem` suppresses CS0618 around it.
+15. **`Game.InactiveSleepTime` is the default 20 ms** except in `--bench` runs, which set it to zero (ISSUES.md).
 
 ---
 
@@ -879,6 +971,7 @@ Avalonia binding → [ObservableProperty] partial OnXChanged → (SuppressPush? 
 | Change reflections (probes, prefilter, normalisation) | `ReflectionProbes`, `Renderer.CaptureCube/CaptureReflectionProbe`, `EnvironmentPrefilter`, `ImageBasedLightingParameters`, `Common/Reflections.fx` |
 | Change post processing settings or volumes | `PostProcessSettings` (new settings are saved, blended and listed in the volume Inspector automatically), `PostProcessVolumes`, `PostProfile`, `Renderer.ApplyScenePost`; Anvil `PostProcessingViewModel` + the Post Processing panel |
 | Compare the look before/after a renderer change | `Engine.exe --scene ... --shot ...` (`LookDevCapture`), `.claude/skills/run-obsidian/lookdev_views.sh`; scene `Content/Scenes/LookDev.obsc` (generated by `Docs/Research/Source2Look/lookdev/generate_lookdev.py`) |
+| Measure or optimise frame time | `FrameProfiler` scopes (`Engine/Diagnostics`), console `d_profiler`, `Tools/Bench/bench.py`; see [Performance.md](Performance.md) |
 | Make a new object visible to the renderer | `BasicEntity.RegisterInLibrary` / `Dispose(library)` |
 | Add per-object behaviour | a `GameComponent` (see CLAUDE.md "Adding a Gameobject Component") or a script + `ScriptRegistry` |
 | Change Play/Stop semantics | `PlayModeController.Play/Stop/UpdateScripts`, `MainSceneLogic.OnPlayModeChanged` |
@@ -904,7 +997,14 @@ Avalonia binding → [ObservableProperty] partial OnXChanged → (SuppressPush? 
 | Change bottle liquid (slosh, fill, look) | `Engine/Physics/LiquidSlosh.cs` (think, peaks, down direction, wobble; Alyx constants), `LiquidVolume.cs` (fill tables from the mesh), `LiquidComponent`, `Shaders/Forward/Forward.fx` (`LiquidRipple`, `LiquidDepth`, `LiquidBubbles`, the `UseLiquid` block), the back-face pass in `MeshMaterialLibrary.Draw`; sample `Content/Scenes/LiquidTest.obsc` + `Content/Scripts/LiquidTestScript.cs`; see [Bottle_Liquid.md](Bottle_Liquid.md) |
 | Change breakables (fracture, pieces, dust/blood, zombie heads) | `MeshFracture` (sites, clipping, caps), `FractureShatter` (mesh readback, pieces, velocities, interior material, lifetime), `BreakableComponent` (thresholds, follow/collapse/ragdoll), `Animation/BoneCollapse.cs`, `Particles/BreakBursts.cs`; models `Content/GameObjects/Vase|Head/Source/generate_*.cs`; sample `Content/Scenes/BreakableTest.obsc` (shooting in `CollisionTestPlayerScript`); checks `Tests/Components/BreakableChecks.cs`; see [Breakables.md](Breakables.md) |
 | Change tree swaying / leaf flutter, or add trees | `Content/Shaders/Common/FoliageWind.fx` (bend, branch sway, flutter), `FoliageWindComponent` (strength, clock rate, `UpdateAll`), `FoliageWindParameters` (`Renderer/Helper/FoliageWind.cs`), leaf translucency in `DeferredDirectionalLight.fx` (`FoliageTransmission`); the tree mesh and textures come from `Content/GameObjects/Tree/Source/generate_tree.py`; sample `Content/Scenes/FoliageTest.obsc`; see [Foliage_Wind.md](Foliage_Wind.md) |
-| Change the AI texture generator (families, style ranges, estimator, seam check, output files) | `Tools/TexGen/texgen/` (`pipeline.py` stages, `styles/source2.json` + `style.py`, `backends/classic_pbr.py`, `postprocess.py`, `validate.py`, `seams.py`); bump `PIPELINE_VERSION` in `texgen/__init__.py` when results change; Content.mgcb entries `ContentManifest.RegisterGeneratedTextures`; checks `Tests/Components/TexGenChecks.cs` + `Tools/TexGen/tests`; plan `Docs/Research/AiTextures/PLAN.md` |
+| Change the AI texture generator (families, style ranges, estimator, seam check, output files, id, runner, import) | `Tools/TexGen/texgen/` (`pipeline.py` stages, `styles/source2.json` + `style.py`, `backends/classic_pbr.py`, `postprocess.py`, `validate.py`, `seams.py`); bump `PIPELINE_VERSION` in `texgen/__init__.py` **and** `MaterialGenerationId.PipelineVersion` when results change; `Engine/Recources/TextureGeneration/` (`TexGenRunner`, `GeneratedMaterialImporter`, `GeneratedMaterialSet`), `ContentManifest.RegisterGeneratedTextures`, `EditorBridge.EnqueueImportGeneratedMaterial`; Anvil `GenerateMaterialViewModel`/`GenerateMaterialWindow`; MCP `materials_generate` (`EditorAutomationService`); checks `Tests/Components/TexGenChecks*.cs`, `TexGenMcpChecks.cs` + `Tools/TexGen/tests`; plan `Docs/Research/AiTextures/PLAN.md` |
 | Change the editor ground grid | `GridRenderModule` + `Shaders/Editor/Grid.fx`, `GameSettings.e_showgrid/e_gridheight/e_gridcellsize/e_gridfadedistance`, Anvil's viewport Grid button (`MainWindowViewModel.IsGridVisible`) |
 | Change picking or gizmos | `IdAndOutlineRenderer`, `EditorRender`, `EditorLogic.Update/GizmoControl`, `IdGenerator` |
 | Debug "Anvil viewport wrong size" | `Engine.ApplyPendingResize`, `MonoGameHost.ResizeEngineToContainer` |
+- Dismemberment: `DismemberComponent` (`dismember`) listens to `Ragdoll.Contact` and queues work with `Ragdoll.Pending` (applied by `ScenePhysics` after the ragdoll step). `Ragdoll.RemovePart` removes parts' joints and bodies, `ScenePhysics.CreateRagdoll`'s `BodyRemoved` drops their owners, and `Reconcile` treats an empty ragdoll as shattered. Pieces go through `DebrisPieces` (shared with `FractureShatter`); `BodyPartMesh` + `DismemberCache` cut the skinned mesh. `ScenePhysics.RaycastBodyParts` skips the characters' own capsules and reports `RaycastHit.RagdollPart/BodyPart`.
+- Destructible structures: `DestructibleComponent` (`destructible`) owns nothing; `MainSceneLogic.Destructibles` (`DestructibleSystem`) is updated in `UpdatePhysics` right after `Voxels` and builds one `DestructibleStructure` per enabled entity (grid from a `.structure` file via `StructureFile` or `ModelVoxelizer`, `GridVisual` meshes registered in `MeshMaterialLibrary` under the entity id, per-chunk static compound colliders through `ScenePhysics.AddOwnedStaticCompound`). `StructureAnalysis` (pure CPU, worker thread, on a copy of the cells) finds loose voxels and overloaded sections; results are applied on the game thread. Cut-off parts become `FallingPiece`s (dynamic compound bodies, masses in `ScenePhysics.PieceMasses`). Landings arrive through `ScenePhysics.DestructionContact` (called before the `a == b` skip). `BasicEntity.DestructibleActive` makes `Reconcile` skip the entity's own collider. `ScriptBehaviour.Explode` calls `DestructibleSystem.DamageAll`. Stop and scene changes call `Reset`/`OnPlayStopped`, which restore the pristine grid. Doc: `Docs/markdown/Destructible_Structures.md`.
+- First person: `Camera.NearPlane` (per camera, saved in the scene) feeds the main projection and `ScreenPointToRay`; `GameInput.MouseCaptured` hides and re-centres the cursor (released on pause, console, focus loss, Stop, scene change) and `ScriptBehaviour.MouseLookDelta` reads it. `NpcComponent.ModelYaw` turns the model relative to its heading.
+
+## Website
+
+`Docs/website` (Vite + React) is published by `.github/workflows/deploy-docs.yml` on pushes to `main`. It reads every file in `Docs/markdown` (titles and topics in `src/docs.ts`) plus its own pages in `src/markdown`. Colours in `src/styles/theme.css` follow `Editor/Anvil/App.axaml`. The star count comes from the GitHub API in the visitor's browser; Download links to `releases/latest`.

@@ -1,0 +1,481 @@
+{
+ "Version": 2,
+ "Name": "DemolitionTest",
+ "Entities": [
+  {
+   "Id": 1,
+   "Name": "Ground",
+   "ModelKey": "Cube",
+   "Position": [
+    0,
+    0,
+    -0.25
+   ],
+   "Scale": [
+    40,
+    40,
+    0.25
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "1d3d0a31-cb65-5dc5-9f76-1669a1b29b16",
+     "Data": {
+      "BodyType": "Static",
+      "Mass": 1.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "material",
+     "InstanceId": "b3fe7564-096c-539e-848a-aea93e3a7709",
+     "Data": {
+      "MaterialType": 0,
+      "Red": 0.55,
+      "Green": 0.57,
+      "Blue": 0.5,
+      "Roughness": 0.95,
+      "Metallic": 0.0,
+      "EmissiveStrength": 0.0,
+      "CastShadows": true,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 2,
+   "Name": "Brick Wall",
+   "ModelKey": "Cube",
+   "Position": [
+    -12,
+    6,
+    0
+   ],
+   "Scale": [
+    0.1,
+    0.1,
+    0.1
+   ],
+   "Components": [
+    {
+     "Type": "destructible",
+     "InstanceId": "e57f31c2-941e-5e29-b53f-4e150f8c1756",
+     "Data": {
+      "Source": "StructureFile",
+      "Structure": "brick_wall",
+      "Material": "Concrete",
+      "VoxelSize": 0.2,
+      "Anchor": "Bottom",
+      "Collapse": true,
+      "StrengthScale": 1.0,
+      "ToughnessScale": 1.0,
+      "DustAmount": 1.0,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 3,
+   "Name": "Wooden Shed",
+   "ModelKey": "Cube",
+   "Position": [
+    -4,
+    8,
+    0
+   ],
+   "Scale": [
+    0.1,
+    0.1,
+    0.1
+   ],
+   "Components": [
+    {
+     "Type": "destructible",
+     "InstanceId": "13929f26-6c42-5d65-b218-b6c166194f75",
+     "Data": {
+      "Source": "StructureFile",
+      "Structure": "shed",
+      "Material": "Concrete",
+      "VoxelSize": 0.2,
+      "Anchor": "Bottom",
+      "Collapse": true,
+      "StrengthScale": 1.0,
+      "ToughnessScale": 1.0,
+      "DustAmount": 1.0,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 4,
+   "Name": "House",
+   "ModelKey": "Cube",
+   "Position": [
+    4,
+    10,
+    0
+   ],
+   "Scale": [
+    0.1,
+    0.1,
+    0.1
+   ],
+   "Components": [
+    {
+     "Type": "destructible",
+     "InstanceId": "02539cbd-93b4-546b-9f96-a8280a9b9117",
+     "Data": {
+      "Source": "StructureFile",
+      "Structure": "house",
+      "Material": "Concrete",
+      "VoxelSize": 0.2,
+      "Anchor": "Bottom",
+      "Collapse": true,
+      "StrengthScale": 1.0,
+      "ToughnessScale": 1.0,
+      "DustAmount": 1.0,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 5,
+   "Name": "Shelf",
+   "ModelKey": "Cube",
+   "Position": [
+    -14,
+    -2,
+    0
+   ],
+   "Scale": [
+    0.1,
+    0.1,
+    0.1
+   ],
+   "Components": [
+    {
+     "Type": "destructible",
+     "InstanceId": "6edb0c15-661d-5f98-a475-c2adde0681eb",
+     "Data": {
+      "Source": "StructureFile",
+      "Structure": "shelf",
+      "Material": "Concrete",
+      "VoxelSize": 0.2,
+      "Anchor": "Bottom",
+      "Collapse": true,
+      "StrengthScale": 1.0,
+      "ToughnessScale": 1.0,
+      "DustAmount": 1.0,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 6,
+   "Name": "Table",
+   "ModelKey": "Cube",
+   "Position": [
+    -10,
+    -2,
+    0
+   ],
+   "Scale": [
+    0.1,
+    0.1,
+    0.1
+   ],
+   "Components": [
+    {
+     "Type": "destructible",
+     "InstanceId": "f5a4ca36-9433-5fd5-ac13-6f2064d409ce",
+     "Data": {
+      "Source": "StructureFile",
+      "Structure": "table",
+      "Material": "Concrete",
+      "VoxelSize": 0.2,
+      "Anchor": "Bottom",
+      "Collapse": true,
+      "StrengthScale": 1.0,
+      "ToughnessScale": 1.0,
+      "DustAmount": 1.0,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 7,
+   "Name": "Balcony Wall",
+   "ModelKey": "Cube",
+   "Position": [
+    -6,
+    -4,
+    0
+   ],
+   "Scale": [
+    0.1,
+    0.1,
+    0.1
+   ],
+   "Components": [
+    {
+     "Type": "destructible",
+     "InstanceId": "a054deea-8759-5b3e-bdc2-fcc50c777094",
+     "Data": {
+      "Source": "StructureFile",
+      "Structure": "balcony",
+      "Material": "Concrete",
+      "VoxelSize": 0.2,
+      "Anchor": "Bottom",
+      "Collapse": true,
+      "StrengthScale": 1.0,
+      "ToughnessScale": 1.0,
+      "DustAmount": 1.0,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 8,
+   "Name": "Pillar Building",
+   "ModelKey": "Cube",
+   "Position": [
+    8,
+    -16,
+    0
+   ],
+   "Scale": [
+    0.1,
+    0.1,
+    0.1
+   ],
+   "Components": [
+    {
+     "Type": "destructible",
+     "InstanceId": "1ad56e82-63b0-530d-8f61-9e79b5bf7268",
+     "Data": {
+      "Source": "StructureFile",
+      "Structure": "pillar_building",
+      "Material": "Concrete",
+      "VoxelSize": 0.2,
+      "Anchor": "Bottom",
+      "Collapse": true,
+      "StrengthScale": 1.0,
+      "ToughnessScale": 1.0,
+      "DustAmount": 1.0,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 9,
+   "Name": "Water Tower",
+   "ModelKey": "Cube",
+   "Position": [
+    -6,
+    -16,
+    0
+   ],
+   "Scale": [
+    0.1,
+    0.1,
+    0.1
+   ],
+   "Components": [
+    {
+     "Type": "destructible",
+     "InstanceId": "a5854180-73a4-5282-849d-1a07cc784328",
+     "Data": {
+      "Source": "StructureFile",
+      "Structure": "water_tower",
+      "Material": "Concrete",
+      "VoxelSize": 0.2,
+      "Anchor": "Bottom",
+      "Collapse": true,
+      "StrengthScale": 1.0,
+      "ToughnessScale": 1.0,
+      "DustAmount": 1.0,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 10,
+   "Name": "Player",
+   "ModelKey": "Capsule",
+   "Position": [
+    0,
+    -6,
+    1.0
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "7d6a4780-d599-52e2-99d5-f2457bb4a7a2",
+     "Data": {
+      "BodyType": "Dynamic",
+      "Mass": 80.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": true,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "material",
+     "InstanceId": "31615326-f982-5bac-bd9e-0e990d9134b0",
+     "Data": {
+      "MaterialType": 0,
+      "Red": 0.31,
+      "Green": 0.64,
+      "Blue": 1.0,
+      "Roughness": 0.45,
+      "Metallic": 0.0,
+      "EmissiveStrength": 0.0,
+      "CastShadows": true,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "script-behaviour",
+     "InstanceId": "99216193-a50e-53e3-bbec-ce85ff49758b",
+     "Data": {
+      "ScriptId": "punch-player",
+      "Enabled": true,
+      "Fields": {
+       "RoofHeight": 0.0,
+       "BunnyHop": true,
+       "ThirdPerson": false,
+       "AllowViewToggle": true
+      }
+     }
+    },
+    {
+     "Type": "script-behaviour",
+     "InstanceId": "9a7d4f68-13ae-50f2-8fed-a047fc7f0ca8",
+     "Data": {
+      "ScriptId": "pause-menu",
+      "Enabled": true,
+      "Fields": {}
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 11,
+   "Name": "Game Manager",
+   "ModelKey": "Cube",
+   "Position": [
+    0,
+    0,
+    6.0
+   ],
+   "Scale": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "Components": [
+    {
+     "Type": "script-behaviour",
+     "InstanceId": "772f69c1-6418-50fd-99b7-f67d5da3406f",
+     "Data": {
+      "ScriptId": "demolition-test",
+      "Enabled": true,
+      "Fields": {}
+     }
+    }
+   ],
+   "IsEnabled": true
+  }
+ ],
+ "PointLights": [],
+ "DirectionalLights": [
+  {
+   "Id": 100,
+   "Name": "Sun",
+   "Direction": [
+    0.55,
+    0.35,
+    -0.38
+   ],
+   "Position": [
+    0,
+    0,
+    40
+   ],
+   "Color": [
+    255,
+    214,
+    170,
+    255
+   ],
+   "Intensity": 90,
+   "CastShadows": true,
+   "ShadowSize": 40,
+   "ShadowDepth": 90,
+   "ShadowResolution": 2048,
+   "ShadowFiltering": 1
+  }
+ ],
+ "Decals": [],
+ "EnvironmentSample": {
+  "Position": [
+   0,
+   0,
+   3
+  ],
+  "SpecularStrength": 1,
+  "DiffuseStrength": 0.4,
+  "AutoUpdate": true
+ },
+ "Environment": {
+  "DayNightCycle": false,
+  "TimeOfDay": 16
+ },
+ "MainCamera": {
+  "Position": [
+   0,
+   -6,
+   1.7
+  ],
+  "Forward": [
+   0,
+   1,
+   0
+  ],
+  "FieldOfView": 1.134,
+  "NearPlane": 0.1,
+  "Components": []
+ }
+}

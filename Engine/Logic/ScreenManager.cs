@@ -1,4 +1,5 @@
 using System;
+using Engine.Diagnostics;
 using Engine.Editor;
 using Engine.Physics;
 using Engine.Recources;
@@ -88,8 +89,12 @@ namespace Engine.Logic
             Renderer.Features.RenderFeatures.Load(Globals.content);
 
             // Look-dev capture (--scene/--shot): straight into the scene, which is saved as a PNG after a few frames
-            if (LookDevCapture.Active)
-                LookDevCapture.Start(_sceneLogic);
+            // A scene that can't be loaded ends the run with exit code 1 instead of leaving the process open.
+            if (LookDevCapture.Active && !LookDevCapture.Start(_sceneLogic))
+            {
+                Environment.ExitCode = 1;
+                GameFlow.QuitHandler?.Invoke();
+            }
 
             // Under Anvil, the in-engine "Editor Mode" toggle (formerly in
             // HelperSuite's right-side panel) no longer exists, so force the
@@ -103,7 +108,10 @@ namespace Engine.Logic
         public void Update(GameTime gameTime, bool isActive)
         {
             // Pump FMOD every frame, regardless of game state (intro included).
-            _audio?.SystemUpdate();
+            using (FrameProfiler.Cpu("Audio"))
+            {
+                _audio?.SystemUpdate();
+            }
 
             if (_currentState == GameState.VideoIntro)
             {
@@ -122,23 +130,44 @@ namespace Engine.Logic
 #endif
             // Finished render feature compiles, and recompiles of shaders saved since.
             Renderer.Features.RenderFeatures.Update();
-            _editorLogic.Update(gameTime, _sceneLogic.BasicEntities, _sceneLogic.Decals, _sceneLogic.PointLights, _sceneLogic.DirectionalLights, _sceneLogic.EnvironmentSample, _sceneLogic.DebugEntities, _editorReceivedDataBuffer, _sceneLogic.MeshMaterialLibrary);
-            _sceneLogic.Update(gameTime, isActive);
+            using (FrameProfiler.Cpu("EditorLogic"))
+            {
+                _editorLogic.Update(gameTime, _sceneLogic.BasicEntities, _sceneLogic.Decals, _sceneLogic.PointLights, _sceneLogic.DirectionalLights, _sceneLogic.EnvironmentSample, _sceneLogic.DebugEntities, _editorReceivedDataBuffer, _sceneLogic.MeshMaterialLibrary);
+            }
+            using (FrameProfiler.Cpu("Scene"))
+            {
+                _sceneLogic.Update(gameTime, isActive);
+            }
             // Listener follows the active camera; 3D emitters reconcile after scene positions advance.
-            _audio?.UpdateListener(_sceneLogic.Camera);
-            _renderer.Update(gameTime, isActive, _sceneLogic._sdfGenerator, _sceneLogic.BasicEntities);
+            using (FrameProfiler.Cpu("Audio"))
+            {
+                _audio?.UpdateListener(_sceneLogic.Camera, _sceneLogic.BasicEntities, (float)gameTime.ElapsedGameTime.TotalSeconds);
+            }
+            using (FrameProfiler.Cpu("SdfUpdate"))
+            {
+                _renderer.Update(gameTime, isActive, _sceneLogic._sdfGenerator, _sceneLogic.BasicEntities);
+            }
 
             //Hands finished bakes to their scene and keeps the probe volume textures in sync
-            _sceneLogic.Lighting.Update(_graphicsDevice, _sceneLogic.ActiveScene);
+            using (FrameProfiler.Cpu("Lighting"))
+            {
+                _sceneLogic.Lighting.Update(_graphicsDevice, _sceneLogic.ActiveScene);
+            }
 
             _debug.Update(gameTime);
 
             // Script UI (menus, HUDs) after the scripts changed it this frame.
-            GameUI.Update(gameTime);
+            using (FrameProfiler.Cpu("GameUI"))
+            {
+                GameUI.Update(gameTime);
+            }
 
             // Drain queued editor ops + publish snapshot. Runs on the game thread,
             // strictly after all logic mutations but before the next Draw.
-            _bridge?.DrainAndPublish();
+            using (FrameProfiler.Cpu("Bridge"))
+            {
+                _bridge?.DrainAndPublish();
+            }
         }
 
         /// <summary>Sync + step scene physics (BEPU v2). Called by Engine after <see cref="Update"/>.</summary>
@@ -189,6 +218,10 @@ namespace Engine.Logic
             _uiFonts.Register("heading", content.Load<SpriteFont>("Fonts/UI/Heading"));
             _uiFonts.Register("body", content.Load<SpriteFont>("Fonts/UI/Body"));
             _uiFonts.Register("caption", content.Load<SpriteFont>("Fonts/UI/Caption"));
+            _uiFonts.Register("hero", content.Load<SpriteFont>("Fonts/UI/Hero"));
+            foreach (string name in new[] { "UIBox", "UIBlur", "UITextGradient", "UIFx", "Dissolve", "Aurora", "MeshGradient",
+                                            "DotGrid", "LightRays", "LiquidMetal", "NoiseOverlay" })
+                GameUI.Effects.Register(name, content.Load<Effect>("Shaders/UI/" + name));
         }
 
         public void Unload(ContentManager content)
@@ -214,25 +247,45 @@ namespace Engine.Logic
                 return;
             }
 
+            // The Model Editor's picture: drawn first, since switching render targets discards the back buffer.
+            _bridge?.RenderModelPreview();
+            using (FrameProfiler.Gpu("GameUIPrepare"))
+                GameUI.Prepare();
+
             //Our renderer gives us information on what id is currently hovered over so we can update / manipulate objects in the logic functions
-            _editorReceivedDataBuffer = _renderer.Draw(_sceneLogic.Camera,
-                _sceneLogic.MeshMaterialLibrary,
-                _sceneLogic.BasicEntities, _sceneLogic.Decals,
-                pointLights: _sceneLogic.PointLights,
-                directionalLights: _sceneLogic.DirectionalLights,
-                envSample: _sceneLogic.EnvironmentSample,
-                debugEntities: _sceneLogic.DebugEntities,
-                editorData: _editorLogic.GetEditorData(),
-                gameTime: gameTime,
-                lighting: _sceneLogic.Lighting,
-                lightingSettings: _sceneLogic.ActiveScene.Lighting,
-                scene: _sceneLogic.ActiveScene);
+            using (FrameProfiler.Gpu("Render"))
+            {
+                _editorReceivedDataBuffer = _renderer.Draw(_sceneLogic.Camera,
+                    _sceneLogic.MeshMaterialLibrary,
+                    _sceneLogic.BasicEntities, _sceneLogic.Decals,
+                    pointLights: _sceneLogic.PointLights,
+                    directionalLights: _sceneLogic.DirectionalLights,
+                    envSample: _sceneLogic.EnvironmentSample,
+                    debugEntities: _sceneLogic.DebugEntities,
+                    editorData: _editorLogic.GetEditorData(),
+                    gameTime: gameTime,
+                    lighting: _sceneLogic.Lighting,
+                    lightingSettings: _sceneLogic.ActiveScene.Lighting,
+                    scene: _sceneLogic.ActiveScene);
+            }
 
             // Script UI (menus, HUDs) over the scene, under the debug stats and console.
-            GameUI.Draw(_spriteBatch);
+            using (FrameProfiler.Gpu("GameUIDraw"))
+            {
+                GameUI.Draw();
+
+                // Cutscene letterbox, subtitle and fade (playing, or previewed from Anvil's Cutscenes window).
+                Cutscenes.Draw(_spriteBatch, _uiFonts.Resolve("body"));
+            }
 
             // Engine debug stats (GameSettings.u_showdisplayinfo; Anvil's viewport Stats toggle) on top.
-            _debug.Draw(gameTime);
+            using (FrameProfiler.Gpu("DebugScreen"))
+            {
+                _debug.Draw(gameTime);
+            }
+
+            // A picture of the scene asked for by the editor (maps).
+            _bridge?.CaptureAfterDraw(_graphicsDevice);
 
             if (LookDevCapture.AfterDraw(_graphicsDevice, _renderer))
                 GameFlow.QuitHandler?.Invoke();

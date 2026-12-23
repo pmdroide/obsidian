@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -50,7 +51,15 @@ namespace Engine.Logic
             if (scene == null) throw new ArgumentNullException(nameof(scene));
             if (assets == null) throw new ArgumentNullException(nameof(assets));
 
+            if (scene.MapMissing)
+                throw new InvalidOperationException($"'{scene.MapPath}' could not be read; saving now would drop the map's geometry");
+
             var doc = BuildDocument(scene, assets);
+            if (scene.MapPath != null && scene.MapText != null)
+            {
+                Maps.MapScene.Save(scene.MapPath, scene.MapText);
+                doc.Map = new MapRecord { Path = scene.MapPath, Hash = Maps.MapScene.Hash(scene.MapText) };
+            }
             doc.ReflectionDataFile = SaveReflectionCaptures(scene, path, doc);
             doc.Lighting = new LightingRecord
             {
@@ -193,6 +202,8 @@ namespace Engine.Logic
             private readonly HashSet<int> _usedIds = new();
             private readonly List<TransformableObject> _needsNewId = new();
             private int _next;
+            private readonly Dictionary<string, Maps.MapObject> _mapObjects = new(StringComparer.Ordinal);
+            private bool _mapCurrent;
 
             public Scene Scene { get; }
             /// <summary>One step per gameobject, light and decal, plus a last one (camera, environment, IDs).</summary>
@@ -216,6 +227,7 @@ namespace Engine.Logic
                 _materials = BuildAssetLookup<MaterialEffect>(assets);
 
                 SceneDocument doc = file.Document;
+                if (doc.Map?.Path != null) _steps.Add(() => ReadMap(doc.Map));
                 foreach (var rec in doc.Entities) _steps.Add(() => AddEntity(rec, doc.Version));
                 foreach (var rec in doc.PointLights) _steps.Add(() => AddPointLight(rec));
                 foreach (var rec in doc.SpotLights ?? new List<SpotLightRecord>()) _steps.Add(() => AddSpotLight(rec));
@@ -242,8 +254,34 @@ namespace Engine.Logic
                 else _needsNewId.Add(obj);
             }
 
+            private void ReadMap(MapRecord link)
+            {
+                Scene.MapPath = link.Path;
+                try
+                {
+                    string text = File.ReadAllText(Maps.MapScene.FullPath(link.Path));
+                    Maps.MapBuildResult map = Maps.MapCompiler.Compile(text, Maps.MapScene.Sources(_assets));
+                    if (!map.Ok) throw new InvalidDataException(string.Join("; ", map.Errors.Take(3)));
+                    foreach (Maps.MapObject made in Maps.MapScene.Objects(map)) _mapObjects[made.Key] = made;
+                    Scene.Map = map;
+                    Scene.MapText = text;
+                    _mapCurrent = Maps.MapScene.Hash(text) == link.Hash;
+                    Scene.MapStale = !_mapCurrent;
+                }
+                catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException)
+                {
+                    Scene.MapMissing = true;
+                    EditorBridge.Log($"LoadScene: WARNING - couldn't read the map '{link.Path}': {ex.Message}. " +
+                                     "Its geometry is missing and the scene cannot be saved until the map is back.");
+                }
+            }
+
             private void AddEntity(BasicEntityRecord rec, int version)
             {
+                Maps.MapObject made = null;
+                if (rec.MapNode != null) _mapObjects.TryGetValue(rec.MapNode, out made);
+                // Generated geometry is rebuilt from the map; its saved model key only names last time's mesh.
+                if (made?.Mesh != null) rec.ModelKey = Maps.MapScene.Model(_assets, Scene.Map, made);
                 // A prefab instance takes the prefab's current values, except the ones it overrides.
                 if (!string.IsNullOrEmpty(rec.Prefab))
                 {
@@ -253,6 +291,12 @@ namespace Engine.Logic
                 }
                 BasicEntity be = RestoreEntity(rec, version, _assets, _textures, _materials);
                 if (be == null) return;
+                if (made != null)
+                {
+                    Maps.MapScene.Mark(be, made, _mapCurrent ? Maps.MapScene.Signature(Scene.Map, made) : null);
+                    Scene.MapStale |= be.Position != made.Position && made.Level;
+                }
+                else be.MapNode = rec.MapNode;
                 ClaimId(be, rec.Id);
                 Scene.BasicEntities.Add(be);
             }
@@ -268,6 +312,7 @@ namespace Engine.Logic
                 pl.BakedShadows = rec.BakedShadows;
                 if (rec.Rotation != Quaternion.Identity) pl.RotationMatrix = Matrix.CreateFromQuaternion(rec.Rotation);
                 pl.Name = rec.Name ?? pl.Name;
+                MarkLight(pl, rec.MapNode);
                 pl.IsEnabled = rec.IsEnabled;
                 ClaimId(pl, rec.Id);
                 Scene.PointLights.Add(pl);
@@ -285,6 +330,7 @@ namespace Engine.Logic
                 sl.CookiePath = rec.CookiePath;
                 sl.BakedShadows = rec.BakedShadows;
                 sl.Name = rec.Name ?? sl.Name;
+                MarkLight(sl, rec.MapNode);
                 sl.IsEnabled = rec.IsEnabled;
                 ClaimId(sl, rec.Id);
                 Scene.PointLights.Add(sl);
@@ -302,9 +348,18 @@ namespace Engine.Logic
                 dl.SplitLambda = rec.SplitLambda;
                 dl.BakedShadows = rec.BakedShadows;
                 dl.Name = rec.Name ?? dl.Name;
+                MarkLight(dl, rec.MapNode);
                 dl.IsEnabled = rec.IsEnabled;
                 ClaimId(dl, rec.Id);
                 Scene.DirectionalLights.Add(dl);
+            }
+
+            private void MarkLight(TransformableObject light, string node)
+            {
+                light.MapNode = node;
+                light.MapPosition = light.Position;
+                if (node != null && _mapCurrent)
+                    light.MapSignature = Scene.Map.Lights.FirstOrDefault(l => l.NodeId == node)?.ToString();
             }
 
             private void AddDecal(DecalRecord rec)
@@ -345,6 +400,7 @@ namespace Engine.Logic
                 {
                     scene.MainCamera = new Camera(doc.MainCamera.Position, doc.MainCamera.Position + doc.MainCamera.Forward);
                     scene.MainCamera.FieldOfView = doc.MainCamera.FieldOfView;
+                    scene.MainCamera.NearPlane = doc.MainCamera.NearPlane;
                     foreach (var record in doc.MainCamera.Components ?? new())
                     {
                         var component = ComponentRegistry.Restore(record);
@@ -368,6 +424,16 @@ namespace Engine.Logic
                         capture.CaptureRequest = probe.CaptureRequest;
                         scene.ReflectionCaptures[probe.InstanceId] = capture;
                     }
+
+                if (scene.Map != null)
+                {
+                    // Only what the file holds: something deleted before the save must not be reported again.
+                    var saved = scene.BasicEntities.Select(e => e.MapNode)
+                        .Concat(scene.PointLights.Select(l => l.MapNode)).Concat(scene.DirectionalLights.Select(l => l.MapNode))
+                        .Where(k => k != null).ToHashSet(StringComparer.Ordinal);
+                    scene.MapObjects = Maps.MapScene.Entries(scene.Map).Where(e => saved.Contains(e.Key))
+                        .ToDictionary(e => e.Key, e => e.Value, StringComparer.Ordinal);
+                }
 
                 // Advance the global ID generator so newly-added objects can't collide.
                 IdGenerator.Reseed(_maxId);
@@ -437,6 +503,7 @@ namespace Engine.Logic
             {
                 Id = be.Id,
                 Name = be.Name,
+                MapNode = be.MapNode,
                 IsEnabled = be.IsEnabled,
                 Role = be.Role,
                 RoleId = be.RoleId == be.Role.ToString() ? null : be.RoleId,
@@ -568,7 +635,7 @@ namespace Engine.Logic
                 {
                     doc.SpotLights.Add(new SpotLightRecord
                     {
-                        Id = sl.Id, Name = sl.Name, IsEnabled = sl.IsEnabled,
+                        Id = sl.Id, MapNode = sl.MapNode, Name = sl.Name, IsEnabled = sl.IsEnabled,
                         Position = sl.Position, Radius = sl.Radius, Color = sl.Color, Intensity = sl.Intensity,
                         CastShadows = sl.CastShadows, IsVolumetric = sl.IsVolumetric,
                         ShadowResolution = sl.ShadowResolution, SoftShadowBlurAmount = sl.SoftShadowBlurAmount,
@@ -582,7 +649,7 @@ namespace Engine.Logic
                 }
                 doc.PointLights.Add(new PointLightRecord
                 {
-                    Id = pl.Id, Name = pl.Name, IsEnabled = pl.IsEnabled,
+                    Id = pl.Id, MapNode = pl.MapNode, Name = pl.Name, IsEnabled = pl.IsEnabled,
                     Position = pl.Position, Radius = pl.Radius, Color = pl.Color, Intensity = pl.Intensity,
                     CastShadows = pl.CastShadows, IsVolumetric = pl.IsVolumetric,
                     ShadowResolution = pl.ShadowResolution, SoftShadowBlurAmount = pl.SoftShadowBlurAmount,
@@ -598,7 +665,7 @@ namespace Engine.Logic
             {
                 doc.DirectionalLights.Add(new DirectionalLightRecord
                 {
-                    Id = dl.Id, Name = dl.Name, IsEnabled = dl.IsEnabled,
+                    Id = dl.Id, MapNode = dl.MapNode, Name = dl.Name, IsEnabled = dl.IsEnabled,
                     Direction = dl.Direction, Position = dl.Position,
                     Color = dl.Color, Intensity = dl.Intensity,
                     CastShadows = dl.CastShadows, ShadowSize = dl.ShadowSize,
@@ -647,6 +714,7 @@ namespace Engine.Logic
                     Position = scene.MainCamera.Position,
                     Forward = scene.MainCamera.Forward,
                     FieldOfView = scene.MainCamera.FieldOfView,
+                    NearPlane = scene.MainCamera.NearPlane,
                     Components = scene.MainCamera.Components.Select(ComponentRegistry.Capture).ToList(),
                 };
             }
@@ -727,8 +795,18 @@ namespace Engine.Logic
         // DTOs
         // --------------------------------------------------------------------
 
+        public class MapRecord
+        {
+            /// <summary>Content-relative .omap.</summary>
+            public string Path { get; set; }
+            /// <summary>Of the map the saved gameobjects were made from.</summary>
+            public string Hash { get; set; }
+        }
+
         public class SceneDocument
         {
+            // Only written for scenes made from a map.
+            public MapRecord Map { get; set; }
             public string ReflectionDataFile { get; set; }
             public int Version { get; set; } = CurrentVersion;
             public string Name { get; set; }
@@ -774,6 +852,8 @@ namespace Engine.Logic
             [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
             public float LightmapScale { get; set; }
             public string ModelKey { get; set; }
+            /// <summary>The map node this was generated from; only written for generated gameobjects.</summary>
+            public string MapNode { get; set; }
             public Vector3 Position { get; set; }
             public Quaternion Rotation { get; set; } = Quaternion.Identity;
             public Vector3 Scale { get; set; } = Vector3.One;
@@ -824,6 +904,7 @@ namespace Engine.Logic
         public class PointLightRecord
         {
             public int Id { get; set; }
+            public string MapNode { get; set; }
             public string Name { get; set; }
             public bool IsEnabled { get; set; } = true;
             public Vector3 Position { get; set; }
@@ -856,6 +937,7 @@ namespace Engine.Logic
         public class DirectionalLightRecord
         {
             public int Id { get; set; }
+            public string MapNode { get; set; }
             public string Name { get; set; }
             public bool IsEnabled { get; set; } = true;
             public Vector3 Direction { get; set; }
@@ -903,6 +985,7 @@ namespace Engine.Logic
             public Vector3 Position { get; set; }
             public Vector3 Forward { get; set; } = Vector3.UnitX;
             public float FieldOfView { get; set; } = (float)(System.Math.PI / 4);
+            public float NearPlane { get; set; } = 1f;
             // Script Behaviours on the main camera. Missing in older scenes.
             public List<ComponentRecord> Components { get; set; } = new();
         }

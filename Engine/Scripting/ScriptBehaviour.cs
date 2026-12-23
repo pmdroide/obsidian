@@ -89,20 +89,25 @@ public abstract partial class ScriptBehaviour
         float gameDelta = Logic.GameFlow.Paused ? 0f : deltaTime;
         Time += gameDelta;
         FrameCount++;
+        Network?.Update(deltaTime);
         Update();
         AdvanceTiming(gameDelta, deltaTime);
     }
 
-    /// <summary>Runs <see cref="Stop"/>, then releases timers, coroutines, sounds and gameobjects this script started or spawned.</summary>
+    /// <summary>Runs <see cref="Stop"/>, then releases networking, timers, coroutines, sounds and spawned gameobjects.</summary>
     internal void Shutdown()
     {
         try { Stop(); }
         finally
         {
-            CancelAllTimers();
-            StopAllCoroutines();
-            StopAllSounds();
-            DestroyAllSpawned();
+            try { Network?.Dispose(); }
+            finally
+            {
+                CancelAllTimers();
+                StopAllCoroutines();
+                StopAllSounds();
+                DestroyAllSpawned();
+            }
         }
     }
 
@@ -277,6 +282,18 @@ public abstract partial class ScriptBehaviour
         return scene != null && scene.Raycast(origin, direction, maxDistance, out hit, GameObject, includeTriggers);
     }
 
+    /// <summary>
+    /// Like <see cref="Raycast(Vector3, Vector3, float, out RaycastHit, bool)"/> but characters with a live Ragdoll are
+    /// hit part by part (<see cref="RaycastHit.RagdollPart"/> / <see cref="RaycastHit.BodyPart"/>): their own capsule
+    /// is see-through. Walls still block the ray.
+    /// </summary>
+    public bool RaycastBodyParts(Vector3 origin, Vector3 direction, float maxDistance, out RaycastHit hit, bool includeTriggers = false)
+    {
+        hit = default;
+        var scene = PhysicsScene;
+        return scene != null && scene.RaycastBodyParts(origin, direction, maxDistance, out hit, GameObject, includeTriggers);
+    }
+
     /// <summary>Raycast without hit details.</summary>
     public bool Raycast(Vector3 origin, Vector3 direction, float maxDistance) =>
         Raycast(origin, direction, maxDistance, out _);
@@ -311,6 +328,33 @@ public abstract partial class ScriptBehaviour
     /// <summary>Instant kick on another gameobject at a world-space point, which also makes it spin.</summary>
     public void AddImpulseAtPosition(BasicEntity target, Vector3 impulse, Vector3 worldPoint) =>
         target?.PhysicsScene?.ApplyImpulse(target, impulse, worldPoint);
+
+    /// <summary>
+    /// A blast at a world point: voxels of Destructible structures (and fallen pieces) within
+    /// <paramref name="radius"/> break (<paramref name="power"/> 4 is a heavy punch, 10 a bomb), and Dynamic
+    /// gameobjects in range are thrown outwards. Returns the number of voxels removed. Only while playing.
+    /// </summary>
+    public int Explode(Vector3 point, float radius, float power)
+    {
+        if (!float.IsFinite(radius) || !float.IsFinite(power) || radius <= 0f) return 0;
+        var logic = Logic.GameFlow.SceneLogic;
+        int removed = logic?.Destructibles?.DamageAll(point, radius, power, Vector3.UnitZ) ?? 0;
+        var scene = logic?.ActiveScene;
+        if (scene != null)
+            foreach (BasicEntity entity in scene.BasicEntities)
+            {
+                if (entity?.PhysicsScene == null || entity.DynamicBody == null) continue;
+                Vector3 offset = entity.Position - point;
+                float distance = offset.Length();
+                if (distance > radius * 3f) continue;
+                Vector3 direction = distance > 1e-3f ? offset / distance : Vector3.UnitZ;
+                direction.Z += 0.4f;
+                direction.Normalize();
+                float falloff = 1f - distance / (radius * 3f);
+                AddImpulseAtPosition(entity, direction * Math.Min(entity.Mass * power * 1.5f * falloff, 3000f), entity.Position);
+            }
+        return removed;
+    }
 
     private ScenePhysics PhysicsScene => GameObject?.PhysicsScene ?? ScenePhysics.Current;
 
@@ -390,7 +434,7 @@ public abstract partial class ScriptBehaviour
         int width = Math.Max(1, GameSettings.g_screenwidth), height = Math.Max(1, GameSettings.g_screenheight);
         // The renderer's projection (Renderer.UpdateViewProjection): near plane 1, far plane g_farplane.
         Matrix view = Matrix.CreateLookAt(camera.Position, camera.Lookat, camera.Up);
-        Matrix projection = Matrix.CreatePerspectiveFieldOfView(camera.FieldOfView, width / (float)height, 1f,
+        Matrix projection = Matrix.CreatePerspectiveFieldOfView(camera.FieldOfView, width / (float)height, camera.NearPlane,
             Math.Max(GameSettings.g_farplane, 2f));
         var viewport = new Microsoft.Xna.Framework.Graphics.Viewport(0, 0, width, height);
         Vector3 near = viewport.Unproject(new Vector3(pixel.X, pixel.Y, 0f), projection, view, Matrix.Identity);
@@ -424,6 +468,18 @@ public abstract partial class ScriptBehaviour
         var entities = Logic.GameFlow.SceneLogic?.BasicEntities;
         NavGrid grid = entities == null ? null : Navigation.For(PhysicsScene, entities, new NavGridSettings(agentRadius), from);
         return grid != null && grid.FindPath(from, to, path, out _);
+    }
+
+    /// <summary>
+    /// The running script of type <typeparamref name="T"/> on <paramref name="entity"/>, or null when it has none (or it
+    /// has not started yet). Lets one gameobject's script call another's: <c>FindScript&lt;EnemyScript&gt;(hit.GameObject)?.Hurt(5)</c>.
+    /// </summary>
+    public static T FindScript<T>(BasicEntity entity) where T : ScriptBehaviour
+    {
+        if (entity == null) return null;
+        foreach (ScriptBehaviourComponent component in entity.GetComponents<ScriptBehaviourComponent>())
+            if (component.Instance is T script) return script;
+        return null;
     }
 
     /// <summary>First gameobject in the active scene with this name, or null.</summary>
@@ -523,10 +579,68 @@ public abstract partial class ScriptBehaviour
         return audio.IsPlaying;
     }
 
+    /// <summary>Plays the first enabled Audio component on this gameobject, fading in over <paramref name="fadeIn"/> seconds.</summary>
+    public bool PlayAudio(float fadeIn)
+    {
+        var audio = GameObject?.GetComponents<AudioComponent>().FirstOrDefault(a => a.Enabled);
+        if (audio == null) return false;
+        audio.FadeIn(GameObject, fadeIn);
+        return audio.IsPlaying;
+    }
+
     /// <summary>Stops every Audio component on this gameobject.</summary>
     public void StopAudio()
     {
         foreach (var audio in GameObject?.GetComponents<AudioComponent>() ?? Enumerable.Empty<AudioComponent>()) audio.OnStop();
+    }
+
+    /// <summary>Fades every Audio component on this gameobject out over <paramref name="fadeOut"/> seconds, then stops them.</summary>
+    public void StopAudio(float fadeOut)
+    {
+        foreach (var audio in GameObject?.GetComponents<AudioComponent>() ?? Enumerable.Empty<AudioComponent>()) audio.FadeOut(fadeOut);
+    }
+
+    /// <summary>
+    /// Plays one of <paramref name="clipPaths"/> at random (2D) with a little random pitch and volume, so repeated
+    /// sounds (footsteps, gunshots, impacts) don't sound like a machine. Never the same clip twice in a row.
+    /// </summary>
+    public ScriptSound PlayRandomSound(string[] clipPaths, float volume = 1f, float pitchVariation = 0.05f,
+                                       float volumeVariation = 0.1f, AudioBus bus = AudioBus.Effects)
+    {
+        string clip = PickClip(clipPaths);
+        if (clip == null) return null;
+        Vary(volume, pitchVariation, volumeVariation, out float v, out float p);
+        return PlaySound(clip, v, false, p, bus);
+    }
+
+    /// <summary>Like <see cref="PlayRandomSound"/>, as a 3D sound at <paramref name="position"/>.</summary>
+    public ScriptSound PlayRandomSoundAt(string[] clipPaths, Vector3 position, float volume = 1f, float pitchVariation = 0.05f,
+                                         float volumeVariation = 0.1f, float minDistance = 2f, float maxDistance = 40f,
+                                         AudioBus bus = AudioBus.Effects)
+    {
+        string clip = PickClip(clipPaths);
+        if (clip == null) return null;
+        Vary(volume, pitchVariation, volumeVariation, out float v, out float p);
+        ScriptSound sound = PlaySoundAt(clip, position, v, false, minDistance, maxDistance, bus);
+        if (sound != null) sound.Pitch = p;
+        return sound;
+    }
+
+    private string _lastRandomClip;
+
+    private string PickClip(string[] clipPaths)
+    {
+        if (clipPaths == null || clipPaths.Length == 0) return null;
+        string clip = clipPaths[Random.Shared.Next(clipPaths.Length)];
+        if (clipPaths.Length > 1 && clip == _lastRandomClip)
+            clip = clipPaths[(Array.IndexOf(clipPaths, clip) + 1 + Random.Shared.Next(clipPaths.Length - 1)) % clipPaths.Length];
+        return _lastRandomClip = clip;
+    }
+
+    private static void Vary(float volume, float pitchVariation, float volumeVariation, out float v, out float p)
+    {
+        v = Math.Clamp(volume * (1 - Math.Clamp(volumeVariation, 0, 1) * Random.Shared.NextSingle()), 0f, 1f);
+        p = Math.Clamp(1 + Math.Clamp(pitchVariation, 0, 1) * (Random.Shared.NextSingle() * 2 - 1), 0.1f, 4f);
     }
 
     /// <summary>True while any Audio component on this gameobject is playing.</summary>
@@ -542,8 +656,11 @@ public abstract partial class ScriptBehaviour
                                    float minDistance = 10f, float maxDistance = 1000f, AudioBus bus = AudioBus.Effects)
     {
         var self = this; // follows the gameobject or camera
-        return Track(Audio.Instance?.PlaySound3D(clipPath, () => self.Position, Math.Clamp(volume, 0f, 1f), loop,
-            minDistance, Math.Max(maxDistance, minDistance), contentRelativePath: true, bus));
+        var channel = Audio.Instance?.PlaySound3D(clipPath, () => self.Position, Math.Clamp(volume, 0f, 1f), loop,
+            minDistance, Math.Max(maxDistance, minDistance), contentRelativePath: true, bus);
+        // Its own gameobject's colliders don't muffle it.
+        if (channel is { } playing) Audio.Instance.SetEmitter(playing, GameObject, 1f);
+        return Track(channel);
     }
 
     /// <summary>Plays a 3D sound at a fixed world position.</summary>
@@ -557,11 +674,16 @@ public abstract partial class ScriptBehaviour
     /// time. Like the other sounds it stops when this script stops, so play level music from a persistent gameobject
     /// to keep it going across scene loads.
     /// </summary>
-    public ScriptSound PlayMusic(string clipPath, float volume = 1f, bool loop = true) =>
-        Track(Audio.Instance?.PlayMusic(clipPath, Math.Clamp(volume, 0f, 1f), loop, contentRelativePath: true));
+    /// <param name="crossfade">Seconds the old track fades out while the new one fades in; 0 = cut.</param>
+    public ScriptSound PlayMusic(string clipPath, float volume = 1f, bool loop = true, float crossfade = 0f) =>
+        Track(Audio.Instance?.PlayMusic(clipPath, Math.Clamp(volume, 0f, 1f), loop, contentRelativePath: true, crossfade));
 
     /// <summary>Stops the music track, whoever started it.</summary>
     public void StopMusic() => Audio.StopMusic();
+
+    /// <summary>Pauses / resumes the music track where it is.</summary>
+    public void PauseMusic() => Audio.PauseMusic();
+    public void ResumeMusic() => Audio.ResumeMusic();
 
     /// <summary>Stops every sound this script started (also happens automatically when it stops).</summary>
     public void StopAllSounds()

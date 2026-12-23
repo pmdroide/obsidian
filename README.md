@@ -13,6 +13,20 @@ The engine uses Monogame as the framework, and the editor uses Avalonia.
 
 ## Getting started
 
+### Setup program
+
+`obsidian-setup.exe` downloads the source, installs Git and the .NET SDK if they are missing, installs the Anvil editor and
+adds the FMOD files for sound (you download those from FMOD yourself; it guides you). Get it from the
+[releases](https://github.com/pmdroide/obsidian/releases), or build it with `Tools\Scripts\build-setup.ps1`. Run it again
+to add whatever is missing. The steps below do the same by hand.
+
+### Updates
+
+An editor installed this way checks the latest release when it starts, and from **Help > Check for Updates**. When there
+is a newer one it asks, then closes, updates the source and the editor, and starts again. Local changes are kept; if one
+is in the way of the update, nothing is changed. The previous editor stays in `Builds\Anvil-old-<date>`. A build from
+source only reports the new version: update it with Git.
+
 ### Prerequisites
 
 - [Git](https://git-scm.com/)
@@ -40,14 +54,24 @@ cd obsidian
 ### Engine and Editor
 Engine and Editor use the following version format: `MAJOR.MINOR.PATCH`
 
-- Obsidian 1.4.1
-- Editor 1.4.0
+- Obsidian 1.30.2
+- Editor 1.20.0
 
 ### Tools and frameworks
 
 - Monogame 3.8.4.1
 - Directx 11
 - Dotnet 10
+
+## Features
+
+| Area | What you get |
+| --- | --- |
+| Making content | [Model Editor with texture painting](Docs/markdown/Model_Editor.md), [Map Editor](Docs/markdown/Map_Editor.md), [material generation](Docs/markdown/Generated_Materials.md), [cutscene maker](Docs/markdown/Cutscenes.md), [prefabs](Docs/markdown/Prefabs.md) |
+| Rendering | Deferred renderer with fog, [water](Docs/markdown/Water.md), [weather](Docs/markdown/Weather.md), [particles](Docs/markdown/Particle_Systems.md), [lightmaps](Docs/markdown/Lightmaps.md), [render features](Docs/markdown/Render_Features.md) |
+| Physics | [Breakables](Docs/markdown/Breakables.md), [destructible structures](Docs/markdown/Destructible_Structures.md), [ragdolls](Docs/markdown/Ragdoll_Physics.md), [dismemberment](Docs/markdown/Dismemberment.md), [cloth](Docs/markdown/Cloth.md), [voxels](Docs/markdown/Voxel_World.md) |
+| Gameplay | [Scripts](Docs/markdown/Script_Behaviours.md), [input actions](Docs/markdown/Input_Actions.md), [NPCs](Docs/markdown/NPC_Navigation.md), [saves](Docs/markdown/Save_Data.md), [Steam multiplayer](Docs/markdown/Steam_Multiplayer.md) |
+| Editor | [MCP server for AI assistants](Docs/markdown/Editor_MCP.md), game builds, automatic updates |
 
 ## Repository structure
 
@@ -73,9 +97,11 @@ obsidian/
 |-- state/               Local workspace state (currently empty; untracked)
 |-- Tests/
 |   |-- Components/      Engine and editor integration checks
-|   `-- McpInstaller/    Standalone MCP installer checks
+|   |-- McpInstaller/    Standalone MCP installer checks
+|   `-- Setup/           Setup program checks
 |-- Tools/
 |   |-- McpInstaller/    CLI for configuring Anvil MCP in supported clients
+|   |-- Setup/           Setup program: source, editor and FMOD
 |   `-- Scripts/         Repository setup, build, cleanup and installer scripts
 |-- Vista/               XML/CSS UI library rendered through MonoGame
 |-- Engine.slnx          .NET solution
@@ -91,8 +117,11 @@ Run these scripts from the repository root:
 | [bootstrap.bat](Tools/Scripts/bootstrap.bat) | Restore dependencies and build the solution. |
 | [build-editor.ps1](Tools/Scripts/build-editor.ps1) | Publish the Anvil editor to `Builds/Anvil`; supports `-Clean`, `-Run` and `-Output`. |
 | [build-mcp-installer.ps1](Tools/Scripts/build-mcp-installer.ps1) | Publish the standalone MCP installer to `Builds/McpInstaller`. |
+| [build-setup.ps1](Tools/Scripts/build-setup.ps1) | Publish the setup program to `Builds/Setup`. |
 | [clean.ps1](Tools/Scripts/clean.ps1) | Remove project and content build output; use `-WhatIf` to preview. |
 | [install-mcp.ps1](Tools/Scripts/install-mcp.ps1) | Configure Anvil MCP for Claude Code, Cursor, Codex or VS Code. |
+
+To publish the editor and the MCP installer on GitHub, follow [Releasing.md](Docs/markdown/Releasing.md).
 
 ## Troubleshooting
 
@@ -102,9 +131,6 @@ Sometimes the game might fail due to old packages or assets that were in old bui
 .\Tools\Scripts\clean.ps1          # delete
 .\Tools\Scripts\clean.ps1 -WhatIf  # just list what would go
 ```
-
-## Contributing 
-If you want to contribute to the engine, please check the [contributing guide](CONTRIBUTING.md).
 
 ## Star History
 

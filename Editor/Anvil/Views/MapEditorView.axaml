@@ -1,0 +1,150 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Anvil.ViewModels"
+             xmlns:controls="using:Anvil.Controls"
+             x:Class="Anvil.Views.MapEditorView"
+             x:DataType="vm:MapEditorViewModel">
+    <UserControl.Styles>
+        <Style Selector="TabItem">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="MinHeight" Value="26" />
+            <Setter Property="Padding" Value="8,2" />
+        </Style>
+    </UserControl.Styles>
+    <DockPanel Background="{StaticResource AnvilPanelBackgroundBrush}">
+        <!-- tools -->
+        <StackPanel DockPanel.Dock="Top" Margin="6" Spacing="4" IsVisible="{Binding HasMap}">
+            <WrapPanel x:Name="ToolBar" />
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <ComboBox ItemsSource="{Binding LevelNames}" SelectedIndex="{Binding LevelIndex}" FontSize="11" MinWidth="110" />
+                <TextBlock Text="Grid" FontSize="11" VerticalAlignment="Center" />
+                <ComboBox x:Name="GridBox" SelectedIndex="{Binding GridIndex}" FontSize="11" />
+                <Button Content="Frame" Command="{Binding FrameCommand}" FontSize="11" />
+                <Button Content="Undo" Command="{Binding UndoStepCommand}" FontSize="11" />
+                <Button Content="Redo" Command="{Binding RedoStepCommand}" FontSize="11" />
+                <TextBlock Text="{Binding Cursor}" FontSize="11" VerticalAlignment="Center"
+                           Foreground="{StaticResource AnvilTextMutedBrush}" />
+            </StackPanel>
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" Margin="8,2" FontSize="11" TextWrapping="Wrap"
+                   Foreground="{StaticResource AnvilTextMutedBrush}" />
+
+        <Grid>
+            <!-- a scene without a map -->
+            <ScrollViewer IsVisible="{Binding !HasMap}">
+                <StackPanel Margin="16" Spacing="10">
+                    <TextBlock Text="This scene has no map." FontSize="14" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="Name" VerticalAlignment="Center" FontSize="11" />
+                        <TextBox Text="{Binding NewName}" Width="200" FontSize="11" />
+                        <Button Content="Add a map to this scene" Command="{Binding AddToSceneCommand}" FontSize="11" />
+                    </StackPanel>
+                    <TextBlock Text="New Map: pick a template (it makes a new scene)" FontSize="12" />
+                    <CheckBox Content="Discard unsaved changes to the open scene" IsChecked="{Binding DiscardUnsaved}" FontSize="11" />
+                    <ItemsControl ItemsSource="{Binding Templates}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:MapTemplate">
+                                <Button Margin="0,0,8,8" Click="Template_Click">
+                                    <StackPanel Spacing="4">
+                                        <controls:MapPlanCanvas Width="180" Height="140" IsHitTestVisible="False" Loaded="Preview_Loaded" />
+                                        <TextBlock Text="{Binding Name}" FontSize="11" HorizontalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+
+            <Grid RowDefinitions="*,4,230" IsVisible="{Binding HasMap}">
+                <controls:MapPlanCanvas x:Name="Plan" Model="{Binding}" />
+                <GridSplitter Grid.Row="1" ResizeDirection="Rows" />
+                <TabControl Grid.Row="2" FontSize="11">
+                    <TabItem Header="Properties">
+                        <ScrollViewer>
+                            <StackPanel Margin="8" Spacing="3">
+                                <TextBlock Text="{Binding PropertiesTitle}" FontWeight="SemiBold" />
+                                <ItemsControl ItemsSource="{Binding Properties}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:MapPropertyRow">
+                                            <Grid ColumnDefinitions="100,*" Margin="0,1">
+                                                <TextBlock Text="{Binding Field}" VerticalAlignment="Center" />
+                                                <TextBox Grid.Column="1" Text="{Binding Value, Mode=OneTime}" FontSize="11" MinHeight="22"
+                                                         Padding="4,2" LostFocus="Property_LostFocus" KeyDown="Property_KeyDown" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                    <TabItem Header="Outline">
+                        <DockPanel Margin="6">
+                            <TextBox DockPanel.Dock="Top" Text="{Binding Search}" Watermark="Search" FontSize="11" />
+                            <ScrollViewer>
+                                <ItemsControl ItemsSource="{Binding Outline}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:MapOutlineRow">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <Button Content="{Binding Text}" Classes.selected="{Binding IsSelected}"
+                                                        HorizontalAlignment="Stretch" Background="Transparent" Padding="4,1"
+                                                        Click="Outline_Click" />
+                                                <CheckBox Grid.Column="1" IsChecked="{Binding IsLocked, Mode=OneWay}" Content="lock"
+                                                          FontSize="10" MinHeight="18" Click="Lock_Click" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </TabItem>
+                    <TabItem Header="Assets">
+                        <DockPanel Margin="6">
+                            <TextBox DockPanel.Dock="Top" Text="{Binding AssetSearch}" Watermark="Search assets for Place and Scatter" FontSize="11" />
+                            <ListBox ItemsSource="{Binding Assets}" SelectedItem="{Binding SelectedAsset}" FontSize="11" />
+                        </DockPanel>
+                    </TabItem>
+                    <TabItem Header="Issues">
+                        <ScrollViewer>
+                            <ItemsControl ItemsSource="{Binding Issues}" Margin="6">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:MapIssueRow">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <Button Background="Transparent" Padding="4,1" HorizontalAlignment="Stretch" Click="Issue_Click">
+                                                <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                                            </Button>
+                                            <Button Grid.Column="1" Content="{Binding Fix}" IsVisible="{Binding Fix, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                                    Click="Fix_Click" Padding="6,1" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </TabItem>
+                    <TabItem Header="History">
+                        <ListBox ItemsSource="{Binding History}" FontSize="11">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="{Binding Revision}" />
+                                        <TextBlock Text="{Binding Author}" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding Label}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </TabItem>
+                    <TabItem Header="JSON">
+                        <DockPanel Margin="6">
+                            <Button DockPanel.Dock="Bottom" Content="Apply JSON" Command="{Binding ApplyJsonCommand}" />
+                            <TextBox Text="{Binding JsonText}" AcceptsReturn="True" FontFamily="Consolas" FontSize="11" />
+                        </DockPanel>
+                    </TabItem>
+                </TabControl>
+            </Grid>
+        </Grid>
+    </DockPanel>
+</UserControl>

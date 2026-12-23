@@ -1,0 +1,150 @@
+<body>
+<div id="page">
+  <scroll-view id="scroll" step="190">
+    <div id="hero" class="section">
+      <aurora-bg class="cover" colors="#5b2bff #00d1ff #ff4fd8" speed="0.9"></aurora-bg>
+      <div class="column">
+        <div id="badge" data-use="reveal" data-from="scale">
+          <liquid-metal class="badge-dot" speed="0.8"></liquid-metal>
+          <shiny-text class="badge-text" speed="0.4">SEASON ZERO IS LIVE</shiny-text>
+        </div>
+        <split-text class="title first" effect="rise" stagger="38">RIDE THE</split-text>
+        <split-text class="title second" effect="rise" stagger="38" delay="320">LUMEN DRIFT</split-text>
+        <blur-text class="subtitle" delay="800" stagger="55">Race ribbons of light across a sky that rearranges itself while you are still on it.</blur-text>
+        <div class="buttons" data-use="reveal" data-delay="1150">
+          <div id="play" class="button warm" data-use="magnetic ripple" data-focus="">Play now</div>
+          <div id="explore" class="button ghost" data-use="magnetic ripple" data-focus="">Explore the drift</div>
+        </div>
+        <div id="hint">SCROLL</div>
+        <div id="hint-line"></div>
+      </div>
+    </div>
+
+    <div id="genres" class="section">
+      <marquee class="band" speed="90" gap="30"><div class="genre" style="width: 391px;">NEON DRIFTING</div><div class="genre" style="width: 337px;">TIDE RACING</div><div class="genre" style="width: 391px;">SKYHOOK RELAY</div><div class="genre" style="width: 364px;">AURORA CHASE</div><div class="genre" style="width: 337px;">VOID SLALOM</div><div class="genre" style="width: 283px;">COMET TAG</div></marquee>
+    </div>
+
+    <div id="worlds" class="section">
+      <div class="column">
+        <div class="kicker" data-use="reveal">WORLDS</div>
+        <div class="heading" data-use="reveal" data-delay="80">Three skies. No two laps alike.</div>
+        <div class="cards">
+        <div class="card" style="left: 0px;" data-use="tilt spotlight reveal" data-delay="0" data-tilt="9" data-focus="">
+          <mesh-gradient class="art" colors="#132a6b #1fb6c9 #6d4bff" speed="0.8"></mesh-gradient>
+          <div class="card-title">Glasswater</div>
+          <div class="card-body">A mirror sea that folds into ramps when you lean on it.</div>
+        </div>
+        <div class="card" style="left: 440px;" data-use="tilt spotlight reveal" data-delay="120" data-tilt="9" data-focus="">
+          <light-rays class="art" colors="#8f7bff #27d3ff #ffffff" speed="0.8"></light-rays>
+          <div class="card-title">Cathedral</div>
+          <div class="card-body">Shafts of light you can ride, until the clouds close.</div>
+        </div>
+        <div class="card" style="left: 880px;" data-use="tilt spotlight reveal" data-delay="240" data-tilt="9" data-focus="">
+          <dot-grid class="art" colors="#3a3f63 #6d4bff #27d3ff" speed="0.8"></dot-grid>
+          <div class="card-title">Circuit Reef</div>
+          <div class="card-body">A living grid that lights up around whoever is in front.</div>
+        </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="lab" class="section">
+      <div class="column">
+        <div class="kicker" data-use="reveal">SHADER LAB</div>
+        <div class="heading" data-use="reveal" data-delay="80">Paint your own sky.</div>
+        <div class="preview-frame" data-use="reveal" data-from="scale">
+          <aurora-bg id="preview" colors="#5b2bff #00d1ff #ff4fd8"></aurora-bg>
+        </div>
+        <dock id="dock"><div class="dock-item" style="left: 0px;" data-focus="">Aurora</div><div class="dock-item" style="left: 170px;" data-focus="">Silk</div><div class="dock-item" style="left: 340px;" data-focus="">Rays</div><div class="dock-item" style="left: 510px;" data-focus="">Chrome</div><div class="dock-item" style="left: 680px;" data-focus="">Grid</div></dock>
+        <div class="control" style="left: 0px;"><div class="control-label">SPEED</div><ui-slider id="speed" class="slider" value="0.35" data-focus=""></ui-slider></div>
+        <div class="control" style="left: 440px;"><div class="control-label">INTENSITY</div><ui-slider id="intensity" class="slider" value="0.5" color="#27d3ff" data-focus=""></ui-slider></div>
+        <div class="control" style="left: 880px;"><div class="control-label">COLOUR</div><ui-slider id="hue" class="slider" value="0" color="#ff4fd8" data-focus=""></ui-slider></div>
+      </div>
+    </div>
+
+    <div id="numbers" class="section">
+      <dot-grid class="cover" colors="#262a45 #6d4bff #27d3ff"></dot-grid>
+      <div class="column">
+        <div class="kicker" data-use="reveal">BY THE NUMBERS</div>
+        <div class="heading" data-use="reveal" data-delay="80">The drift keeps count.</div>
+        <div class="stats">
+        <div class="stat" style="left: 0px;" data-use="reveal" data-delay="0">
+          <count-up class="stat-value" to="128" suffix="" decimals="0" duration="1.8"></count-up>
+          <div class="stat-label">ribbons to master</div>
+        </div>
+        <div class="stat" style="left: 320px;" data-use="reveal" data-delay="90">
+          <count-up class="stat-value" to="42" suffix="" decimals="0" duration="1.8"></count-up>
+          <div class="stat-label">riders in one sky</div>
+        </div>
+        <div class="stat" style="left: 640px;" data-use="reveal" data-delay="180">
+          <count-up class="stat-value" to="9.6" suffix="k" decimals="1" duration="1.8"></count-up>
+          <div class="stat-label">laps run each hour</div>
+        </div>
+        <div class="stat" style="left: 960px;" data-use="reveal" data-delay="270">
+          <count-up class="stat-value" to="100" suffix="%" decimals="0" duration="1.8"></count-up>
+          <div class="stat-label">light, no fuel</div>
+        </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="signals" class="section">
+      <div class="backdrop" data-backdrop="">
+        <mesh-gradient class="cover" speed="1.6"></mesh-gradient>
+      </div>
+      <div class="column">
+        <div class="kicker light" data-use="reveal">SIGNALS</div>
+        <div class="heading" data-use="reveal" data-delay="80">Intercepted from the far lane.</div>
+        <div class="panels">
+        <div class="glass" style="left: 0px;" data-glass="" data-use="reveal spotlight" data-delay="0" data-focus="">
+          <div class="glass-kicker">TRANSMISSION 01</div>
+          <decrypt-text class="glass-title" on="hover" speed="20">NIGHT RELAY</decrypt-text>
+          <div class="glass-body">Pass the flame to your team before the sun finds you.</div>
+        </div>
+        <div class="glass" style="left: 440px;" data-glass="" data-use="reveal spotlight" data-delay="110" data-focus="">
+          <div class="glass-kicker">TRANSMISSION 02</div>
+          <decrypt-text class="glass-title" on="hover" speed="20">GHOST LINES</decrypt-text>
+          <div class="glass-body">Chase the best lap anyone has drawn on this ribbon.</div>
+        </div>
+        <div class="glass" style="left: 880px;" data-glass="" data-use="reveal spotlight" data-delay="220" data-focus="">
+          <div class="glass-kicker">TRANSMISSION 03</div>
+          <decrypt-text class="glass-title" on="hover" speed="20">STORM CUP</decrypt-text>
+          <div class="glass-body">The track is weather. Read it, or fall through it.</div>
+        </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="closing" class="section">
+      <light-rays class="cover" speed="0.9"></light-rays>
+      <div class="column">
+        <gradient-text class="closing-title" speed="0.14">DRIFT ON</gradient-text>
+        <div class="closing-sub" data-use="reveal">The sky is open. Your ribbon is waiting.</div>
+        <div class="closing-buttons" data-use="reveal" data-delay="140">
+          <div id="again" class="button warm big" data-use="magnetic ripple glow-border" data-speed="0.35" data-color="#ffffff" data-focus="">Fly the intro again</div>
+          <div id="leave" class="button ghost big" data-use="magnetic glow-border" data-focus="">Back to menu</div>
+        </div>
+        <div class="fine">Lumen Drift is a made-up game. This page is a Vista UI showcase.</div>
+      </div>
+    </div>
+  </scroll-view>
+
+  <div id="nav">
+    <div class="column">
+      <div class="brand">LUMEN DRIFT</div>
+      <div class="link" id="nav0" style="left: 250px;" data-focus="">Start</div><div class="link" id="nav1" style="left: 400px;" data-focus="">Worlds</div><div class="link" id="nav2" style="left: 550px;" data-focus="">Shader lab</div><div class="link" id="nav3" style="left: 700px;" data-focus="">Numbers</div><div class="link" id="nav4" style="left: 850px;" data-focus="">Signals</div>
+      <div id="underline"></div>
+      <div id="motion" data-focus="">Motion: on</div>
+    </div>
+  </div>
+
+  <div id="intro">
+    <div class="intro-label">CHARGING THE RIBBONS</div>
+    <count-up id="loading" to="100" suffix="%" duration="0.9"></count-up>
+  </div>
+
+  <noise-overlay class="cover ghosted"></noise-overlay>
+  <focus-ring class="cover ghosted"></focus-ring>
+  <page-transition id="transition" class="cover ghosted"></page-transition>
+</div>
+</body>

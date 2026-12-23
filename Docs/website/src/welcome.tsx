@@ -1,13 +1,39 @@
-import { useEffect } from 'react';
-import { ArrowDown, ArrowRight, BookOpen, Boxes, Code2, Monitor } from 'lucide-react';
-import Github from './github-icon';
-import { docHref, GITHUB_URL } from './docs';
+import { useEffect, useState } from 'react';
+import { BookOpen, Boxes, Check, Code2, Copy, Lightbulb } from 'lucide-react';
+import { DownloadButton } from './header-actions';
+import { docHref } from './docs';
 
-const QUICK_STARTS = [
-  { icon: Boxes, number: '01', title: 'Build your world', description: 'Scenes, GameObjects, components, and the flow that brings them together.', slug: 'scene/game-flow', label: 'Explore scenes' },
-  { icon: Code2, number: '02', title: 'Make it move', description: 'Write C# behaviours. Connect input, animation, audio, and gameplay.', slug: 'code/script-behaviours', label: 'Start scripting' },
-  { icon: Monitor, number: '03', title: 'Shape the experience', description: 'Work in Anvil, light your scenes, and create interfaces with Vista UI.', slug: 'editor/architecture', label: 'Meet the editor' },
+const CLIENTS = [
+  { id: 'installer', label: 'Installer', code: '.\\Tools\\Scripts\\install-mcp.ps1' },
+  { id: 'claude', label: 'Claude Code', code: '.\\Tools\\Scripts\\install-mcp.ps1 --harness claudecode' },
+  { id: 'cursor', label: 'Cursor', code: '.\\Tools\\Scripts\\install-mcp.ps1 --harness cursor' },
+  { id: 'codex', label: 'Codex', code: '.\\Tools\\Scripts\\install-mcp.ps1 --harness codex' },
+  { id: 'vscode', label: 'VS Code', code: '.\\Tools\\Scripts\\install-mcp.ps1 --harness vscode' },
 ];
+
+const GUIDES = [
+  { icon: Boxes, tone: 'mesh', title: 'Build a world', description: 'Scenes, GameObjects, components, and how a game moves between them.', slug: 'scene/game-flow' },
+  { icon: Code2, tone: 'script', title: 'Write behaviour', description: 'C# scripts for input, animation, audio and gameplay.', slug: 'code/script-behaviours' },
+  { icon: Lightbulb, tone: 'light', title: 'Light a scene', description: 'The sun, skybox, fog, probes and the settings that keep a frame clean.', slug: 'rendering/lighting-and-fog' },
+];
+
+function McpInstall() {
+  const [client, setClient] = useState(CLIENTS[0]);
+  const [copied, setCopied] = useState('');
+  const copy = () => navigator.clipboard?.writeText(client.code).then(() => setCopied(client.id), () => { /* The command stays selectable. */ });
+  return (
+    <div className="panel">
+      <div className="panel-tabs" role="group" aria-label="Choose your AI client">
+        {CLIENTS.map((item) => <button key={item.id} type="button" aria-pressed={item.id === client.id} onClick={() => setClient(item)}>{item.label}</button>)}
+      </div>
+      <div className="panel-code">
+        <code>{client.code}</code>
+        <button type="button" className="icon-button" onClick={copy} aria-label="Copy command">{copied === client.id ? <Check size={16} /> : <Copy size={16} />}</button>
+      </div>
+      <p className="panel-note">Run it in PowerShell from the repository folder, after turning MCP on in Anvil. Restart your AI client afterwards.</p>
+    </div>
+  );
+}
 
 export default function WelcomePage() {
   useEffect(() => { document.title = 'Obsidian · An open source C# game engine'; }, []);
@@ -15,48 +41,39 @@ export default function WelcomePage() {
     <main id="main-content" className="welcome-main" tabIndex={-1}>
       <section className="hero">
         <div className="hero-copy">
-          <p className="eyebrow"><span className="status-dot" /> OPEN SOURCE. OPEN POSSIBILITIES.</p>
-          <h1>Your ideas.<br />A world of <span>possibilities.</span></h1>
-          <p className="hero-description">Meet Obsidian. A C# game engine with a hands-on editor, a flexible rendering pipeline, and room to make something your own.</p>
-          <div className="hero-actions">
-            <a className="button button-primary" href={docHref()}><BookOpen size={18} /> Explore the docs <ArrowRight size={18} /></a>
-            <a className="button button-secondary" href={GITHUB_URL} target="_blank" rel="noreferrer"><Github size={18} /> View on GitHub</a>
-          </div>
-          <div className="hero-details"><span>C# / .NET</span><span>Powered by MonoGame</span><span>MIT licensed</span></div>
+          <h1>A C# game engine with its own editor</h1>
+          <p>Obsidian runs on MonoGame and .NET. Build scenes in Anvil, write behaviour in C#, and ship a Windows game. Free and open source under the MIT license.</p>
         </div>
-        <div className="hero-art" aria-hidden="true">
-          <div className="art-grid" />
-          <div className="art-orbit orbit-one" /><div className="art-orbit orbit-two" />
-          <div className="crystal-glow" />
-          <svg className="hero-crystal" viewBox="0 0 400 420" fill="none">
-            <defs>
-              <linearGradient id="crystal-left" x1="78" y1="170" x2="236" y2="370" gradientUnits="userSpaceOnUse"><stop stopColor="#d4d4d4" /><stop offset="1" stopColor="#666666" /></linearGradient>
-              <linearGradient id="crystal-right" x1="220" y1="70" x2="285" y2="370" gradientUnits="userSpaceOnUse"><stop stopColor="#b3b3b3" /><stop offset="1" stopColor="#303030" /></linearGradient>
-              <linearGradient id="crystal-front" x1="164" y1="155" x2="247" y2="340" gradientUnits="userSpaceOnUse"><stop stopColor="#8c8c8c" /><stop offset="1" stopColor="#383838" /></linearGradient>
-            </defs>
-            <path d="M217 42 296 142 316 274 225 378 88 303 109 159Z" fill="url(#crystal-left)" stroke="#cccccc" strokeOpacity=".5" />
-            <path d="m217 42 12 157 67-57Z" fill="#e5e5e5" fillOpacity=".8" />
-            <path d="m217 42-108 117 68 40 52 0Z" fill="#aaaaaa" />
-            <path d="m296 142 20 132-91 104 4-179Z" fill="url(#crystal-right)" />
-            <path d="m109 159-21 144 89-104Z" fill="#cccccc" fillOpacity=".5" />
-            <path d="m177 199-89 104 137 75 4-179Z" fill="url(#crystal-front)" />
-            <path d="m217 42 12 157-4 179M109 159l68 40h52l67-57M177 199l48 179" stroke="#eeeeee" strokeOpacity=".25" />
-          </svg>
-          <span className="art-label art-label-top"><span /> THE BUILD STARTS HERE</span>
-          <span className="art-label art-label-bottom">OBSIDIAN ENGINE <span>↗</span></span>
+        <div className="hero-actions">
+          <DownloadButton large />
+          <a className="button button-secondary" href={docHref()}><BookOpen size={18} />Read the docs</a>
+          <p className="hero-note">Windows 10 or 11, with the .NET 10 SDK. Each release explains how to set up the editor.</p>
         </div>
       </section>
-      <div className="welcome-divider"><span>A little curiosity. A lot to create.</span><a href="#explore" onClick={(event) => {
-        event.preventDefault();
-        document.getElementById('explore')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-      }}>Find your starting point <ArrowDown size={15} /></a></div>
-      <section id="explore" className="explore-section">
-        <div className="section-intro"><div><p className="eyebrow">FROM IDEA TO INTERACTIVE</p><h2>Make your next move.</h2></div><p>Learn the pieces.<br />Then put them together.</p></div>
-        <div className="quick-start-grid">
-          {QUICK_STARTS.map(({ icon: Icon, number, title, description, slug, label }) => (
-            <a key={slug} className="quick-start-card" href={docHref(slug)}>
-              <div className="card-top"><Icon size={24} strokeWidth={1.5} /><span>{number}</span></div>
-              <h3>{title}</h3><p>{description}</p><span className="card-link">{label}<ArrowRight size={17} /></span>
+      <figure className="editor-shot">
+        <img src={`${import.meta.env.BASE_URL}anvil-editor.jpg`} width={1439} height={900}
+          alt="The Anvil editor playing a test scene: a row of plastic and metal spheres in the viewport, the hierarchy on the right, console and assets below." />
+      </figure>
+      <section className="mcp-section" aria-labelledby="mcp-title">
+        <div>
+          <h2 id="mcp-title">Let your AI assistant work in the editor</h2>
+          <p>Anvil has a built-in MCP server. Your assistant can look at the open scene, and, if you allow it, create objects, add components, save and press Play. It starts read-only and only listens on your own computer.</p>
+          <ol>
+            <li>Open Anvil, then <strong>Window &gt; MCP</strong>.</li>
+            <li>Tick <strong>Enable MCP</strong> and press <strong>Apply</strong>.</li>
+            <li>Run the installer and pick your client.</li>
+          </ol>
+          <a className="text-link" href={docHref('mcp/install')}>Full setup guide</a>
+        </div>
+        <McpInstall />
+      </section>
+      <section className="guides" aria-labelledby="guides-title">
+        <h2 id="guides-title">Start with a guide</h2>
+        <div className="guide-grid">
+          {GUIDES.map(({ icon: Icon, tone, title, description, slug }) => (
+            <a key={slug} className="guide" href={docHref(slug)}>
+              <Icon size={22} strokeWidth={1.7} className={`tone-${tone}`} />
+              <h3>{title}</h3><p>{description}</p>
             </a>
           ))}
         </div>

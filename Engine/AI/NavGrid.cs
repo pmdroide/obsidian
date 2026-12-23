@@ -163,6 +163,24 @@ public sealed class NavGrid
                     : float.NaN;
             }
 
+        // Rubble: resting pieces of fallen buildings. A cell under one that sticks up more than a step is blocked.
+        if (physics.NavBlockers != null)
+        {
+            var blockers = new List<(Vector3 Min, Vector3 Max)>();
+            physics.NavBlockers(blockers);
+            foreach (var (bMin, bMax) in blockers)
+            {
+                for (int y = 0; y < Height; y++)
+                    for (int x = 0; x < Width; x++)
+                    {
+                        int i = x + y * Width;
+                        Vector2 c = CellCenter(i);
+                        if (c.X < bMin.X || c.X > bMax.X || c.Y < bMin.Y || c.Y > bMax.Y) continue;
+                        if (float.IsNaN(surface[i]) || bMax.Z - surface[i] > Settings.MaxStep && bMin.Z - surface[i] < 2f) surface[i] = float.NaN;
+                    }
+            }
+        }
+
         // Keep the agent radius clear of walls (a jump up), ledges (a drop) and holes. Neighbours further
         // away may differ more, as on a ramp. A blocked cell's edge can be half a cell nearer than its centre,
         // so the radius grows by that much: the clearance is never less than the agent radius.

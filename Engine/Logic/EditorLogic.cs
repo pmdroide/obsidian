@@ -15,6 +15,7 @@ namespace Engine.Logic
         //private int _selectedId = 0;
         
         private bool _gizmoTransformationMode;
+        internal bool IsDraggingGizmo => _gizmoTransformationMode;
         private Vector3 _gizmoPosition;
         private int _gizmoId;
         private GizmoModes _gizmoMode = GizmoModes.Translation;

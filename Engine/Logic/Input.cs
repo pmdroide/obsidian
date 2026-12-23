@@ -39,13 +39,27 @@ namespace Engine.Logic
         }
 
 
+        /// <summary>
+        /// The standalone window is in the background: keyboard, mouse buttons and gamepads read as untouched (a
+        /// networked game still updates there). Never in Anvil, and --bench runs keep their own rules.
+        /// </summary>
+        internal static bool Unfocused =>
+            !LookDevCapture.Benchmarking && !(HostBridge != null && HostBridge.IsHostedByEditor) &&
+            GameInput.WindowActive != null && !GameInput.WindowActive();
+
         public static void Update(GameTime gameTime, Camera camera)
         {
             mouseLastState = mouseState;
             keyboardLastState = keyboardState;
 
-            mouseState = FilterHostMouse(Mouse.GetState());
-            keyboardState = HostBridge != null && HostBridge.IsHostedByEditor && !HostBridge.IsHostPointerOverViewport
+            // In a --bench run the mouse and keyboard of the person at the PC don't reach the game.
+            mouseState = LookDevCapture.Benchmarking ? default : Unfocused
+                // The cursor stays where it was, so nothing moves and there is no jump of the view.
+                ? new MouseState(mouseState.X, mouseState.Y, mouseState.ScrollWheelValue, ButtonState.Released,
+                    ButtonState.Released, ButtonState.Released, ButtonState.Released, ButtonState.Released)
+                : FilterHostMouse(Mouse.GetState());
+            keyboardState = LookDevCapture.Benchmarking || Unfocused ||
+                            HostBridge != null && HostBridge.IsHostedByEditor && !HostBridge.IsHostPointerOverViewport
                 ? default : Keyboard.GetState();
 
             // Editor camera gets the full DCC-style control set (RMB orbit, MMB pan,

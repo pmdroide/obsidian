@@ -66,9 +66,91 @@ public partial class MainWindow : Window
         if (files.Count > 0 && files[0].TryGetLocalPath() is { } path) vm.Environment.ImportSkybox(path);
     }
 
+    // Docked Cutscenes panel (root grid rows 2 = splitter, 3 = panel): the height it had when last closed.
+    private const double DefaultCutscenePanelHeight = 390;
+    // Below this the Camera Keys / Events lists collapse to their headers.
+    private const double MinCutscenePanelHeight = 270;
+    private double _cutscenePanelHeight = DefaultCutscenePanelHeight;
+    private MainWindowViewModel? _layoutVm;
+
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+        if (_layoutVm != null) _layoutVm.PropertyChanged -= OnLayoutVmChanged;
+        _layoutVm = DataContext as MainWindowViewModel;
+        if (_layoutVm != null) _layoutVm.PropertyChanged += OnLayoutVmChanged;
+        UpdateCutscenePanelRows();
+        UpdateBottomPanels();
+    }
+
+    // Console and Assets (root grid row 4). A minimised one shows only its header and gives the other its width;
+    // with both minimised the whole row is just the headers and the viewport gets the space.
+    private const double BottomPanelHeight = 176, BottomHeaderHeight = 34;
+
+    private void UpdateBottomPanels()
+    {
+        if (_layoutVm == null || this.FindControl<Grid>("RootGrid") is not { } root || root.RowDefinitions.Count < 5 ||
+            this.FindControl<Grid>("BottomPanels") is not { } panels) return;
+        bool console = _layoutVm.IsConsoleMinimized, assets = _layoutVm.IsAssetsMinimized;
+        root.RowDefinitions[4].Height = new GridLength(console && assets ? BottomHeaderHeight : BottomPanelHeight);
+        panels.ColumnDefinitions[0].Width = console ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
+        panels.ColumnDefinitions[1].Width = assets && !console ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
+        foreach (var panel in panels.Children.OfType<Border>())
+        {
+            bool minimized = Grid.GetColumn(panel) == 0 ? console : assets;
+            panel.VerticalAlignment = minimized ? Avalonia.Layout.VerticalAlignment.Top : Avalonia.Layout.VerticalAlignment.Stretch;
+            // Everything under the header row.
+            if (panel.Child is Grid content)
+                foreach (var child in content.Children)
+                    if (Grid.GetRow(child) > 0) child.IsVisible = !minimized;
+        }
+        UpdateCutscenePanelRows();
+    }
+
+    private void OnLayoutVmChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MainWindowViewModel.IsCutscenePanelOpen)) UpdateCutscenePanelRows();
+        if (e.PropertyName is nameof(MainWindowViewModel.IsConsoleMinimized) or nameof(MainWindowViewModel.IsAssetsMinimized))
+            UpdateBottomPanels();
+    }
+
+    private void UpdateCutscenePanelRows()
+    {
+        if (this.FindControl<Grid>("RootGrid") is not { } root || root.RowDefinitions.Count < 5) return;
+        RowDefinition splitter = root.RowDefinitions[2], panel = root.RowDefinitions[3];
+        if (_layoutVm?.IsCutscenePanelOpen == true)
+        {
+            // Never taller than leaves the viewport ~200 px.
+            double max = Math.Max(MinCutscenePanelHeight, root.Bounds.Height - 36 - root.RowDefinitions[4].Height.Value - 4 - 200);
+            splitter.Height = new GridLength(4);
+            panel.Height = new GridLength(Math.Clamp(_cutscenePanelHeight, MinCutscenePanelHeight, max));
+            panel.MinHeight = MinCutscenePanelHeight;
+        }
+        else
+        {
+            if (panel.Height.IsAbsolute && panel.Height.Value > 0) _cutscenePanelHeight = panel.Height.Value;
+            splitter.Height = new GridLength(0);
+            panel.MinHeight = 0;
+            panel.Height = new GridLength(0);
+        }
+    }
+
     public MainWindow()
     {
         InitializeComponent();
+
+        // The Map Editor shows its plan beside the 3D viewport; every other tab uses the whole width.
+        DataContextChanged += (_, _) =>
+        {
+            if (DataContext is not MainWindowViewModel vm) return;
+            vm.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName != nameof(MainWindowViewModel.IsWorkspaceMapEditorView)) return;
+                var columns = this.FindControl<Grid>("WorkspacePanel")!.ColumnDefinitions;
+                columns[0].Width = vm.IsWorkspaceMapEditorView ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+                columns[2].Width = new GridLength(1, GridUnitType.Star);
+            };
+        };
 
         // The MonoGameHost spins up the engine on its own thread and raises
         // BridgeReady on the UI thread once the bridge is constructed. Forward
@@ -239,6 +321,11 @@ public partial class MainWindow : Window
     private void AssetCreateMaterial_Click(object? sender, RoutedEventArgs e)
     {
         if (DataContext is MainWindowViewModel vm) vm.CreateMaterialAsset((sender as Control)?.DataContext as AssetNode);
+    }
+
+    private async void AssetGenerateMaterial_Click(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainWindowViewModel vm) await vm.ShowGenerateMaterialAsync(this, forSelection: false);
     }
 
     // Assets context menu > Assign to Selection (a material).
@@ -490,6 +577,21 @@ public partial class MainWindow : Window
 
     // Delete from the Assets panel (context-menu "Delete"). Confirms first because this
     // removes files from disk and their Content.mgcb entries.
+    private void AssetOpenInModelEditor_Click(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel vm) return;
+        if ((sender as Control)?.DataContext is not AssetNode { ModelKey: { } key }) return;
+        vm.OpenWorkspaceTabCommand.Execute("ModelEditor");
+        vm.ModelEditor.OpenModelKey(key);
+    }
+
+    private void AssetNewModel_Click(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel vm) return;
+        vm.OpenWorkspaceTabCommand.Execute("ModelEditor");
+        if (vm.ModelEditor.Document == null) vm.ModelEditor.NewModelCommand.Execute("");
+    }
+
     private async void AssetDelete_Click(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not MainWindowViewModel vm) return;
@@ -612,7 +714,7 @@ public partial class MainWindow : Window
     private void AssetsTree_DoubleTapped(object? sender, TappedEventArgs e)
     {
         // Reliable, drag-free path to add a mesh to the scene: double-click it.
-        // Scenes open in the viewport; text assets (shaders, UI XML/CSS) open in an external editor.
+        // Scenes open in the viewport, cutscenes in the Cutscenes panel; text assets (shaders, UI XML/CSS) open in an external editor.
         if (DataContext is not MainWindowViewModel vm) return;
         if (e.Source is not Visual v) return;
         string? modelKey = ModelKeyFromVisual(v);
@@ -635,7 +737,7 @@ public partial class MainWindow : Window
             e.Handled = true;
             return;
         }
-        if (vm.OpenSceneAsset(node) || vm.OpenInTextEditor(node))
+        if (vm.OpenSceneAsset(node) || vm.OpenCutsceneAsset(node) || vm.OpenInTextEditor(node))
             e.Handled = true;
     }
 

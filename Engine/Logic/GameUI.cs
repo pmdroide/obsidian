@@ -37,6 +37,10 @@ namespace Engine.Logic
         private static UIFontRegistry _fonts;
         private static readonly List<Layer> Layers = new List<Layer>();
         private static double _watchTimer;
+        private static UIRenderer _renderer;
+
+        /// <summary>The UI pixel shaders (Content/Shaders/UI), loaded with the fonts.</summary>
+        public static UIEffectRegistry Effects { get; } = new UIEffectRegistry();
 
         /// <summary>Fonts available to game UI ("display", "heading", "body", "caption", "default", "monospace").</summary>
         public static UIFontRegistry Fonts => _fonts;
@@ -45,8 +49,11 @@ namespace Engine.Logic
 
         internal static void Bind(GraphicsDevice device, UIFontRegistry fonts)
         {
+            _renderer?.Dispose();
+            _renderer = null;
             _device = device;
             _fonts = fonts;
+            UIManager.Log = EditorBridge.Log;
         }
 
         /// <summary>
@@ -130,18 +137,66 @@ namespace Engine.Logic
         internal static void Update(GameTime gameTime)
         {
             WatchFiles(gameTime);
-            foreach (var layer in Layers.ToArray()) layer.UI.Update(gameTime);
+            Layer[] layers = InDrawOrder().ToArray();
+
+            // The mouse belongs to the topmost layer with something under it, otherwise to the topmost layer.
+            bool usable = !DebugScreen.ConsoleOpen && !GameInput.IsMouseCaptureActive;
+            Vector2 mouse = GameInput.MousePosition.ToVector2();
+            Layer target = layers.LastOrDefault(l => l.UI.ElementAt(GameInput.MousePosition) is { } hit && hit != l.UI.RootView)
+                           ?? layers.LastOrDefault();
+            bool down = usable && Input.mouseState.LeftButton == Microsoft.Xna.Framework.Input.ButtonState.Pressed;
+            foreach (var layer in layers)
+                layer.UI.SetPointer(mouse, down && layer == target, GameInput.MouseScroll, usable && layer == target);
+
+            // Keyboard and gamepad: only layers that mark elements with data-focus take part.
+            Layer focus = usable ? layers.LastOrDefault(l => l.UI.Query("[data-focus]") != null) : null;
+            if (focus != null) Navigate(focus.UI);
+
+            foreach (var layer in layers) layer.UI.Update(gameTime);
         }
 
-        internal static void Draw(SpriteBatch spriteBatch)
+        private static void Navigate(UIManager ui)
         {
-            // Script layers in the order they were opened, then the engine overlays on top.
-            foreach (var layer in Layers.Where(l => !l.Overlay).Concat(Layers.Where(l => l.Overlay)))
+            if (GameInput.MenuUp) ui.MoveFocus(-Vector2.UnitY);
+            else if (GameInput.MenuDown) ui.MoveFocus(Vector2.UnitY);
+            else if (GameInput.MenuLeft) Sideways(ui, -1);
+            else if (GameInput.MenuRight) Sideways(ui, 1);
+            else if (GameInput.WasPressed(Microsoft.Xna.Framework.Input.Keys.Tab))
             {
-                spriteBatch.Begin(transformMatrix: layer.UI.Transform);
-                layer.UI.Draw(spriteBatch);
-                spriteBatch.End();
+                var before = ui.Focused;
+                ui.MoveFocus(Vector2.UnitX);
+                if (ui.Focused == before) ui.MoveFocus(Vector2.UnitY);
             }
+            else if (GameInput.MenuConfirm) ui.ActivateFocused();
+        }
+
+        // Left and right change a focused slider instead of moving the focus.
+        private static void Sideways(UIManager ui, int direction)
+        {
+            var slider = ui.Focused?.Component<Slider>();
+            if (slider != null) slider.Value += direction * 0.08f;
+            else ui.MoveFocus(new Vector2(direction, 0));
+        }
+
+        /// <summary>Script layers in the order they were opened, then the engine overlays on top.</summary>
+        private static IEnumerable<Layer> InDrawOrder() => Layers.Where(l => !l.Overlay).Concat(Layers.Where(l => l.Overlay));
+
+        /// <summary>Renders what the layers need as textures (blur, glass). Before the frame is drawn.</summary>
+        internal static void Prepare()
+        {
+            if (Layers.Count == 0 || _device == null) return;
+            var targets = _device.GetRenderTargets();
+            _renderer ??= new UIRenderer(_device, Effects);
+            _renderer.ReleaseLayers();
+            foreach (var layer in InDrawOrder()) layer.UI.Prepare(_renderer);
+            _device.SetRenderTargets(targets);
+        }
+
+        internal static void Draw()
+        {
+            if (Layers.Count == 0 || _device == null) return;
+            _renderer ??= new UIRenderer(_device, Effects);
+            foreach (var layer in InDrawOrder()) layer.UI.Draw(_renderer);
         }
 
         private static void WatchFiles(GameTime gameTime)

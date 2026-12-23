@@ -18,6 +18,7 @@ public static class ScriptRegistry
         Register<FreecamScript>(FreecamScript.ScriptId, "Freecam");
         Register<CameraBodyScript>(CameraBodyScript.ScriptId, "Camera Body");
         Register<MainMenuScript>(MainMenuScript.ScriptId, "Main Menu");
+        Register<UIShowcaseScript>(UIShowcaseScript.ScriptId, "UI Showcase");
         Register<MultiplayerTestScript>(MultiplayerTestScript.ScriptId, "Multiplayer Test");
         Register<CollisionTestPlayerScript>(CollisionTestPlayerScript.ScriptId, "Collision Test Player");
         Register<TriggerZoneScript>(TriggerZoneScript.ScriptId, "Trigger Zone");
@@ -41,7 +42,15 @@ public static class ScriptRegistry
         Register<SmokeTestScript>(SmokeTestScript.ScriptId, "Smoke Test");
         Register<WaterTestScript>(WaterTestScript.ScriptId, "Water Test");
         Register<LiquidTestScript>(LiquidTestScript.ScriptId, "Liquid Test");
+        Register<AudioTestSceneScript>(AudioTestSceneScript.ScriptId, "Audio Test");
         Register<SceneLoadingTestScript>(SceneLoadingTestScript.ScriptId, "Scene Loading Test");
+        Register<CutsceneTriggerScript>(CutsceneTriggerScript.ScriptId, "Cutscene Trigger");
+        Register<PunchPlayerScript>(PunchPlayerScript.ScriptId, "Punch Player");
+        Register<DemolitionTestScript>(DemolitionTestScript.ScriptId, "Demolition Test");
+        Register<PunchEnemyScript>(PunchEnemyScript.ScriptId, "Punch Enemy");
+        Register<PunchGameScript>(PunchGameScript.ScriptId, "Punch Game");
+        Register<PunchIntroScript>(PunchIntroScript.ScriptId, "Punch Intro");
+        Register<PunchGunScript>(PunchGunScript.ScriptId, "Punch Gun");
     }
 
     public static IReadOnlyCollection<ScriptDefinition> All => Definitions.Values;

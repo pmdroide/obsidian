@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "name": "Shotgun",
+  "pivot": "origin",
+  "texture": { "style": "default", "density": 768, "seed": 9 },
+  "materials": {
+    "steel": { "color": "#454A52", "roughness": 0.35, "metallic": 0.85, "paint": [
+      { "id": "brushed", "kind": "noise", "color": "#626973", "scale": 0.006, "stretch": [1, 10], "opacity": 0.45 },
+      { "id": "worn", "kind": "edges", "color": "#A9AFB8", "width": 0.005, "opacity": 0.8, "breakup": 0.7 } ] },
+    "dark":  { "color": "#222428", "roughness": 0.5, "metallic": 0.5, "paint": [
+      { "id": "rub", "kind": "noise", "color": "#41464F", "scale": 0.02, "stretch": [1, 6], "opacity": 0.5 } ] },
+    "wood":  { "color": "#8A5530", "roughness": 0.75, "paint": [
+      { "id": "grain", "kind": "noise", "color": "#4F2D15", "scale": 0.009, "stretch": [1, 14], "opacity": 0.7 },
+      { "id": "worn", "kind": "edges", "color": "#C08A55", "width": 0.006, "opacity": 0.75, "breakup": 0.7 } ] }
+  },
+  "parts": [
+    { "name": "receiver", "shape": "box", "size": [0.048, 0.2, 0.072], "bevel": 0.01, "material": "steel", "position": [0, 0.05, 0.028] },
+    { "name": "barrel", "shape": "cylinder", "radius": 0.016, "height": 0.46, "material": "dark", "rotation": [90, 0, 0], "position": [0, 0.37, 0.048] },
+    { "name": "tube", "shape": "cylinder", "radius": 0.013, "height": 0.36, "material": "steel", "rotation": [90, 0, 0], "position": [0, 0.32, 0.014] },
+    { "name": "pump", "shape": "box", "size": [0.05, 0.14, 0.04], "bevel": 0.012, "material": "wood", "position": [0, 0.3, 0.012], "paint": [
+      { "id": "ribs_l", "kind": "stripes", "face": "left", "rect": [0.08, 0.15, 0.92, 0.85], "width": 0.012, "along": "x", "colors": ["#8A5530", "#4A2A14"] },
+      { "id": "ribs_r", "kind": "stripes", "face": "right", "rect": [0.08, 0.15, 0.92, 0.85], "width": 0.012, "along": "x", "colors": ["#8A5530", "#4A2A14"] } ] },
+    { "name": "neck", "shape": "box", "size": [0.034, 0.09, 0.045], "bevel": 0.008, "material": "wood", "rotation": [14, 0, 0], "position": [0, -0.085, 0.002] },
+    { "name": "stock", "shape": "box", "size": [0.038, 0.19, 0.08], "bevel": 0.012, "material": "wood", "rotation": [8, 0, 0], "position": [0, -0.215, -0.03] },
+    { "name": "trigger", "shape": "box", "size": [0.008, 0.008, 0.025], "material": "dark", "position": [0, 0.0, -0.018] },
+    { "name": "guard", "shape": "box", "size": [0.008, 0.065, 0.006], "material": "dark", "position": [0, 0.008, -0.034] },
+    { "name": "bead", "shape": "sphere", "radius": 0.006, "material": "steel", "position": [0, 0.59, 0.068] }
+  ]
+}
