@@ -37,4 +37,7 @@ writing its entry in `device->descriptorSets`, which can then hold another shade
 - `ShaderProfile.DirectX12` reads DXC's reflection with regexes that fail on `name;; Offset` and on offsets of five or more digits, and parameters go missing. Worked around by replacing the two regexes by reflection.
 - `MGG_GraphicsDevice_Draw*` adds a vertex binding's offset to the buffer address as bytes, not vertices times stride (`MGG_DX12.cpp`, `vbv.BufferLocation`). Instanced particles went missing. Worked around in `ParticleRenderModule`.
 - There is no way to pass DXC options such as `/Gis`, and a `precise` vertex shader output fails in `DirectX12ShaderProfile.CreateShader` (`Substring`, start index -1).
+- `CommandContext::GenerateMipmap` records the final transition to `PIXEL_SHADER_RESOURCE` but never sends it, so the texture stays in `COPY_DEST` (debug layer #527).
+- The same function reads a cube map through a `Texture2D` view (GPU validation #940) and cannot fill its mips. Worked around: no generated mips on environment captures.
+- Render targets are created `CREATE_NOT_ZEROED` and used before being cleared (#1422).
 - Not yet traced to MonoGame: the crash in `weather`, and invalid values appearing after a few hundred frames.

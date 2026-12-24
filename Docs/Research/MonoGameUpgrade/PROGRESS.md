@@ -98,13 +98,13 @@ Against the DirectX 11 pictures in `reference/p1` (mean difference out of 255, t
 
 | Scene | Mean | Scene | Mean |
 |---|---|---|---|
-| godrays | 0.5 | materials | 1.8 |
-| glass | 0.9 | animation | 2.6 |
-| source2 | 0.9 | particles | 1.4 (was 4.7 to 7.9 before the vertex offset fix) |
-| lookdev | 1.2 | uishowcase | 7.8 before the fix below |
-| menu | 1.3 | foliage, water | 30, 57 (geometry black) |
+| glass | 0.2 | menu | 1.2 |
+| lookdev | 0.2 | particles | 1.3 |
+| godrays | 0.4 | animation | 1.8 |
+| source2 | 0.5 | uishowcase | 3.4 |
+| materials | 0.5 | foliage, water | 29, 56 (geometry black) |
 
-`uishowcase` is now 3.3 to 3.4 without stripes: DXC reorders floating-point maths, which broke the noise hash. Pixel shader results are now `precise` on DirectX 12 and Vulkan (`ShaderRegisters`). It does not fix the black geometry.
+Fixes since the first run: particles (vertex offset), `uishowcase` stripes (DXC reorders floating-point maths, so pixel shader results are now `precise`), and no generated mipmaps on cube captures (lookdev was 1.2, materials 1.8).
 
 `weather` crashed (`SEHException` in a draw) and the NVIDIA driver logged 12 errors (`nvlddmkm` 153 and 13) at that moment. Do not run it on DirectX 12 until that is understood. No other run logged errors.
 
@@ -117,4 +117,10 @@ Black geometry (`FoliageTest`, 1280x720):
 - Any edit to `DeferredCompose.fx` that tests its inputs for NaN makes it go away without flagging a pixel, so the shader itself may not be at fault.
 - Filtering NaN out of the reflection shader's output does not help, so the source is elsewhere. Not found.
 
-Next: find the pass that first produces the invalid value, ideally with the D3D12 debug layer (needs the Windows "Graphics Tools" optional feature and `MGG_EnableDebugLayer`).
+With the D3D12 debug layer (Graphics Tools installed; enabled from a .NET startup hook calling `ID3D12Debug::EnableDebugLayer`, messages read from `OutputDebugString`):
+
+- It found the two mipmap faults in `MONOGAME_BUGS.md`. With cube mipmaps off on DirectX 12 its only remaining errors are six render targets used before being cleared. The black geometry is still there.
+- `g_environmentmapping=false` avoids it. Marking `DeferredEnvironmentMap`'s values showed its diffuse/occlusion terms invalid on all geometry, but splitting the test further made the fault vanish (ground equal to DirectX 11).
+- So it moves with shader code shape and frame number. Unproven guess: shaders reading wrong data (MonoGame's constant or descriptor upload) rather than bad maths.
+
+Next: check what MonoGame uploads for the environment pass (constants, descriptors), for example with a PIX capture of a black frame.

@@ -907,13 +907,21 @@ namespace Engine.Renderer
         /// <param name="farPlane"></param>
         /// <param name="gameTime"></param>
         /// <param name="camera"></param>
+        // Whether environment captures get generated mipmaps. MonoGame 3.8.6.1's DirectX 12 generator reads a cube map as
+        // a flat texture and leaves it in the wrong state, so the prefilter samples the full size image there.
+#if DX12
+        private const bool CaptureCubeMips = false;
+#else
+        private const bool CaptureCubeMips = true;
+#endif
+
         private void DrawCubeMap(Vector3 origin, MeshMaterialLibrary meshMaterialLibrary, List<BasicEntity> entities, List<PointLight> pointLights, List<DirectionalLight> dirLights, EnvironmentSample envSample, float farPlane, GameTime gameTime, Camera camera)
         {
             //If our cubemap is not yet initialized, create a new one
             if (_renderTargetCubeMap == null)
             {
                 //Create a new cube map
-                _renderTargetCubeMap = new RenderTargetCube(_graphicsDevice, GameSettings.g_envmapresolution, true, SurfaceFormat.HalfVector4,
+                _renderTargetCubeMap = new RenderTargetCube(_graphicsDevice, GameSettings.g_envmapresolution, CaptureCubeMips, SurfaceFormat.HalfVector4,
                     DepthFormat.Depth24, 0, RenderTargetUsage.DiscardContents);
             }
 
@@ -934,7 +942,7 @@ namespace Engine.Renderer
             //Captured at twice the probe size so the prefilter's mirror mip stays sharp
             int captureSize = Math.Min(size * 2, 1024);
             if (!_probeCaptureTargets.TryGetValue(captureSize, out RenderTargetCube target))
-                _probeCaptureTargets[captureSize] = target = new RenderTargetCube(_graphicsDevice, captureSize, true,
+                _probeCaptureTargets[captureSize] = target = new RenderTargetCube(_graphicsDevice, captureSize, CaptureCubeMips,
                     SurfaceFormat.HalfVector4, DepthFormat.Depth24, 0, RenderTargetUsage.DiscardContents);
 
             //Its own mesh is hidden; nothing else changes while capturing
