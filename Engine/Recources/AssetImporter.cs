@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.Json;
 using System.Threading;
 using Engine.Editor;
 using Microsoft.Xna.Framework;
@@ -396,6 +397,11 @@ namespace Engine.Recources
             return ("dotnet", "mgcb ");
         }
 
+        /// <summary>
+        /// mgcb.dll from the NuGet cache: exactly the version this project pins in Engine/dotnet-tools.json, so
+        /// another MonoGame version installed on the computer does not change how this project builds content.
+        /// Without the pin (or without that version) the highest installed one.
+        /// </summary>
         private static string FindMgcbDll()
         {
             // NuGet looks here first when set; otherwise it falls back to ~/.nuget/packages.
@@ -406,32 +412,43 @@ namespace Engine.Recources
                 nugetRoot = Path.Combine(userHome, ".nuget", "packages");
             }
 
-            string mgcbPkgDir = Path.Combine(nugetRoot, "dotnet-mgcb");
-            if (!Directory.Exists(mgcbPkgDir)) return null;
+            string toolManifest = Path.Combine(LocateEngineContentRoot(), "..", "dotnet-tools.json");
+            return PickMgcbDll(Path.Combine(nugetRoot, "dotnet-mgcb"), PinnedMgcbVersion(toolManifest));
+        }
 
-            // Highest-version subdirectory wins (3.8.4.1, 3.8.2.1003, …). Lexicographic
-            // comparison is fine for MonoGame's SemVer-shaped version segments.
-            string bestVersion = null;
-            string bestDll = null;
-            foreach (string versionDir in Directory.EnumerateDirectories(mgcbPkgDir))
+        internal static string PinnedMgcbVersion(string toolManifestPath)
+        {
+            try
             {
-                string version = Path.GetFileName(versionDir);
-                // tools/<tfm>/any/mgcb.dll — tfm is net8.0 today; enumerated to be
-                // tolerant of future bumps.
-                string toolsRoot = Path.Combine(versionDir, "tools");
-                if (!Directory.Exists(toolsRoot)) continue;
-                foreach (string tfmDir in Directory.EnumerateDirectories(toolsRoot))
-                {
-                    string candidate = Path.Combine(tfmDir, "any", "mgcb.dll");
-                    if (!File.Exists(candidate)) continue;
-                    if (bestVersion == null || string.CompareOrdinal(version, bestVersion) > 0)
-                    {
-                        bestVersion = version;
-                        bestDll = candidate;
-                    }
-                }
+                using var json = JsonDocument.Parse(File.ReadAllText(toolManifestPath));
+                return json.RootElement.GetProperty("tools").GetProperty("dotnet-mgcb").GetProperty("version").GetString();
             }
-            return bestDll;
+            catch (Exception ex) when (ex is IOException or JsonException or KeyNotFoundException or InvalidOperationException
+                                       or UnauthorizedAccessException)
+            {
+                return null;
+            }
+        }
+
+        internal static string PickMgcbDll(string mgcbPackageDir, string pinnedVersion)
+        {
+            if (!Directory.Exists(mgcbPackageDir)) return null;
+
+            // tools/<tfm>/any/mgcb.dll: tfm is net8.0 today; enumerated to be tolerant of future bumps.
+            static string DllIn(string versionDir)
+            {
+                string tools = Path.Combine(versionDir, "tools");
+                return !Directory.Exists(tools) ? null : Directory.EnumerateDirectories(tools)
+                    .Select(tfm => Path.Combine(tfm, "any", "mgcb.dll")).FirstOrDefault(File.Exists);
+            }
+
+            if (!string.IsNullOrEmpty(pinnedVersion) && DllIn(Path.Combine(mgcbPackageDir, pinnedVersion)) is string pinned)
+                return pinned;
+
+            // As versions, not text: "3.8.10" is newer than "3.8.4". A preview suffix is left out.
+            return Directory.EnumerateDirectories(mgcbPackageDir)
+                .OrderByDescending(dir => Version.TryParse(Path.GetFileName(dir).Split('-')[0], out var v) ? v : new Version(0, 0))
+                .Select(DllIn).FirstOrDefault(dll => dll != null);
         }
 
         // The build entry of one model file; the same for an import and for reading a file into the Model Editor.
@@ -440,7 +457,9 @@ namespace Engine.Recources
             var sb = new StringBuilder();
             sb.AppendLine();
             sb.AppendLine($"#begin {relPath}");
-            sb.AppendLine("/importer:FbxImporter");
+            // Ours keeps a Z-up FBX's root rotation (see ContentPipeline/ObsidianFbxImporter.cs).
+            sb.AppendLine("/importer:" + (relPath.EndsWith(".fbx", StringComparison.OrdinalIgnoreCase)
+                ? "ObsidianFbxImporter" : "FbxImporter"));
             // An FBX keeps the skeleton and clips it brings; without one it builds like ModelProcessor.
             sb.AppendLine("/processor:" + processor);
             sb.AppendLine("/processorParam:ColorKeyColor=0,0,0,0");

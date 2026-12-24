@@ -31,7 +31,7 @@ namespace Engine.Recources
         private static readonly Dictionary<string, string[]> EntryTemplates =
             new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
             {
-                [".fbx"] = ModelEntry("FbxImporter"),
+                [".fbx"] = ModelEntry("ObsidianFbxImporter"),
                 [".obj"] = ModelEntry("OpenAssetImporter"),
                 [".dae"] = ModelEntry("OpenAssetImporter"),
                 [".gltf"] = ModelEntry("OpenAssetImporter"),

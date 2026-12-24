@@ -8,7 +8,7 @@ Only make tests if you think it might break the engine/editor, if its to check h
 
 Obsidian is a C#/.NET 10 game engine/editor workspace. The runtime is a MonoGame WindowsDX engine, the editor is an Avalonia desktop app named Anvil, and `Vista` is a custom XML/CSS UI layer rendered inside MonoGame.
 
-- `Engine/Engine.csproj` - MonoGame WindowsDX executable and core engine (`net10.0-windows`, MonoGame 3.8.4.1).
+- `Engine/Engine.csproj` - MonoGame WindowsDX executable and core engine (`net10.0-windows`, MonoGame 3.8.6.1).
 - `Editor/Anvil/Anvil.csproj` - Avalonia 12.0.3 editor shell that embeds the engine viewport.
 - `Vista/Vista.csproj` - lightweight XML/CSS UI renderer built on AngleSharp + MonoGame.
 - `ContentPipeline/ContentPipeline.csproj` - MonoGame pipeline extension (`SkinnedModelProcessor`), net8.0 because mgcb runs on .NET 8.

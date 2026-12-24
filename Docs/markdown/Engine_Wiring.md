@@ -35,13 +35,16 @@ The documentation website lives in `Docs/website`. Its shared neutral light/dark
 How each kind of file reaches the running game (`Engine/Engine.csproj`):
 
 - **MGCB content** (models, textures, `.fx` shaders, sprite fonts): `MonoGameContentReference Include="Content\Content.mgcb"` turns them into `.xnb` files under `bin/.../Content`. They are loaded with extensionless `content.Load<T>("path")`.
+  - `mgcb` is the version pinned in `Engine/dotnet-tools.json`. The build restores it with `dotnet tool restore`; imports and render feature compiles at runtime use the same one (`AssetImporter.FindMgcbDll`), falling back to the highest installed version.
+  - `.fbx` files are read by `ObsidianFbxImporter` (`ContentPipeline/`): the stock importer ignores a file's up direction, which drops the root rotation of a Z-up file, and a `.mgcb` cannot set importer properties.
+  - Assimp 6 (in mgcb 3.8.6) gives bone offsets relative to the mesh, so `SkinnedModelProcessor.BindToScene` places every bone again from the mesh its skin cluster belongs to.
 - **OBJ model sources:** `.gitignore` exempts `Engine/Content/**/*.[Oo]bj` from the compiler-object ignore rule so models such as `GameObjects/Cloth/cloth.obj` and `GameObjects/Tree/tree.obj` can be tracked. Generated `obj/` and `bin/` directories remain ignored.
 - **Scripts** (`Content/Scripts/**/*.cs`): compiled **into `Engine.dll`** by normal SDK globbing, in `namespace Engine.Scripting`. They are also copied as loose files so the editor can open them. There is no runtime compiler (no Roslyn), so editing a script means rebuilding the engine.
 - **Loose runtime files** are copied with `CopyToOutputDirectory` and never pass through mgcb: scenes (`.obsc`, `.probes`, `.lightmaps`, `.reflections`), Vista UI (`.xml`/`.css`), audio (FMOD), intro videos (LibVLC), `Content/System/*.json`, skyboxes. A file a standalone build needs must also have `CopyToPublishDirectory`.
 - **Render feature shaders** (`Content/RenderFeatures/*.fx`) are the exception among `.fx` files: they are not in `Content.mgcb`. The editor compiles each one with mgcb into a loose `.xnb` next to it (`RenderFeatureCompiler`), and `Content\RenderFeatures\**\*.xnb` + `Content\System\RenderFeatures.json` are copied like other loose files. A shader with errors therefore never breaks the content build (section 9.6).
 - **Native libraries:** `steam_api64.dll` and `fmod.dll` are linked flat into the output root.
 
-NuGet dependencies that matter at runtime: `MonoGame.Framework.WindowsDX 3.8.4.1`, `BepuPhysics 2.4.0`, `FmodForFoxes 3.2.0`, `LibVLCSharp`, Steamworks.NET (from `thirdparty/steam`).
+NuGet dependencies that matter at runtime: `MonoGame.Framework.WindowsDX 3.8.6.1`, `BepuPhysics 2.4.0`, `FmodForFoxes 3.2.0`, `LibVLCSharp`, Steamworks.NET (from `thirdparty/steam`).
 
 **Repository scripts:** `Tools/Scripts/` contains `bootstrap.bat`, `build-editor.ps1`, `build-mcp-installer.ps1`, `clean.ps1` and `install-mcp.ps1`. Each resolves the repository root two levels above its own location, so project paths and default outputs remain relative to the checkout. `bootstrap.bat` restores/builds `Engine.slnx`; `clean.ps1` removes only `bin/` and `obj/` folders next to project/content manifests (`-WhatIf` previews the cleanup). See the [README repository structure](../../README.md#repository-structure) for folder descriptions and script links.
 
@@ -960,7 +963,7 @@ Avalonia binding → [ObservableProperty] partial OnXChanged → (SuppressPush? 
 11. `BasicEntity.Scripts` (`IScript`) is a legacy hook path. `PlayModeController` still calls it, but nothing adds to it.
 12. **The environment shader is at MonoGame's 16 texture slots.** Probe volumes are packed into one `Texture3D` for that reason; a new texture there means packing or dropping another one (`IndexOutOfRangeException` in `TextureCollection` otherwise).
 13. **Material asset edits during Play are kept.** Inspector edits of a linked Material component (or the asset Inspector) write the `.mat` file, which Stop doesn't restore (component state isn't snapshotted either, see 5). A prefab whose Material component is linked keeps a copy of the asset's values in the prefab file, so an asset edit can show up as overrides on its instances.
-14. **`new ModelMeshPart()` is marked obsolete in MonoGame 3.8.4,** but it is the only way to build parts outside the content pipeline. `VoxelSystem` suppresses CS0618 around it.
+14. **`new ModelMeshPart()` is marked obsolete in MonoGame,** but it is the only way to build parts outside the content pipeline. `VoxelSystem` suppresses CS0618 around it.
 15. **`Game.InactiveSleepTime` is the default 20 ms** except in `--bench` runs, which set it to zero (ISSUES.md).
 
 ---

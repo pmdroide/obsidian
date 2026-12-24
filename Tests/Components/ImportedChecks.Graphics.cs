@@ -33,7 +33,8 @@ internal static class ImportedChecks
         string root = AssetImporter.LocateEngineContentRoot();
         string manifest = Path.Combine(root, "Content.mgcb");
         byte[] before = File.ReadAllBytes(manifest);
-        const string figureKey = "zz_fbx_figure", botKey = "zz_fbx_bot", partsKey = "zz_fbx_parts", owned = "zz_fbx_owned";
+        const string figureKey = "zz_fbx_figure", botKey = "zz_fbx_bot", partsKey = "zz_fbx_parts", owned = "zz_fbx_owned",
+            rigKey = "zz_fbx_rig", postKey = "zz_fbx_post";
         var importer = new AssetImporter(content, graphics, assets);
         var scene = new MainSceneLogic();
         using var physics = new PhysicsSystem(new Vector3(0, 0, -9.81f));
@@ -109,6 +110,8 @@ internal static class ImportedChecks
                     $"'{name}' is where it was in the file: {at.Min} {at.Max}");
             }
 
+            FromBlender(assets, folder, rigKey, postKey, Import, bridge);
+
             // A key that a generated model owns is never written into.
             Directory.CreateDirectory(ownedFolder);
             string spec = Path.Combine(ownedFolder, owned + ".omodel");
@@ -123,7 +126,7 @@ internal static class ImportedChecks
         }
         finally
         {
-            foreach (string key in new[] { figureKey, botKey, partsKey, owned + "_2" })
+            foreach (string key in new[] { figureKey, botKey, partsKey, owned + "_2", rigKey, postKey })
             {
                 assets.UnregisterModel(key);
                 importer.DeleteModelContent(key);
@@ -131,6 +134,64 @@ internal static class ImportedChecks
             if (Directory.Exists(ownedFolder)) Directory.Delete(ownedFolder, true);
             File.WriteAllBytes(manifest, before);
             Directory.Delete(folder, true);
+        }
+    }
+
+    // Files as Blender writes them (made with Blender 5.2, default FBX settings). rig_two_meshes: a 0.4 x 0.3 x 2 m
+    // column of two skinned boxes whose objects are rotated and moved differently, with a bone "root" at the floor and
+    // "tip" 1 m above it that bends. static_zup: a 0.2 x 0.4 x 2 m post exported with Z up.
+    private static void FromBlender(Assets assets, string folder, string rigKey, string postKey,
+        Func<string, string> import, Engine.Editor.EditorBridge bridge)
+    {
+        var rigBox = new BoundingBox(new Vector3(-0.2f, -0.15f, 0), new Vector3(0.2f, 0.15f, 2));
+        var postBox = new BoundingBox(new Vector3(-0.1f, -0.2f, 0), new Vector3(0.1f, 0.2f, 2));
+        static bool Same(BoundingBox a, BoundingBox b) =>
+            Vector3.Distance(a.Min, b.Min) < 0.001f && Vector3.Distance(a.Max, b.Max) < 0.001f;
+
+        string Copy(string fixture, string key)
+        {
+            string file = Path.Combine(folder, key + ".fbx");
+            File.Copy(Path.Combine(AppContext.BaseDirectory, "Fixtures", fixture), file);
+            return file;
+        }
+
+        string rigFile = Copy("rig_two_meshes.fbx", rigKey);
+        Check(import(rigFile) == rigKey, "a Blender rig with rotated meshes imports");
+        BoundingBox box = assets.ImportedSource(rigKey).Bounds(Matrix.Identity);
+        Check(Same(box, rigBox), $"its meshes are where Blender had them: {box.Min} {box.Max}");
+        SkinningData rig = SkinningData.From(assets.FindModel(rigKey).Model);
+        int tip = rig.FindBone("tip");
+        Vector3 at = Pose(rig, null, rig, 0)[tip].Translation;
+        Check(Vector3.Distance(at, Vector3.UnitZ) < 0.001f, "its tip bone is 1 m up: " + at);
+        AnimationClip bend = rig.FindClip("");
+        for (int i = 0; i < 5; i++)
+        {
+            at = Pose(rig, bend, rig, bend.Duration * i / 4)[tip].Translation;
+            Check(Vector3.Distance(at, Vector3.UnitZ) < 0.001f, "bending does not stretch the bone: " + at);
+        }
+
+        // A file with one static mesh, the way Import builds every new FBX.
+        string postFile = Copy("static_zup.fbx", postKey);
+        Check(import(postFile) == postKey, "a static Z-up file imports");
+        box = assets.ImportedSource(postKey).Bounds(Matrix.Identity);
+        Check(Same(box, postBox), $"it stands up: {box.Min} {box.Max}");
+
+        var hidden = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        foreach (var (file, expected) in new[] { (rigFile, rigBox), (postFile, postBox) })
+        {
+            ConvertedModel? loaded = null;
+            string? error = null;
+            bridge.EnqueueReadModelFile(file, Path.Combine(folder, "blender" + PaintFiles.FolderExtension),
+                (model, failed) => (loaded, error) = (model, failed ?? ""));
+            var timer = Stopwatch.StartNew();
+            while (error == null && timer.Elapsed < TimeSpan.FromMinutes(3))
+            {
+                typeof(Engine.Editor.EditorBridge).GetMethod("DrainAndPublish", hidden)!.Invoke(bridge, null);
+                Thread.Sleep(5);
+            }
+            Check(loaded != null, "it loads into the Model Editor: " + error);
+            ModelBuildResult build = ModelBuilder.Build(loaded!.Text);
+            Check(build.Ok && Same(build.Bounds(), expected), $"loaded, it keeps its size and stands up: {build.Bounds().Min} {build.Bounds().Max}");
         }
     }
 

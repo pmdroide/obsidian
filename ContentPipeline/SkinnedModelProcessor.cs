@@ -36,6 +36,9 @@ namespace Obsidian.ContentPipeline
             BoneContent skeleton = MeshHelper.FindSkeleton(input);
             string source = input.Identity?.SourceFilename;
             bool engineSpace = EngineSpace && IsFbx(source);
+            // Before the meshes are baked: this needs their node transforms. XImporter does not use Assimp.
+            if (skeleton != null && source != null && !string.Equals(Path.GetExtension(source), ".x", StringComparison.OrdinalIgnoreCase))
+                BindToScene(input, skeleton, source, context);
             if (engineSpace)
             {
                 BakeMeshes(input, skeleton);
@@ -88,6 +91,37 @@ namespace Obsidian.ContentPipeline
 
         private static bool HasMesh(NodeContent node) => node is MeshContent || node.Children.Any(HasMesh);
 
+        // Assimp 6 gives bone offsets relative to the mesh (Assimp 5: to the scene), so the importer's bind pose lacks
+        // the mesh node's rotation and scale. Each bone is placed again from its own mesh: meshes of one rig can
+        // have different transforms. Bones that skin nothing keep their transform relative to their parent.
+        private static void BindToScene(NodeContent input, BoneContent skeleton, string source, ContentProcessorContext context)
+        {
+            Dictionary<string, (Matrix Offset, string MeshNode)> offsets;
+            try
+            {
+                offsets = FbxAnimationReader.BoneOffsets(source);
+            }
+            catch (Exception ex)
+            {
+                context.Logger.LogWarning(null, input.Identity, "Reading the bind pose with Assimp failed ({0}); the rig may come out wrong.", ex.Message);
+                return;
+            }
+
+            var meshes = new Dictionary<string, Matrix>(StringComparer.Ordinal);
+            void FindMeshes(NodeContent node)
+            {
+                if (node is MeshContent && node.Name != null) meshes.TryAdd(node.Name, node.AbsoluteTransform);
+                foreach (NodeContent child in node.Children) FindMeshes(child);
+            }
+            FindMeshes(input);
+
+            // FlattenSkeleton lists parents before their children, so a parent is already in place.
+            foreach (BoneContent bone in MeshHelper.FlattenSkeleton(skeleton))
+                if (offsets.TryGetValue(bone.Name, out var skin) && meshes.TryGetValue(skin.MeshNode, out Matrix mesh))
+                    bone.Transform = Matrix.Invert(skin.Offset) * mesh *
+                                     Matrix.Invert(bone.Parent?.AbsoluteTransform ?? Matrix.Identity);
+        }
+
         // Puts every mesh directly under the root with its absolute transform baked into its vertices.
         private static void BakeMeshes(NodeContent root, BoneContent skeleton)
         {
@@ -103,6 +137,8 @@ namespace Obsidian.ContentPipeline
             // Out of the tree first: TransformScene also moves what hangs below a node.
             foreach (var (mesh, _) in meshes)
             {
+                // A file with a single mesh can have it as the root node: that one is baked where it is, below.
+                if (mesh == root) continue;
                 NodeContent parent = mesh.Parent;
                 foreach (NodeContent child in mesh.Children.ToList())
                 {
@@ -114,10 +150,26 @@ namespace Obsidian.ContentPipeline
             }
             foreach (var (mesh, absolute) in meshes)
             {
+                if (mesh == root) continue;
                 mesh.Transform = Matrix.Identity;
                 MeshHelper.TransformScene(mesh, absolute);
                 mesh.Transform = Matrix.Identity;
                 root.Children.Add(mesh);
+            }
+            if (root is MeshContent rootMesh && meshes.Count > 0)
+            {
+                // Its children stay where they are: the root's transform moves into them.
+                var children = root.Children.ToList();
+                foreach (NodeContent child in children) root.Children.Remove(child);
+                Matrix own = root.Transform;
+                root.Transform = Matrix.Identity;
+                MeshHelper.TransformScene(rootMesh, own);
+                root.Transform = skeleton == null ? Matrix.Identity : own;
+                foreach (NodeContent child in children)
+                {
+                    if (skeleton == null) child.Transform *= own;
+                    root.Children.Add(child);
+                }
             }
             // The meshes now hold the root's own transform; without bones nothing else needs it, and leaving it would
             // turn them twice (a file with Z up has one).

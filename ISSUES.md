@@ -1,7 +1,7 @@
 # Current Issues
 
-- `Tests/Components --graphics` stops at the pause menu check ("the document is filled in: settings rows...") and `--destruction --graphics` at "three heavy punches in a row", on an unchanged copy of the project. Checks after them do not run.
-- `AssetImporter.FindMgcbDll` uses the newest `mgcb` in the NuGet cache, not the project's version, so installing another MonoGame version can change how this project builds content.
+- A `Content.mgcb` of your own that still says `/importer:FbxImporter` for an `.fbx` builds, but on MonoGame 3.8.6.1 a static Z-up file loses its root rotation. Change the line to `ObsidianFbxImporter`.
+- If MonoGame was once restored with `NUGET_PACKAGES` set to a temporary folder, `~/.dotnet/toolResolverCache` keeps pointing there and `mgcb` is missing from the real NuGet cache. Delete `~/.dotnet/toolResolverCache/1/dotnet-mgcb` and run `dotnet tool restore` in `Engine/`.
 
 - FBX exchange: files have only been checked in Blender, not Unity, Unreal or Autodesk programs. Load drops normal maps, blend shapes and bone length changes. Importing over a placed model keeps the old, unconverted entry of models imported before `EngineSpace`. The load-from-file convention picks up pictures of another model that lie in the same folder.
 
@@ -24,7 +24,6 @@
 - Material batching is off by default.
 The final image is drawn twice per frame.
 - Shader hot reload points at an old, hard-coded mgcb.exe path, so in practice it doesn't work.
-- `Tests/Components --graphics` stops at the pause menu check "the document is filled in: settings rows, scene line, and the session card" (`PauseChecks.cs`): it expects 9 settings rows in the PersistenceTest pause menu. Not caused by the weather changes; the pause menu/MenuSettings files are unmodified.
 - Raindrops on surfaces and the ground mist are not occluded: drops bead on surfaces under a roof and the mist fills rooms below its top (untick the material's Rain Drops for sheltered surfaces).
 - The main view's near plane is now per camera (`Camera.NearPlane`, default 1 m). Values below ~0.1 m were not checked against depth reconstruction, SSAO and the passes that assume the old near plane; the PunchTest camera uses 0.1.
 - Bottle liquid (Liquid component) isn't drawn into shadow maps or Planar Reflection mirror images (like the glass around it), and containers on their side always use the +X side fill table, so non-round containers lying on another side fill a little off (`Docs/markdown/Bottle_Liquid.md` > Limits).

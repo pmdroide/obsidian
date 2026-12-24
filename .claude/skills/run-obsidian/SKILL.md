@@ -8,7 +8,7 @@ Obsidian is a Windows-only MonoGame engine (`Engine.exe`) with an Avalonia edito
 
 ## Prerequisites
 
-Windows 10/11 with a DirectX 11 GPU and the .NET 10 SDK. The build restores `dotnet-mgcb` 3.8.4.1 into the NuGet cache, and the content build and render feature compiles use it from there. There is nothing to install by hand.
+Windows 10/11 with a DirectX 11 GPU and the .NET 10 SDK. The build restores `dotnet-mgcb` 3.8.6.1 (pinned in `Engine/dotnet-tools.json`) into the NuGet cache, and the content build and render feature compiles use it from there. There is nothing to install by hand.
 
 ## Pick the cheapest path
 
@@ -77,7 +77,7 @@ dotnet run --project Tests\Components\Components.csproj                       # 
 dotnet run --project Tests\Components\Components.csproj --no-build -- --graphics   # + GPU checks on a hidden window
 ```
 
-The `--graphics` run currently stops at `PauseChecks` ("the document is filled in…"). That failure is known and unrelated (see CHANGELOG.md). Checks registered after it in `MaterialGraphicsChecks.Run` don't run, so to exercise a new graphics check, call it temporarily before `EnvironmentChecks.RunGraphics`.
+Other groups: `--destruction --graphics`, `--modelgen --graphics` (includes FBX Import and Load), `--forward-graphics`. Run one at a time: two at once collide on `BuildSettings.json`.
 
 ## Gotchas
 

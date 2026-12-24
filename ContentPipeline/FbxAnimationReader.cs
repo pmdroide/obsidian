@@ -10,10 +10,10 @@ namespace Obsidian.ContentPipeline
     /// <summary>
     /// Re-reads an FBX file's animations with Assimp, pivots merged into the bones.
     ///
-    /// MonoGame 3.8.4's FbxImporter keeps FBX pivots and composes each bone's PreRotation onto its
-    /// animation keys, but Assimp's keys already contain it, so Mixamo clips come out with the
-    /// pre-rotation applied twice (legs flipped ~180°). With pivots merged, Assimp's keys are plain
-    /// local bone transforms in the same space as the imported bind pose.
+    /// MonoGame's FbxImporter keeps FBX pivots and builds its own keys from the helper nodes, which do not
+    /// match the bind pose: on 3.8.4 Mixamo clips came out with each PreRotation applied twice (legs flipped
+    /// ~180°); on 3.8.6.1 the rotations are right but the legs of the same walk stretch by 43 cm. With pivots
+    /// merged, Assimp's keys are plain local bone transforms in the same space as the imported bind pose.
     /// </summary>
     internal static class FbxAnimationReader
     {
@@ -64,6 +64,31 @@ namespace Obsidian.ContentPipeline
                 if (content.Channels.Count > 0) result.Add(content.Name, content);
             }
             return result;
+        }
+
+        /// <summary>
+        /// Every skinned bone's offset matrix (mesh space to bone space at bind time) and the node of the mesh it was
+        /// taken from. A bone shared by several meshes is taken from the first one.
+        /// </summary>
+        public static Dictionary<string, (XnaMatrix Offset, string MeshNode)> BoneOffsets(string path)
+        {
+            var offsets = new Dictionary<string, (XnaMatrix, string)>(StringComparer.Ordinal);
+            using var importer = new AssimpContext();
+            importer.SetConfig(new Assimp.Configs.FBXPreservePivotsConfig(false));
+            Scene scene = importer.ImportFile(path, PostProcessSteps.None);
+            if (scene?.RootNode == null) return offsets;
+
+            var queue = new Queue<Node>();
+            queue.Enqueue(scene.RootNode);
+            while (queue.Count > 0)
+            {
+                Node node = queue.Dequeue();
+                foreach (int mesh in node.MeshIndices)
+                    foreach (Assimp.Bone bone in scene.Meshes[mesh].Bones)
+                        offsets.TryAdd(bone.Name, (ToXna(bone.OffsetMatrix), node.Name));
+                foreach (Node child in node.Children) queue.Enqueue(child);
+            }
+            return offsets;
         }
 
         /// <summary>The file's UnitScaleFactor: centimetres per unit.</summary>
@@ -144,6 +169,10 @@ namespace Obsidian.ContentPipeline
         }
 
         private static XnaVector3 ToXna(System.Numerics.Vector3 v) => new(v.X, v.Y, v.Z);
+        // Assimp's matrices are for column vectors, XNA's for row vectors.
+        private static XnaMatrix ToXna(System.Numerics.Matrix4x4 m) => new(
+            m.M11, m.M21, m.M31, m.M41, m.M12, m.M22, m.M32, m.M42,
+            m.M13, m.M23, m.M33, m.M43, m.M14, m.M24, m.M34, m.M44);
         private static XnaQuaternion ToXna(System.Numerics.Quaternion q) => XnaQuaternion.Normalize(new XnaQuaternion(q.X, q.Y, q.Z, q.W));
     }
 }

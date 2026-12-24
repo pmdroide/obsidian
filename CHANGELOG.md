@@ -1,5 +1,21 @@
 # Changelog
 
+## Changed: MonoGame 3.8.6.1 (2026-12-24)
+
+Phase 1 of `Docs/Research/MonoGameUpgrade/PLAN.md`. Still DirectX 11.
+
+- MonoGame 3.8.6.1 and AssimpNetter 6.0.5.
+- FBX files are read by `ObsidianFbxImporter`, so Z-up files keep their rotation.
+- Fixed: rigs whose mesh object is rotated, scaled or moved (common from Blender, and `Wolf`) came out with wrong bones under the new Assimp. Each bone is now placed from its own mesh (`SkinnedModelProcessor.BindToScene`).
+- Fixed (older bug): importing or loading a static FBX with a single mesh crashed the content build, or hung it on the previous version.
+- Fixed: the importer used the newest `mgcb` installed on the computer; it now uses the version this project pins.
+- Visible differences: text in sprite fonts and Vista sits a few pixels further right, because glyphs now have their real left bearing; JPEG textures decode more accurately; mipmaps use another filter, so fine detail at a distance (leaf edges) differs slightly.
+- Checks: the three stale graphics checks are fixed, so every group runs to the end. New checks for Blender rigs, static Z-up files and the `mgcb` version.
+- Verified: all 22 project models within 0.1 mm of 3.8.4.1, frame times within 3 %, publishing, and resize, maximise, picking, gizmo and Play in Anvil.
+- Versions: Obsidian 1.38.0, Editor 1.28.0.
+
+- Claude
+
 ## Added: plan for MonoGame 3.8.6.1, Vulkan and DirectX 12 (2026-12-24)
 
 - `Docs/Research/MonoGameUpgrade/PLAN.md`: update the version on DirectX 11 first, then Vulkan, then DirectX 12. Not built yet; the risky parts were tried in scratch copies (`prototype/`).

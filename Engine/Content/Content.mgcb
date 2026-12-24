@@ -15,7 +15,7 @@
 #---------------------------------- Content ---------------------------------#
 
 #begin GameObjects/Default/dragon_lowpoly.fbx
-/importer:FbxImporter
+/importer:ObsidianFbxImporter
 /processor:ModelProcessor
 /processorParam:ColorKeyColor=0,0,0,0
 /processorParam:ColorKeyEnabled=True
@@ -46,7 +46,7 @@
 /build:GameObjects/Default/dragon_normal.png
 
 #begin GameObjects/Default/dragon_uv_smooth.fbx
-/importer:FbxImporter
+/importer:ObsidianFbxImporter
 /processor:ModelProcessor
 /processorParam:ColorKeyColor=0,0,0,0
 /processorParam:ColorKeyEnabled=True
@@ -65,7 +65,7 @@
 /build:GameObjects/Default/dragon_uv_smooth.fbx
 
 #begin GameObjects/Default/isosphere.fbx
-/importer:FbxImporter
+/importer:ObsidianFbxImporter
 /processor:ModelProcessor
 /processorParam:ColorKeyColor=0,0,0,0
 /processorParam:ColorKeyEnabled=True
@@ -103,7 +103,7 @@
 /build:GameObjects/Default/sphere.x
 
 #begin System/Editor/arrow.fbx
-/importer:FbxImporter
+/importer:ObsidianFbxImporter
 /processor:ModelProcessor
 /processorParam:ColorKeyColor=0,0,0,0
 /processorParam:ColorKeyEnabled=True
@@ -122,7 +122,7 @@
 /build:System/Editor/arrow.fbx
 
 #begin System/Editor/arrowRound.fbx
-/importer:FbxImporter
+/importer:ObsidianFbxImporter
 /processor:ModelProcessor
 /processorParam:ColorKeyColor=0,0,0,0
 /processorParam:ColorKeyEnabled=True
@@ -213,7 +213,7 @@
 /build:System/Editor/texStrip.png
 
 #begin GameObjects/Default/cube.fbx
-/importer:FbxImporter
+/importer:ObsidianFbxImporter
 /processor:ModelProcessor
 /processorParam:ColorKeyColor=0,0,0,0
 /processorParam:ColorKeyEnabled=True
@@ -772,7 +772,7 @@
 /build:GameObjects/error.png
 
 #begin GameObjects/Error/ERRORText.fbx
-/importer:FbxImporter
+/importer:ObsidianFbxImporter
 /processor:ModelProcessor
 /processorParam:ColorKeyColor=0,0,0,0
 /processorParam:ColorKeyEnabled=True
@@ -839,7 +839,7 @@
 /build:GameObjects/Error/ERRORText_typeBlinn_Metallic.jpg
 
 #begin GameObjects/Player/Y Bot.fbx
-/importer:FbxImporter
+/importer:ObsidianFbxImporter
 /processor:SkinnedModelProcessor
 /processorParam:ColorKeyColor=0,0,0,0
 /processorParam:ColorKeyEnabled=True
@@ -858,7 +858,7 @@
 /build:GameObjects/Player/Y Bot.fbx
 
 #begin GameObjects/Player/Walking.fbx
-/importer:FbxImporter
+/importer:ObsidianFbxImporter
 /processor:SkinnedModelProcessor
 /processorParam:ColorKeyColor=0,0,0,0
 /processorParam:ColorKeyEnabled=True
@@ -877,7 +877,7 @@
 /build:GameObjects/Player/Walking.fbx
 
 #begin GameObjects/Player/Silly Dancing.fbx
-/importer:FbxImporter
+/importer:ObsidianFbxImporter
 /processor:SkinnedModelProcessor
 /processorParam:ColorKeyColor=0,0,0,0
 /processorParam:ColorKeyEnabled=True
@@ -896,7 +896,7 @@
 /build:GameObjects/Player/Silly Dancing.fbx
 
 #begin GameObjects/Wolf/Wolf.fbx
-/importer:FbxImporter
+/importer:ObsidianFbxImporter
 /processor:SkinnedModelProcessor
 /processorParam:ColorKeyColor=0,0,0,0
 /processorParam:ColorKeyEnabled=True

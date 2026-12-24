@@ -11,6 +11,7 @@ internal static class BuildChecks
 {
     public static void Run()
     {
+        MgcbVersion();
         Check(GameBuilder.ExecutableName("My: Game?") == "My Game" && GameBuilder.ExecutableName("  ") == "Game" &&
               GameBuilder.ExecutableName("Dots...") == "Dots", "the executable is named after the window name, without invalid characters");
         Check(File.Exists(GameBuilder.ProjectPath) && GameBuilder.DefaultOutputFolder ==
@@ -61,6 +62,30 @@ internal static class BuildChecks
         Check(Directory.Exists(Path.Combine(output, "libvlc", "win-x64")) && !Directory.Exists(Path.Combine(output, "libvlc", "win-x86")) &&
               !Directory.Exists(Path.Combine(output, "de")), "the x64 build leaves out LibVLC's x86 natives and translated resources");
         Directory.Delete(output, true);
+    }
+
+    // Content is built with the mgcb the project pins, not with whatever else this computer has installed.
+    private static void MgcbVersion()
+    {
+        string cache = Path.Combine(Path.GetTempPath(), "obsidian-mgcb-check-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            string Install(string version)
+            {
+                string dll = Path.Combine(cache, version, "tools", "net8.0", "any", "mgcb.dll");
+                Directory.CreateDirectory(Path.GetDirectoryName(dll)!);
+                File.WriteAllText(dll, "");
+                return dll;
+            }
+            string old = Install("3.8.4.1"), newest = Install("3.8.10");
+            Check(AssetImporter.PickMgcbDll(cache, "3.8.4.1") == old, "mgcb: the pinned version is used, also when a newer one is installed");
+            Check(AssetImporter.PickMgcbDll(cache, "3.8.6.1") == newest && AssetImporter.PickMgcbDll(cache, null) == newest,
+                "mgcb: without it, the highest by version number (3.8.10 is above 3.8.4.1)");
+            string manifest = Path.Combine(GameBuilder.RepoRoot, "Engine", "dotnet-tools.json");
+            Check(AssetImporter.PinnedMgcbVersion(manifest) == typeof(Microsoft.Xna.Framework.Game).Assembly.GetName().Version!.ToString(),
+                "mgcb: dotnet-tools.json pins the same version as the framework");
+        }
+        finally { Directory.Delete(cache, true); }
     }
 
     private static void Check(bool condition, string description)

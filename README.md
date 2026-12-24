@@ -54,12 +54,12 @@ cd obsidian
 ### Engine and Editor
 Engine and Editor use the following version format: `MAJOR.MINOR.PATCH`
 
-- Obsidian 1.37.2
-- Editor 1.27.1
+- Obsidian 1.38.0
+- Editor 1.28.0
 
 ### Tools and frameworks
 
-- Monogame 3.8.4.1
+- Monogame 3.8.6.1
 - Directx 11
 - Dotnet 10
 

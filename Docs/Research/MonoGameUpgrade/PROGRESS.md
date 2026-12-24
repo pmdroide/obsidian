@@ -17,3 +17,24 @@ Reference material (git-ignored, in `reference/`): `base/` pictures and `*.bench
 Take and compare: `python tools/capture.py reference/<name> [--bench]`, `python tools/compare.py reference/base reference/<name>`.
 
 Two runs of the same build differ only in `particles` (mean 1.4 of 255, 4 % of pixels over 8) and slightly in `weather` (mean 0.4). That is the noise floor.
+
+## Phase 1: MonoGame 3.8.6.1 on DirectX 11 (done 2026-12-24)
+
+Same check counts as phase 0, plus the new ones. All 22 models within 0.1 mm (`tools/ModelCompare`). Frame times within 3 %. Published build, and resize, maximise, picking, gizmo, Play in Anvil.
+
+Surprises, beyond what the plan expected:
+
+- **The new Assimp loses scale as well as rotation** in bone offsets, and meshes of one rig can be in different spaces. The prototype's fix (multiply the root bone by the first mesh) is not enough; `BindToScene` places every bone from its own mesh. Tested against 3.8.4.1 with five Blender files.
+- **Static single-mesh FBX + Engine Space crashed** `SkinnedModelProcessor` (hung on 3.8.4.1). Fixed; this is what Import does with every new `.fbx`.
+- **`mgcb` 3.8.6.1 was coming from an old temporary folder** (tool resolver cache, left by the planning session). See `ISSUES.md`.
+- The animation workaround in `FbxAnimationReader` is still needed: without it the legs of the Mixamo walk stretch 43 cm.
+- **Wolf's unexplained bytes:** float rounding (under 4e-7) in bind matrices, all inside the skinning block.
+- `ERRORText`, `arrow`, `arrowRound`: same polygons, cut into triangles along other diagonals.
+
+Picture differences against `base`, all explained:
+
+- Text: font glyphs now record a left bearing (same advance), so text sits a few pixels right. MonoGame's change; kept.
+- Textures: JPEG decoding is now close to libjpeg (it was off by 7 of 255 on average for one normal map), `sky.dds` is recompressed (mean 0.05), mip levels use another filter.
+- `animation`: ragdolls settle a few pixels apart (rounding in bind poses, amplified by the physics).
+
+`reference/p1/` holds the pictures on 3.8.6.1: compare later phases against these.
