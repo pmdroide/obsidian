@@ -1,0 +1,77 @@
+--- a/ContentPipeline/SkinnedModelProcessor.cs
++++ b/ContentPipeline/SkinnedModelProcessor.cs
+@@ -23,10 +23,35 @@
+         [DefaultValue(true)]
+         public bool ReadFbxAnimationsWithAssimp { get; set; } = true;
+ 
++        [DefaultValue(false)]
++        public bool EngineSpace { get; set; }
++
++        private static void BakeAll(NodeContent root, BoneContent skeleton)
++        {
++            var meshes = new List<(MeshContent, Matrix)>();
++            void Walk(NodeContent n) { if (n == skeleton) return; if (n is MeshContent m) meshes.Add((m, m.AbsoluteTransform)); foreach (NodeContent c in n.Children) Walk(c); }
++            Walk(root);
++            // Out of the tree first: TransformScene also moves what hangs below a node.
++            foreach (var (m, _) in meshes)
++            {
++                NodeContent parent = m.Parent; Matrix local = m.Transform;
++                foreach (NodeContent child in m.Children.ToList()) { m.Children.Remove(child); child.Transform *= local; parent.Children.Add(child); }
++                parent.Children.Remove(m);
++            }
++            foreach (var (m, abs) in meshes) { m.Transform = Matrix.Identity; MeshHelper.TransformScene(m, abs); m.Transform = Matrix.Identity; root.Children.Add(m); }
++        }
++
+         public override ModelContent Process(NodeContent input, ContentProcessorContext context)
+         {
+             BoneContent skeleton = MeshHelper.FindSkeleton(input);
+             string source = input.Identity?.SourceFilename;
++            if (EngineSpace && IsFbx(source))
++            {
++                double unit = FbxAnimationReader.UnitScale(source);
++                context.Logger.LogMessage("EngineSpace: unit {0} root {1}", unit, input.Transform);
++                BakeAll(input, skeleton);
++                RotationX = 90; Scale = (float)(unit * 0.01);
++            }
+             // Animation-only files (Mixamo "Without Skin"): no mesh skin marks the bones, so the
+             // importer leaves the rig as plain nodes. The nodes the clips animate become the skeleton.
+             // A file with meshes is left alone: promoting an animated door or fan would turn its meshes into bones.
+@@ -44,6 +69,15 @@
+             if (ReadFbxAnimationsWithAssimp && IsFbx(source))
+                 ReplaceAnimations(input, skeleton, source, context);
+ 
++            if (EngineSpace && skeleton.Parent is { } above && above.AbsoluteTransform != Matrix.Identity)
++            {
++                // Fold everything above the root bone into it, keys included.
++                Matrix fold = above.AbsoluteTransform;
++                foreach (AnimationContent a in skeleton.Animations.Values)
++                    if (a.Channels.TryGetValue(skeleton.Name, out AnimationChannel keys)) foreach (AnimationKeyframe k in keys) k.Transform *= fold;
++                above.Children.Remove(skeleton); skeleton.Transform *= fold; input.Transform = Matrix.Identity; input.Children.Add(skeleton);
++            }
++
+             // Applies the Scale/Rotation parameters to meshes, bones and animation keys alike.
+             ModelContent model = base.Process(input, context);
+ 
+--- a/ContentPipeline/FbxAnimationReader.cs
++++ b/ContentPipeline/FbxAnimationReader.cs
+@@ -65,6 +65,20 @@
+             return result;
+         }
+ 
++        public static double UnitScale(string path)
++        {
++            using var importer = new AssimpContext();
++            Scene scene = importer.ImportFile(path, PostProcessSteps.None);
++            return scene?.Metadata != null && scene.Metadata.TryGetValue("UnitScaleFactor", out Metadata.Entry e) ? Convert.ToDouble(e.Data) : 1;
++        }
++
++        public static int UpAxis(string path)
++        {
++            using var importer = new AssimpContext();
++            Scene scene = importer.ImportFile(path, PostProcessSteps.None);
++            return scene?.Metadata != null && scene.Metadata.TryGetValue("UpAxis", out Metadata.Entry e) && e.Data is int up ? up : -1;
++        }
++
+         /// <summary>Names of the nodes any clip in the file animates.</summary>
+         public static HashSet<string> AnimatedNodes(string path)
+         {

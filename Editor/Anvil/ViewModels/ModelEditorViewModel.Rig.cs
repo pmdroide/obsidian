@@ -274,6 +274,36 @@ public partial class ModelEditorViewModel
     {
         var list = bones?.ToList();
         var value = list == null || list.Count == 0 ? null : new JsonArray(list.Select(b => (JsonNode)b).ToArray());
-        if (!SetMeshBones(part, value)) Set(part, "bones", value);
+        // Chosen bones replace the weights that came with the file.
+        if (!SetMeshBones(part, value))
+            Apply($"bones of {part}", new JsonObject
+            {
+                ["op"] = "set", ["id"] = part, ["fields"] = new JsonObject { ["bones"] = value, ["skin"] = null },
+            });
+    }
+
+    /// <summary>Puts back the weights an imported part's file had.</summary>
+    public void UseFileWeights(string part)
+    {
+        if (FindPart(part) is not { } item || SpecDocument.Str(item, "file") is not { } file) return;
+        if (MeshFiles.LoadMesh(file, out string error) is not { Weights: not null } mesh)
+        {
+            Status = error ?? "The file brought no weights";
+            return;
+        }
+        var names = BoneItems().Select(b => SpecDocument.Str(b, "name")).ToHashSet();
+        if (mesh.Bones.Any(b => !names.Contains(b)))
+        {
+            Status = "The file's weights name bones this rig no longer has";
+            return;
+        }
+        Apply($"file weights of {part}", new JsonObject
+        {
+            ["op"] = "set", ["id"] = part,
+            ["fields"] = new JsonObject
+            {
+                ["bones"] = null, ["skin"] = new JsonArray(mesh.Bones.Select(b => (JsonNode)b).ToArray()),
+            },
+        });
     }
 }

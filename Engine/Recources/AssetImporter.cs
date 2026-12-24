@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Threading;
 using Engine.Editor;
@@ -108,32 +109,23 @@ namespace Engine.Recources
 
             Directory.CreateDirectory(Path.GetDirectoryName(modelDestAbs)!);
 
-            // Copy model. If a previous import for the same key already wrote this file,
-            // overwrite — we will rebuild it.
+            // A newer file for an earlier import replaces it; the old one comes back if the build fails.
+            byte[] previous = File.Exists(modelDestAbs) ? File.ReadAllBytes(modelDestAbs) : null;
             File.Copy(sourceModelPath, modelDestAbs, overwrite: true);
             EditorBridge.Log($"AssetImporter: copied model -> '{modelDestAbs}'");
 
-            // Texture scan: recurse the source folder and copy every image *preserving its
-            // relative path*, so an embedded ref like "Gas Tank Horizontal Textures/foo.png"
-            // resolves exactly where MonoGame's ModelProcessor looks (next to the model,
-            // including subfolders). A flat copy would miss textures stored in subfolders
-            // and break the build.
-            string sourceDir = Path.GetDirectoryName(sourceModelPath) ?? string.Empty;
+            // Pictures keep their path beside the model, so an embedded ref like "Gas Tank Textures/foo.png"
+            // resolves exactly where MonoGame's ModelProcessor looks.
+            string sourceDir = Path.GetDirectoryName(Path.GetFullPath(sourceModelPath))!;
             var textureRelPaths = new List<string>();
-            if (Directory.Exists(sourceDir))
+            foreach (string filePath in PicturesFor(sourceModelPath))
             {
-                foreach (string filePath in Directory.EnumerateFiles(sourceDir, "*", SearchOption.AllDirectories))
-                {
-                    string e = Path.GetExtension(filePath).ToLowerInvariant();
-                    if (Array.IndexOf(TextureExtensions, e) < 0) continue;
-                    string relFromSource = Path.GetRelativePath(sourceDir, filePath).Replace('\\', '/');
-                    string texRel = $"{modelRelDir}/{relFromSource}";
-                    string texDest = Path.Combine(_contentSourceRoot, texRel.Replace('/', Path.DirectorySeparatorChar));
-                    Directory.CreateDirectory(Path.GetDirectoryName(texDest)!);
-                    File.Copy(filePath, texDest, overwrite: true);
-                    textureRelPaths.Add(texRel);
-                    importedTextures.Add(texRel);
-                }
+                string texRel = $"{modelRelDir}/{Path.GetRelativePath(sourceDir, filePath).Replace('\\', '/')}";
+                string texDest = Path.Combine(_contentSourceRoot, texRel.Replace('/', Path.DirectorySeparatorChar));
+                Directory.CreateDirectory(Path.GetDirectoryName(texDest)!);
+                File.Copy(filePath, texDest, overwrite: true);
+                textureRelPaths.Add(texRel);
+                importedTextures.Add(texRel);
             }
 
             // Append .mgcb entries (under the cross-process mutex). Keep the appended text
@@ -160,12 +152,18 @@ namespace Engine.Recources
             }
             catch (Exception ex)
             {
-                EditorBridge.Log($"AssetImporter: build failed for '{key}', falling back to error model: {ex.Message}");
+                EditorBridge.Log($"AssetImporter: build failed for '{key}': {ex.Message}");
                 MgcbEditMutex.WaitOne();
                 try { RemoveMgcbBlock(mgcbPath, appendedBlock); }
                 finally { MgcbEditMutex.ReleaseMutex(); }
-                TryDeleteDir(Path.Combine(_contentSourceRoot, modelRelDir.Replace('/', Path.DirectorySeparatorChar)));
-                return RegisterErrorFallback(key);
+                if (previous == null)
+                {
+                    TryDeleteDir(Path.Combine(_contentSourceRoot, modelRelDir.Replace('/', Path.DirectorySeparatorChar)));
+                    return RegisterErrorFallback(key);
+                }
+                // The earlier import stays: its built files are untouched.
+                EditorBridge.Log($"AssetImporter: '{key}' is left as it was.");
+                File.WriteAllBytes(modelDestAbs, previous);
             }
 
             // Copy resulting .xnb files into the executable's content directory.
@@ -205,6 +203,35 @@ namespace Engine.Recources
                 EditorBridge.Log($"AssetImporter: load failed for '{key}', falling back to error model: {ex.Message}");
                 return RegisterErrorFallback(key);
             }
+        }
+
+        /// <summary>
+        /// The pictures that come with a model file: the ones it names (an OBJ names them in its .mtl) and the ones
+        /// whose name starts with the file's. When there is none, those named by the material convention in its folder
+        /// and the folders directly in it. Never every picture around: a file may sit in Downloads.
+        /// </summary>
+        internal static List<string> PicturesFor(string modelPath)
+        {
+            string full = Path.GetFullPath(modelPath);
+            string folder = Path.GetDirectoryName(full)!, stem = Path.GetFileNameWithoutExtension(full);
+            var text = new StringBuilder(Encoding.UTF8.GetString(File.ReadAllBytes(full)));
+            if (Path.GetExtension(full).Equals(".obj", StringComparison.OrdinalIgnoreCase))
+                foreach (string line in File.ReadLines(full))
+                {
+                    if (!line.StartsWith("mtllib ", StringComparison.Ordinal)) continue;
+                    string material = Path.Combine(folder, line.Substring(7).Trim());
+                    if (File.Exists(material)) text.Append('\n').Append(File.ReadAllText(material));
+                }
+            string names = text.ToString();
+
+            bool IsPicture(string path) => Array.IndexOf(TextureExtensions, Path.GetExtension(path).ToLowerInvariant()) >= 0;
+            var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, MaxRecursionDepth = 3 };
+            var all = Directory.EnumerateFiles(folder, "*", options).Where(IsPicture).ToList();
+            var found = all.Where(p => names.Contains(Path.GetFileName(p), StringComparison.OrdinalIgnoreCase) ||
+                                       Path.GetFileName(p).StartsWith(stem, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (found.Count > 0) return found;
+            return all.Where(p => ClassifyTexture(Path.GetFileNameWithoutExtension(p)) != MaterialUsage.None &&
+                                  Path.GetRelativePath(folder, p).Split('\\', '/').Length <= 2).ToList();
         }
 
         /// <summary>
@@ -407,17 +434,91 @@ namespace Engine.Recources
             return bestDll;
         }
 
-        private void RunMgcbBuild()
+        // The build entry of one model file; the same for an import and for reading a file into the Model Editor.
+        private static string ModelEntry(string relPath, string processor, bool engineSpace, int rotationX)
         {
-            string args = _mgcbArgPrefix + "/@:" + EscapeArg("Content.mgcb")
-                          + " /workingDir:" + EscapeArg(_contentSourceRoot);
+            var sb = new StringBuilder();
+            sb.AppendLine();
+            sb.AppendLine($"#begin {relPath}");
+            sb.AppendLine("/importer:FbxImporter");
+            // An FBX keeps the skeleton and clips it brings; without one it builds like ModelProcessor.
+            sb.AppendLine("/processor:" + processor);
+            sb.AppendLine("/processorParam:ColorKeyColor=0,0,0,0");
+            sb.AppendLine("/processorParam:ColorKeyEnabled=True");
+            sb.AppendLine("/processorParam:DefaultEffect=BasicEffect");
+            sb.AppendLine("/processorParam:GenerateMipmaps=True");
+            sb.AppendLine("/processorParam:GenerateTangentFrames=True");
+            sb.AppendLine("/processorParam:PremultiplyTextureAlpha=True");
+            sb.AppendLine("/processorParam:PremultiplyVertexColors=True");
+            sb.AppendLine("/processorParam:ResizeTexturesToPowerOfTwo=False");
+            sb.AppendLine($"/processorParam:RotationX={rotationX}");
+            sb.AppendLine("/processorParam:RotationY=0");
+            sb.AppendLine("/processorParam:RotationZ=0");
+            sb.AppendLine("/processorParam:Scale=1");
+            sb.AppendLine("/processorParam:SwapWindingOrder=False");
+            sb.AppendLine("/processorParam:TextureFormat=Compressed");
+            if (engineSpace) sb.AppendLine("/processorParam:EngineSpace=True");
+            sb.AppendLine($"/build:{relPath}");
+            return sb.ToString();
+        }
+
+        /// <summary>
+        /// Builds a model file that is not to become part of the project: it, its pictures and a manifest of its own go
+        /// into <paramref name="folder"/>. Returns where the built <c>model.xnb</c> and its textures are. Any thread.
+        /// </summary>
+        internal string BuildLoose(string sourcePath, string folder)
+        {
+            string source = Path.GetFullPath(sourcePath), sourceDir = Path.GetDirectoryName(source)!;
+            string extension = Path.GetExtension(source).ToLowerInvariant();
+            Directory.CreateDirectory(folder);
+            File.Copy(source, Path.Combine(folder, "model" + extension), overwrite: true);
+
+            var beside = PicturesFor(source);
+            if (extension == ".obj")
+                beside.AddRange(File.ReadLines(source).Where(l => l.StartsWith("mtllib ", StringComparison.Ordinal))
+                    .Select(l => Path.GetFullPath(Path.Combine(sourceDir, l.Substring(7).Trim()))).Where(File.Exists));
+            foreach (string file in beside)
+            {
+                string relative = Path.GetRelativePath(sourceDir, file);
+                // A material file may point outside the model's folder; that stays where it is.
+                if (relative.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relative)) continue;
+                string to = Path.Combine(folder, relative);
+                Directory.CreateDirectory(Path.GetDirectoryName(to)!);
+                File.Copy(file, to, overwrite: true);
+            }
+
+            var manifest = new StringBuilder();
+            manifest.AppendLine("/outputDir:bin");
+            manifest.AppendLine("/intermediateDir:obj");
+            manifest.AppendLine("/platform:Windows");
+            manifest.AppendLine("/config:");
+            manifest.AppendLine("/profile:HiDef");
+            manifest.AppendLine("/compress:False");
+            foreach (string line in File.ReadLines(Path.Combine(_contentSourceRoot, "Content.mgcb")))
+                if (line.StartsWith("/reference:", StringComparison.Ordinal))
+                    manifest.AppendLine("/reference:" + Path.GetFullPath(Path.Combine(_contentSourceRoot, line.Substring(11).Trim())));
+            // An FBX says how big it is and which way is up. An OBJ does not: taken as metres with Y up.
+            manifest.Append(extension == ".obj"
+                ? ModelEntry("model" + extension, "ModelProcessor", engineSpace: false, rotationX: 90)
+                : ModelEntry("model" + extension, FbxProcessor, engineSpace: true, rotationX: 0));
+            File.WriteAllText(Path.Combine(folder, "load.mgcb"), manifest.ToString());
+            RunMgcb("load.mgcb", folder);
+            return Path.Combine(folder, "bin");
+        }
+
+        private void RunMgcbBuild() => RunMgcb("Content.mgcb", _contentSourceRoot);
+
+        private void RunMgcb(string manifest, string workingDirectory)
+        {
+            string args = _mgcbArgPrefix + "/@:" + EscapeArg(manifest)
+                          + " /workingDir:" + EscapeArg(workingDirectory);
 
             var psi = new ProcessStartInfo
             {
                 FileName = _mgcbExe,
                 Arguments = args,
                 CreateNoWindow = true,
-                WorkingDirectory = _contentSourceRoot,
+                WorkingDirectory = workingDirectory,
                 UseShellExecute = false,
                 RedirectStandardError = true,
                 RedirectStandardOutput = true,
@@ -478,26 +579,9 @@ namespace Engine.Recources
 
             if (!string.IsNullOrEmpty(modelRelPath) && !existing.Contains($"#begin {modelRelPath}"))
             {
-                sb.AppendLine();
-                sb.AppendLine($"#begin {modelRelPath}");
-                sb.AppendLine("/importer:FbxImporter");
-                // An FBX keeps the skeleton and clips it brings; without one it builds like ModelProcessor.
-                sb.AppendLine("/processor:" + (modelExt == ".fbx" ? fbxProcessor : "ModelProcessor"));
-                sb.AppendLine("/processorParam:ColorKeyColor=0,0,0,0");
-                sb.AppendLine("/processorParam:ColorKeyEnabled=True");
-                sb.AppendLine("/processorParam:DefaultEffect=BasicEffect");
-                sb.AppendLine("/processorParam:GenerateMipmaps=True");
-                sb.AppendLine("/processorParam:GenerateTangentFrames=True");
-                sb.AppendLine("/processorParam:PremultiplyTextureAlpha=True");
-                sb.AppendLine("/processorParam:PremultiplyVertexColors=True");
-                sb.AppendLine("/processorParam:ResizeTexturesToPowerOfTwo=False");
-                sb.AppendLine("/processorParam:RotationX=0");
-                sb.AppendLine("/processorParam:RotationY=0");
-                sb.AppendLine("/processorParam:RotationZ=0");
-                sb.AppendLine("/processorParam:Scale=1");
-                sb.AppendLine("/processorParam:SwapWindingOrder=False");
-                sb.AppendLine("/processorParam:TextureFormat=Compressed");
-                sb.AppendLine($"/build:{modelRelPath}");
+                sb.Append(ModelEntry(modelRelPath, modelExt == ".fbx" ? fbxProcessor : "ModelProcessor",
+                    // Only new entries: a model that is already placed must not change size by itself.
+                    engineSpace: modelExt == ".fbx" && fbxProcessor == "SkinnedModelProcessor", rotationX: 0));
             }
 
             if (textureRelPaths != null)

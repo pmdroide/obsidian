@@ -80,6 +80,7 @@ namespace Engine.Logic
                 Console.WriteLine($"{model}: no such spec");
                 return false;
             }
+            MeshFiles.Register(Path.Combine(Path.GetDirectoryName(file), Path.GetFileNameWithoutExtension(file) + PaintFiles.FolderExtension));
             string json = File.ReadAllText(file);
             ModelBuildResult build = ModelBuilder.Build(json);
             ModelBuildReport report = build.Report();

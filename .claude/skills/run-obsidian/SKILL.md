@@ -42,7 +42,7 @@ Quit Anvil/Engine before building (`driver.ps1 quit`). The driver runs the Debug
 ```powershell
 $d = ".\.claude\skills\run-obsidian\driver.ps1"
 & $d launch                                   # ~6 s; returns once the viewport toolbar exists
-& $d click -Target Pipeline                   # toolbar button by UIA name (Environment, World, Pipeline...)
+& $d click -Target Pipeline                   # toolbar button by UIA name (Environment, Pipeline...)
 & $d shot -Out .claude\skills\run-obsidian\shots\pipeline.png
 & $d clickxy -Target "1262,467"               # window-relative pixel = pixel in the screenshot
 & $d wheel -Target "1320,600,15"              # scroll 15 notches down over the Inspector

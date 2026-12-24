@@ -91,6 +91,8 @@ public class ClipTimeline : Control
         var rows = new List<(string, string?, List<ClipEntry>)>();
         if (_vm?.CurrentClip == null) return rows;
         var entries = _vm.ClipEntries();
+        // A clip from a file has no keys until "Edit keys" makes them.
+        if (_vm.CurrentClip.File != null) return rows;
         rows.Add(("All", null, entries));
         bool rootChosen = _vm.SelectedBone != null && _vm.FindBone(_vm.SelectedBone) is { } chosen &&
                           SpecDocument.Str(chosen, "parent") == null;
@@ -143,6 +145,13 @@ public class ClipTimeline : Control
                 }
                 context.DrawGeometry(bone == null ? EndBrush : KeyBrush, selected ? SelectedPen : null, diamond);
             }
+        }
+
+        if (clip.File != null)
+        {
+            context.FillRectangle(TrackBrush, new Rect(LabelWidth, RulerHeight + 1, TrackWidth, RowHeight - 2));
+            context.FillRectangle(EndBrush, new Rect(LabelWidth, RulerHeight + 5, TrackWidth, RowHeight - 10), 3);
+            DrawText(context, "From file", new Point(8, RulerHeight + 1), LabelBrush, 11);
         }
 
         context.FillRectangle(EndBrush, new Rect(X(Duration) + 6, RulerHeight, 5, bounds.Height - RulerHeight), 2);

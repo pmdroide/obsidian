@@ -170,6 +170,8 @@ to animate them.
 - `SkinnedModelProcessor` runs the stock `ModelProcessor` (vertices keep `BlendIndices0` and
   `BlendWeight0`) and stores the skeleton and clips in `Model.Tag`. The engine reads them as
   `Engine.Animation.SkinningData`.
+- `SkinnedModelProcessor` has **Engine Space** (off by default): Z up, metres, node transforms baked, and what stands
+  above the root bone folded into it. The editor turns it on for newly imported FBX files.
 - FBX clips are re-read with Assimp, with pivots merged (`FbxAnimationReader`). MonoGame 3.8.4's
   `FbxImporter` applies each bone's PreRotation to the keys a second time, which flips Mixamo legs
   about 180°.

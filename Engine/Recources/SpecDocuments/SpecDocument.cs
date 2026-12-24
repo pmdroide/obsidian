@@ -84,6 +84,16 @@ namespace Engine.Recources.SpecDocuments
         }
 
         /// <summary>The work is kept somewhere other than <see cref="FilePath"/>, such as an imported asset.</summary>
+        /// <summary>For a document made from something else, which no file holds yet.</summary>
+        public void MarkUnsaved()
+        {
+            lock (_sync)
+            {
+                IsDirty = true;
+                ScheduleRecovery();
+            }
+        }
+
         public void MarkSaved()
         {
             lock (_sync)

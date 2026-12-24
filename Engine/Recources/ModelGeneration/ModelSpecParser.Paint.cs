@@ -185,6 +185,9 @@ namespace Engine.Recources.ModelGeneration
                 case PaintKind.Brush:
                     ReadBrush(item, path, layer, reader);
                     break;
+                case PaintKind.Image:
+                    ReadImage(item, path, layer, reader);
+                    break;
             }
             return layer;
         }
@@ -237,6 +240,21 @@ namespace Engine.Recources.ModelGeneration
                 string where = path + ".files." + property.Name;
                 if (property.Name == "all" || !PaintLayer.Faces.Contains(property.Name))
                     reader.Error(where, "the key is a face: front, back, left, right, top, bottom or side");
+                else if (property.Value.ValueKind != JsonValueKind.String || !IsPaintFile(property.Value.GetString()))
+                    reader.Error(where, "must be a plain .png file name");
+                else layer.Files[property.Name] = property.Value.GetString();
+            }
+        }
+
+        // A picture laid on the part through its own UVs: the base colour, and optionally grey roughness and metallic.
+        private static void ReadImage(JsonElement item, string path, PaintLayer layer, SpecReader reader)
+        {
+            if (!SpecReader.TryGet(item, "files", out JsonElement files) || !reader.Object(files, path + ".files")) return;
+            foreach (JsonProperty property in files.EnumerateObject())
+            {
+                string where = path + ".files." + property.Name;
+                if (property.Name is not ("base" or "roughness" or "metallic"))
+                    reader.Error(where, "the key is base, roughness or metallic");
                 else if (property.Value.ValueKind != JsonValueKind.String || !IsPaintFile(property.Value.GetString()))
                     reader.Error(where, "must be a plain .png file name");
                 else layer.Files[property.Name] = property.Value.GetString();

@@ -44,6 +44,14 @@ namespace Engine.Recources.ModelGeneration
         public static ModelImportReport Import(Assets assets, AssetImporter importer, string json, string contentRoot,
             IReadOnlyList<string> paintFolders = null)
         {
+            // The builder reads geometry and clips from the folders of the spec, so they are registered first.
+            string named = ModelSpecParser.Parse(json, out _).Key;
+            var sideFolders = new List<string>(paintFolders ?? Array.Empty<string>())
+            {
+                Path.Combine(SourceFolder(contentRoot, named), named + PaintFiles.FolderExtension),
+                Path.Combine(contentRoot, "ModelSpecs", named + PaintFiles.FolderExtension),
+            };
+            MeshFiles.Register(sideFolders);
             ModelBuildResult build = ModelBuilder.Build(json);
             ModelBuildReport report = build.Report();
             if (!build.Ok) return new ModelImportReport(false, null, false, report, "The spec has errors.");
@@ -58,15 +66,14 @@ namespace Engine.Recources.ModelGeneration
 
                 // Brush files are read and copied before a re-import deletes the old folder.
                 string paintFolder = Path.Combine(folder, key + PaintFiles.FolderExtension);
-                var folders = new List<string>(paintFolders ?? Array.Empty<string>())
+                var folders = new List<string>(sideFolders)
                 {
                     paintFolder, Path.Combine(contentRoot, "ModelSpecs", key + PaintFiles.FolderExtension),
                 };
                 var brushFiles = new Dictionary<string, byte[]>();
-                foreach (string file in build.Paint?.Parts.SelectMany(p => p.Layers).SelectMany(l => l.Files.Values)
-                             ?? Enumerable.Empty<string>())
+                foreach (string file in MeshFiles.Referenced.Matches(json).Select(m => m.Value).Distinct())
                     if (PaintFiles.Find(file, folders) is { } found) brushFiles[file] = File.ReadAllBytes(found);
-                    else EditorBridge.Log($"ModelGen: paint file '{file}' of '{key}' is missing");
+                    else EditorBridge.Log($"ModelGen: file '{file}' of '{key}' is missing");
 
                 if (build.Textures(folders) is { } images)
                 {
@@ -124,6 +131,16 @@ namespace Engine.Recources.ModelGeneration
             string built = Path.Combine(AppContext.BaseDirectory, assets.Content.RootDirectory, "GameObjects", "Models", key);
             Directory.CreateDirectory(built);
             File.Copy(Path.Combine(sourceFolder, key + ModelSpec.Extension), Path.Combine(built, key + ModelSpec.Extension), true);
+
+            // The geometry and clips the spec names are read when the model loads.
+            string from = Path.Combine(sourceFolder, key + PaintFiles.FolderExtension);
+            if (!Directory.Exists(from)) return;
+            string to = Path.Combine(built, key + PaintFiles.FolderExtension);
+            Directory.CreateDirectory(to);
+            foreach (string file in Directory.GetFiles(from))
+                if (Path.GetExtension(file) is MeshFiles.MeshExtension or MeshFiles.ClipExtension)
+                    File.Copy(file, Path.Combine(to, Path.GetFileName(file)), true);
+            MeshFiles.Register(to);
         }
     }
 }

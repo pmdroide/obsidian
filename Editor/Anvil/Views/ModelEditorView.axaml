@@ -22,7 +22,8 @@
         <WrapPanel Grid.ColumnSpan="5" Margin="8,6">
             <ComboBox x:Name="TemplatePicker" PlaceholderText="New model..." Width="140" Margin="0,0,8,0" />
             <Button Click="OnSave" IsEnabled="{Binding HasDocument}" Classes="icon" ToolTip.Tip="Save (Ctrl+S)" AutomationProperties.Name="Save"><controls:LucideIcon Icon="Save" /></Button>
-            <Button Click="OnLoad" Margin="4,0,8,0" Classes="icon" ToolTip.Tip="Load" AutomationProperties.Name="Load"><controls:LucideIcon Icon="FolderOpen" /></Button>
+            <Button Click="OnLoad" Margin="4,0,0,0" Classes="icon" ToolTip.Tip="Load" AutomationProperties.Name="Load"><controls:LucideIcon Icon="FolderOpen" /></Button>
+            <Button Click="OnExportFbx" IsEnabled="{Binding HasDocument}" Margin="4,0,8,0" Classes="icon" ToolTip.Tip="Export FBX" AutomationProperties.Name="Export FBX"><controls:LucideIcon Icon="FileOutput" /></Button>
             <TextBlock Text="{Binding DocumentLabel}" IsVisible="{Binding HasDocument}" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,12,0" />
             <Button Command="{Binding RecoverCommand}" IsVisible="{Binding HasRecovery}" Margin="0,0,8,0" Classes="icon" ToolTip.Tip="Recover unsaved" AutomationProperties.Name="Recover unsaved"><controls:LucideIcon Icon="ArchiveRestore" /></Button>
             <Button Command="{Binding UndoCommand}" Classes="icon" ToolTip.Tip="Undo (Ctrl+Z)" AutomationProperties.Name="Undo"><controls:LucideIcon Icon="Undo2" /></Button>

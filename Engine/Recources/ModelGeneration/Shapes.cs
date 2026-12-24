@@ -31,6 +31,7 @@ namespace Engine.Recources.ModelGeneration
                 case "extrude": return Extrude(part, out field, out error);
                 case "sweep": return Sweep(part, out field, out error);
                 case "mesh": return Mesh(part);
+                case "imported": return Imported(part, out field, out error);
                 default:
                     field = "shape";
                     error = "unknown shape";
@@ -577,6 +578,23 @@ namespace Engine.Recources.ModelGeneration
             if (axis.LengthSquared() < 1e-12f) return vector;
             float angle = MathF.Acos(Math.Clamp(Vector3.Dot(from, to), -1, 1));
             return Vector3.Transform(vector, Matrix.CreateFromAxisAngle(Vector3.Normalize(axis), angle));
+        }
+
+        // Geometry from a side file, with its own UVs and corner normals.
+        private static PolyMesh Imported(PartSpec part, out string field, out string error)
+        {
+            field = "file";
+            MeshData data = MeshFiles.LoadMesh(part.File, out error);
+            if (data == null) return null;
+            var mesh = new PolyMesh { Imported = data };
+            mesh.Points.AddRange(data.Points);
+            for (int t = 0; t < data.Triangles.Length; t += 3)
+            {
+                mesh.Face(new[] { data.Triangles[t], data.Triangles[t + 1], data.Triangles[t + 2] },
+                    new[] { data.Uvs[t], data.Uvs[t + 1], data.Uvs[t + 2] });
+                mesh.Normals.Add(new[] { data.Normals[t], data.Normals[t + 1], data.Normals[t + 2] });
+            }
+            return mesh;
         }
 
         private static PolyMesh Mesh(PartSpec part)

@@ -39,6 +39,10 @@ namespace Engine.Recources.ModelGeneration
         public bool Loop;
         /// <summary>In time order.</summary>
         public readonly List<ClipKey> Keys = new List<ClipKey>();
+        /// <summary>A .oclip that holds the motion instead of keys, or null.</summary>
+        public string File;
+        /// <summary>The bone each track of the file moves ("" = none); null = the names the file has.</summary>
+        public List<string> FileBones;
     }
 
     public sealed class ClipKey

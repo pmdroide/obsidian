@@ -90,7 +90,7 @@
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </None>
     <!-- Model specs (Recources.ModelGeneration): the Model Editor's templates and AI examples. Source, not content. -->
-    <None Update="Content\**\*.omodel;Content\**\*.rig">
+    <None Update="Content\**\*.omodel;Content\**\*.rig;Content\**\*.omesh;Content\**\*.oclip">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </None>

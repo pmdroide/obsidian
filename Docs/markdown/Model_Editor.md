@@ -21,6 +21,30 @@ To reopen a generated model later: Assets right-click > **Open in Model Editor**
 where the first time) and **Load** opens one. A `*` after the name and on the tab means there is unsaved work. Importing
 also keeps the work of a model that has no file yet. For an imported model, Save is **Save rig**.
 
+## FBX and OBJ
+
+**Export FBX** (beside Load) writes the open model for another program: meshes, UVs, materials, painted textures as
+PNGs beside the file, the skeleton, weights and clips. Z up, metres.
+
+**Load** also opens `.fbx` and `.obj`. The file becomes a new, unsaved model that is edited like any other: each mesh
+and material is an `imported` part, the skeleton is its rig with the file's weights, the file's textures are an
+**original** picture layer, and each clip plays from a file. The project is not changed until you import.
+
+- **Size and direction** (model properties): type a **Height**, or **Turn** a model that came lying down.
+- A part keeps the file's weights until you choose bones under **Follows**. **Use the file's weights** brings them back.
+- A clip from a file shows a grey bar in the timeline. It plays, loops, renames and deletes as usual. **Edit keys**
+  turns it into keys that follow the file within half a degree (up to 300 keys; the status says how far off).
+- An OBJ says nothing about size: it is read as metres with Y up.
+- An imported asset opened in the Model Editor has **Make editable**: a copy of it, with its `.rig`, as a new model.
+  The asset and placed gameobjects stay as they are.
+
+Not kept: normal maps, blend shapes, cameras, lights, and changes of a bone's length during a clip. Clips are read at
+30 frames a second without easing curves. A Blender armature becomes an extra root bone, so clips shared with another
+skeleton lose the hips' up and down. A file that names no textures takes pictures named `_BaseColor`, `_Roughness` or
+`_Metallic` from its folder; the base colour only for materials that are white or grey. Export from an imported asset
+(Rig mode) has no textures, a part using a `.mat` file exports its own colour, and an FBX dragged into Assets gets one
+material. The exported files have been checked in Blender, not in Unity, Unreal or Autodesk programs.
+
 ## Mouse and keys
 
 | Input | Does |
@@ -58,7 +82,7 @@ brush, the chosen layer and the texture settings. Try the **Painted chest** and 
 - **Layers:** pick a part, then add a ready-made layer (Planks, Wood grain, Rust, Dirt, Worn edges, Outline...). The top
   of the list lies on top. Each row has a shown box, up, down and delete. **Whole material** edits the layers that every
   part of that material shares. A layer's numbers and colours are fields on the right.
-- **Brush:** left-drag paints on the model; the first stroke makes a brush layer. **Flat texture** shows the texture laid
+- **Brush:** left-drag paints on the model; the first stroke makes a brush layer. With **Grid** on, **Flat texture** draws the mesh over the picture: orange lines are where the model is cut open, faint white lines are faces that stay joined. **Flat texture** shows the texture laid
   out instead, and you can paint there too. One stroke is one undo step.
 
 | Input | In paint mode |
@@ -135,7 +159,8 @@ two keys a pinned foot can slide a little; put a key in the middle if it shows.
 
 ## Rig a model from Blender or the web
 
-Models brought in as `.fbx` or `.obj` can be rigged too. Right-click the model in **Assets** and pick **Open in Model
+Load (above) gives a model that can be changed freely. A model imported as an **asset** can also be rigged without
+changing it: right-click it in **Assets** and pick **Open in Model
 Editor**: it opens in Rig mode, with no parts and no painting.
 
 1. Look at **Size and direction**. Pick which way is **Up** and type the **Height** in metres. **1.75 m figure** in the

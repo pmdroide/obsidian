@@ -87,5 +87,7 @@ Engine/
 **Models imported in the editor** (Assets > import) go to `GameObjects/Models/{key}`. `.fbx` is built with
 `SkinnedModelProcessor`, so a skeleton and its clips are kept; `.obj` with `ModelProcessor`. A `{key}.rig` beside the
 model (made in the Model Editor, see `Model_Editor.md`) adds a skeleton, clips, size and direction each time it loads.
+A new `.fbx` entry has `EngineSpace=True`: file units and node transforms are applied, so it arrives upright in metres.
+The Model Editor can also **Load** an `.fbx` or `.obj` as an editable model without adding it to the content project.
 
 **In short:** put assets under `Engine/Content`, add them to `Content.mgcb`, build so MonoGame produces `.xnb`, then load them with `content.Load<T>("path/without/extension")`. Models often go through `ModelDefinition`, textures become material maps through `MaterialEffect`, and rendering chooses shader paths based on which maps are present.

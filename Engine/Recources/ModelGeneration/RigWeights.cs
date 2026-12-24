@@ -106,6 +106,70 @@ namespace Engine.Recources.ModelGeneration
             }
         }
 
+        /// <summary>
+        /// Gives the vertices of an imported part the weights its file had, over the ones <see cref="Bind"/> made.
+        /// A vertex the file gives nothing keeps the automatic ones.
+        /// </summary>
+        public static void FromFile(IReadOnlyList<GenMesh> meshes, IReadOnlyList<RigBone> bones)
+        {
+            var index = new Dictionary<string, int>(StringComparer.Ordinal);
+            for (int i = 0; i < bones.Count; i++) index[bones[i].Name] = i;
+
+            Span<int> best = stackalloc int[4];
+            Span<float> share = stackalloc float[4];
+            foreach (GenMesh mesh in meshes)
+            {
+                MeshData data = mesh.Imported;
+                if (mesh.Skin == null || data?.Weights == null || mesh.BoneIndices == null) continue;
+                int[] slots = mesh.Skin.Select(n => index.TryGetValue(n, out int i) ? i : -1).ToArray();
+                for (int v = 0; v < mesh.Positions.Length; v++)
+                {
+                    int point = mesh.PointOf[v];
+                    // Cutting loops adds points the file knows nothing about.
+                    if (point >= data.Points.Length) continue;
+                    int kept = 0;
+                    Vector4 w = data.Weights[point];
+                    for (int k = 0; k < 4; k++)
+                    {
+                        float weight = k == 0 ? w.X : k == 1 ? w.Y : k == 2 ? w.Z : w.W;
+                        int slot = data.Slots[point * 4 + k];
+                        if (weight <= 0 || slot >= slots.Length || slots[slot] < 0) continue;
+                        // Two slots may name one bone after a bone was removed.
+                        int at = 0;
+                        while (at < kept && best[at] != slots[slot]) at++;
+                        if (at == kept)
+                        {
+                            best[kept] = slots[slot];
+                            share[kept++] = 0;
+                        }
+                        share[at] += weight;
+                    }
+                    float sum = 0;
+                    for (int k = 0; k < kept; k++) sum += share[k];
+                    if (sum <= 0) continue;
+
+                    // Largest first, as Bind orders them.
+                    for (int a = 1; a < kept; a++)
+                    for (int b = a; b > 0 && share[b] > share[b - 1]; b--)
+                    {
+                        (share[b], share[b - 1]) = (share[b - 1], share[b]);
+                        (best[b], best[b - 1]) = (best[b - 1], best[b]);
+                    }
+                    var result = Vector4.Zero;
+                    for (int k = 0; k < 4; k++)
+                    {
+                        mesh.BoneIndices[v * 4 + k] = k < kept ? (byte)best[k] : (byte)0;
+                        float value = k < kept ? share[k] / sum : 0;
+                        if (k == 0) result.X = value;
+                        else if (k == 1) result.Y = value;
+                        else if (k == 2) result.Z = value;
+                        else result.W = value;
+                    }
+                    mesh.BoneWeights[v] = result;
+                }
+            }
+        }
+
         /// <summary>From a point to the segment a-b.</summary>
         public static float Distance(Vector3 p, Vector3 a, Vector3 b)
         {

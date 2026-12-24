@@ -585,6 +585,7 @@ namespace Engine.Recources
         {
             string spec = System.IO.Path.Combine(directory, key + ModelGeneration.ModelSpec.Extension);
             if (!System.IO.File.Exists(spec)) return;
+            ModelGeneration.MeshFiles.Register(System.IO.Path.Combine(directory, key + ModelGeneration.PaintFiles.FolderExtension));
             ModelGeneration.ModelBuildResult build = ModelGeneration.ModelBuilder.Build(System.IO.File.ReadAllText(spec));
             if (!build.Ok)
             {

@@ -95,5 +95,9 @@ namespace Engine.Recources.ModelGeneration
         public List<Vector3> Vertices;
         public List<int[]> Faces;
         public List<Vector2> Uvs;
+        /// <summary>imported: the .omesh with the geometry.</summary>
+        public string File;
+        /// <summary>imported: the bones the file's weights refer to, by slot; null = automatic weights.</summary>
+        public List<string> Skin;
     }
 }

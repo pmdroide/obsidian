@@ -43,7 +43,7 @@ public partial class ModelEditorViewModel
             // Brush layers are pictures beside the spec; the ones it uses move with it.
             var folders = SpecDocumentStore.PaintFolders(document, _bridge.ContentSourceRoot);
             string target = PaintFiles.FolderOf(path);
-            foreach (string name in Regex.Matches(document.Text, "[0-9a-f]{20}\\.png").Select(m => m.Value).Distinct())
+            foreach (string name in MeshFiles.Referenced.Matches(document.Text).Select(m => m.Value).Distinct())
             {
                 string to = Path.Combine(target, name);
                 if (File.Exists(to) || PaintFiles.Find(name, folders) is not { } from) continue;
@@ -63,6 +63,12 @@ public partial class ModelEditorViewModel
     public void LoadFrom(string path)
     {
         path = Path.GetFullPath(path);
+        string extension = Path.GetExtension(path).ToLowerInvariant();
+        if (extension is ".fbx" or ".obj")
+        {
+            LoadModelFile(path);
+            return;
+        }
         // A file that is open with unsaved changes comes back as it is in the editor, not as on disk.
         var open = SpecDocumentStore.All.FirstOrDefault(d => d.IsDirty && string.Equals(d.FilePath, path, StringComparison.OrdinalIgnoreCase));
         try

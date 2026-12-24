@@ -17,7 +17,8 @@ namespace Obsidian.ContentPipeline
     /// </summary>
     internal static class FbxAnimationReader
     {
-        public static Dictionary<string, AnimationContent> Read(string path, ICollection<string> boneNames,
+        /// <param name="shortNames">Name clips by what follows the last "|" (Blender writes "Armature|Wave").</param>
+        public static Dictionary<string, AnimationContent> Read(string path, ICollection<string> boneNames, bool shortNames,
             ContentProcessorContext context, ContentIdentity identity)
         {
             var result = new Dictionary<string, AnimationContent>();
@@ -33,7 +34,7 @@ namespace Obsidian.ContentPipeline
                 double ticksPerSecond = animation.TicksPerSecond > 0 ? animation.TicksPerSecond : 25.0;
                 var content = new AnimationContent
                 {
-                    Name = UniqueName(result, string.IsNullOrEmpty(animation.Name) ? "Take" : animation.Name),
+                    Name = UniqueName(result, ClipName(animation.Name, shortNames)),
                     Identity = identity,
                     Duration = TimeSpan.FromSeconds(animation.DurationInTicks / ticksPerSecond),
                 };
@@ -63,6 +64,21 @@ namespace Obsidian.ContentPipeline
                 if (content.Channels.Count > 0) result.Add(content.Name, content);
             }
             return result;
+        }
+
+        /// <summary>The file's UnitScaleFactor: centimetres per unit.</summary>
+        public static double UnitScale(string path)
+        {
+            using var importer = new AssimpContext();
+            Scene scene = importer.ImportFile(path, PostProcessSteps.None);
+            return scene?.Metadata != null && scene.Metadata.TryGetValue("UnitScaleFactor", out Metadata.Entry entry)
+                ? Convert.ToDouble(entry.Data) : 1;
+        }
+
+        private static string ClipName(string name, bool shortName)
+        {
+            if (shortName && name != null) name = name.Substring(name.LastIndexOf('|') + 1);
+            return string.IsNullOrEmpty(name) ? "Take" : name;
         }
 
         /// <summary>Names of the nodes any clip in the file animates.</summary>

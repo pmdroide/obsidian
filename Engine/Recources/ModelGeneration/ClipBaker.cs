@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Engine.Animation;
 using Microsoft.Xna.Framework;
 
@@ -77,19 +78,165 @@ namespace Engine.Recources.ModelGeneration
             return new Vector3(MathHelper.ToDegrees(x), MathHelper.ToDegrees(y), MathHelper.ToDegrees(z));
         }
 
+        /// <summary>
+        /// Keys that move like a clip file does: the ends first, then the worst moment again and again until every
+        /// bone is within half a degree, or there are <see cref="ClipSpec.MaxKeys"/>. <paramref name="off"/> is the
+        /// largest angle still wrong, in degrees.
+        /// </summary>
+        public static JsonArray Keys(ClipSpec clip, out float off)
+        {
+            const float Close = 0.5f, RootClose = 0.005f;
+            off = 0;
+            ClipData data = clip.File == null ? null : MeshFiles.LoadClip(clip.File, out _);
+            if (data == null) return new JsonArray();
+
+            IReadOnlyList<string> names = clip.FileBones ?? (IReadOnlyList<string>)data.Bones;
+            var bones = names.Where(n => !string.IsNullOrEmpty(n)).Distinct().ToList();
+            // Every moment the file has a key, a millisecond apart at least.
+            var moments = new SortedSet<float> { 0, MathF.Round(clip.Duration, 3) };
+            foreach (ClipDataTrack track in data.Tracks)
+                foreach (float t in track.Times)
+                    if (t > 0 && t < clip.Duration) moments.Add(MathF.Round(t, 3));
+            foreach (float t in data.RootTimes)
+                if (t > 0 && t < clip.Duration) moments.Add(MathF.Round(t, 3));
+            float[] times = moments.ToArray();
+
+            var turns = bones.Select(b => Turns(clip, b)).ToList();
+            var moves = Moves(clip);
+            var wanted = bones.Select((_, b) => times.Select(t => At(turns[b], t, Quaternion.Slerp)).ToArray()).ToList();
+            Vector3[] root = times.Select(t => moves.Count == 0 ? Vector3.Zero : At(moves, t, Vector3.Lerp)).ToArray();
+            bool moving = moves.Any(m => m.Target.LengthSquared() > 1e-8f);
+
+            var degrees = new Vector3[bones.Count][];
+            var made = new Quaternion[bones.Count][];
+            for (int b = 0; b < bones.Count; b++)
+            {
+                degrees[b] = wanted[b].Select(q => Round(Degrees(q), 2)).ToArray();
+                made[b] = degrees[b].Select(Turn).ToArray();
+            }
+
+            // Scored by how many times over the limit, so bones and the root compare.
+            var score = new float[times.Length];
+            var angle = new float[times.Length];
+            var chosen = new SortedSet<int> { 0, times.Length - 1 };
+            void Measure(int from, int to)
+            {
+                for (int i = from; i <= to; i++)
+                {
+                    float t = i == from || i == to ? (i == from ? 0 : 1) : (times[i] - times[from]) / (times[to] - times[from]);
+                    float worst = 0;
+                    for (int b = 0; b < bones.Count; b++)
+                    {
+                        Quaternion got = Quaternion.Slerp(made[b][from], made[b][to], t);
+                        float dot = Math.Min(1, MathF.Abs(Quaternion.Dot(got, wanted[b][i])));
+                        worst = Math.Max(worst, MathHelper.ToDegrees(2 * MathF.Acos(dot)));
+                    }
+                    angle[i] = worst;
+                    score[i] = worst / Close;
+                    if (moving)
+                        score[i] = Math.Max(score[i], Vector3.Distance(Vector3.Lerp(root[from], root[to], t), root[i]) / RootClose);
+                    // A key is as good as it gets.
+                    if (i == from || i == to) score[i] = 0;
+                }
+            }
+            Measure(0, times.Length - 1);
+
+            while (chosen.Count < ClipSpec.MaxKeys)
+            {
+                int worst = 0;
+                for (int i = 1; i < times.Length; i++)
+                    if (score[i] > score[worst]) worst = i;
+                if (score[worst] <= 1) break;
+                int before = chosen.GetViewBetween(0, worst).Max, after = chosen.GetViewBetween(worst, times.Length - 1).Min;
+                chosen.Add(worst);
+                Measure(before, worst);
+                Measure(worst, after);
+            }
+            off = angle.Max();
+
+            var keys = new JsonArray();
+            foreach (int i in chosen)
+            {
+                var pose = new JsonObject();
+                for (int b = 0; b < bones.Count; b++)
+                    // A bone that never leaves its rest pose needs no keys.
+                    if (degrees[b].Any(d => d.LengthSquared() > 0.001f)) pose[bones[b]] = Numbers(degrees[b][i]);
+                var key = new JsonObject { ["time"] = Math.Round((double)times[i], 3), ["ease"] = "linear" };
+                if (pose.Count > 0) key["pose"] = pose;
+                if (moving) key["root"] = Numbers(Round(root[i], 4));
+                keys.Add(key);
+            }
+            return keys;
+        }
+
+        private static Vector3 Round(Vector3 v, int digits) =>
+            new Vector3(MathF.Round(v.X, digits), MathF.Round(v.Y, digits), MathF.Round(v.Z, digits));
+
+        private static JsonArray Numbers(Vector3 v) =>
+            new JsonArray(Math.Round((double)v.X, 4), Math.Round((double)v.Y, 4), Math.Round((double)v.Z, 4));
+
+        // The file's track for a bone, or null. Files are read once and kept.
+        private static ClipDataTrack Track(ClipSpec clip, string bone, out ClipData data)
+        {
+            data = MeshFiles.LoadClip(clip.File, out _);
+            if (data == null) return null;
+            IReadOnlyList<string> names = clip.FileBones ?? (IReadOnlyList<string>)data.Bones;
+            for (int i = 0; i < names.Count && i < data.Tracks.Length; i++)
+                if (names[i] == bone) return data.Tracks[i];
+            return null;
+        }
+
         private static List<Value<Quaternion>> Turns(ClipSpec clip, string bone)
         {
-            var turns = clip.Keys.Where(k => k.Pose.ContainsKey(bone))
-                .Select(k => new Value<Quaternion>(k.Time, Turn(k.Pose[bone]), k.Ease)).ToList();
+            List<Value<Quaternion>> turns;
+            if (clip.File != null)
+            {
+                turns = new List<Value<Quaternion>>();
+                if (Track(clip, bone, out _) is { } track)
+                    for (int i = 0; i < track.Times.Length; i++)
+                        turns.Add(new Value<Quaternion>(track.Times[i], track.Rotations[i], ClipEase.Linear));
+            }
+            else
+                turns = clip.Keys.Where(k => k.Pose.ContainsKey(bone))
+                    .Select(k => new Value<Quaternion>(k.Time, Turn(k.Pose[bone]), k.Ease)).ToList();
             Close(clip, turns);
             return turns;
         }
 
         private static List<Value<Vector3>> Moves(ClipSpec clip)
         {
-            var moves = clip.Keys.Where(k => k.Root != null).Select(k => new Value<Vector3>(k.Time, k.Root.Value, k.Ease)).ToList();
+            List<Value<Vector3>> moves;
+            if (clip.File != null)
+            {
+                moves = new List<Value<Vector3>>();
+                if (MeshFiles.LoadClip(clip.File, out _) is { } data)
+                    for (int i = 0; i < data.RootTimes.Length; i++)
+                        moves.Add(new Value<Vector3>(data.RootTimes[i], data.RootMoves[i], ClipEase.Linear));
+            }
+            else
+                moves = clip.Keys.Where(k => k.Root != null).Select(k => new Value<Vector3>(k.Time, k.Root.Value, k.Ease)).ToList();
             Close(clip, moves);
             return moves;
+        }
+
+        private static T At<T>(List<Value<T>> values, float time, Func<T, T, float, T> mix)
+        {
+            if (time <= values[0].Time) return values[0].Target;
+            // The first key at or after the time; a clip file can have thousands.
+            int low = 1, high = values.Count;
+            while (low < high)
+            {
+                int middle = (low + high) / 2;
+                if (values[middle].Time < time) low = middle + 1;
+                else high = middle;
+            }
+            if (low == values.Count) return values[values.Count - 1].Target;
+            Value<T> from = values[low - 1], to = values[low];
+            if (time >= to.Time) return to.Target;
+            float t = (time - from.Time) / (to.Time - from.Time);
+            if (from.Ease == ClipEase.Hold) return from.Target;
+            if (from.Ease == ClipEase.Smooth) t = t * t * (3 - 2 * t);
+            return mix(from.Target, to.Target, t);
         }
 
         /// <summary>A key's degrees as a rotation: X, then Y, then Z, like a part's "rotation".</summary>
@@ -102,22 +249,6 @@ namespace Engine.Recources.ModelGeneration
             if (!clip.Loop || values.Count == 0) return;
             values.RemoveAll(v => v.Time > clip.Duration - 0.001f && v.Time > values[0].Time);
             values.Add(new Value<T>(clip.Duration, values[0].Target, values[values.Count - 1].Ease));
-        }
-
-        private static T At<T>(List<Value<T>> values, float time, Func<T, T, float, T> mix)
-        {
-            if (time <= values[0].Time) return values[0].Target;
-            for (int i = 1; i < values.Count; i++)
-            {
-                Value<T> from = values[i - 1], to = values[i];
-                if (time > to.Time) continue;
-                if (time >= to.Time) return to.Target;
-                float t = (time - from.Time) / (to.Time - from.Time);
-                if (from.Ease == ClipEase.Hold) return from.Target;
-                if (from.Ease == ClipEase.Smooth) t = t * t * (3 - 2 * t);
-                return mix(from.Target, to.Target, t);
-            }
-            return values[values.Count - 1].Target;
         }
 
         private static float[] Times(ClipSpec clip, IEnumerable<(float time, ClipEase ease)> keys)

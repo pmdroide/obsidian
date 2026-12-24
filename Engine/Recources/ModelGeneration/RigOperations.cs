@@ -49,10 +49,50 @@ namespace Engine.Recources.ModelGeneration
         private static double Time(JsonObject key) =>
             SpecDocument.Field(key, "time") is JsonValue v && double.TryParse(v.ToJsonString(), CultureInfo.InvariantCulture, out double t) ? t : 0;
 
+        // The bone each track of a clip file moves; written into the document the first time one changes.
+        private static void EditFileBones(JsonObject clip, ISet<string> touched, string bone, string to)
+        {
+            if (SpecDocument.Str(clip, "file") is not { } file) return;
+            string key = SpecDocument.Key(clip, "bones");
+            List<string> names = key != null && clip[key] is JsonArray list
+                ? list.Select(n => n is JsonValue v && v.TryGetValue(out string s) ? s : "").ToList()
+                : MeshFiles.LoadClip(file, out _)?.Bones.ToList();
+            if (names == null || !names.Contains(bone)) return;
+            clip[key ?? "bones"] = new JsonArray(names.Select(n => (JsonNode)(n == bone ? to ?? "" : n)).ToArray());
+            touched.Add(ClipPrefix + SpecDocument.Str(clip, "name"));
+        }
+
+        // Skin lists are by slot, so a bone that goes is replaced, never left out. Empty = no bone.
+        private static void EditSkins(JsonObject root, ISet<string> touched, Func<string, string> change)
+        {
+            void Walk(JsonArray parts)
+            {
+                if (parts == null) return;
+                foreach (JsonObject part in parts.OfType<JsonObject>())
+                {
+                    if (SpecDocument.Key(part, "skin") is { } key && part[key] is JsonArray list)
+                    {
+                        var old = list.Select(n => n is JsonValue v && v.TryGetValue(out string s) ? s : "").ToList();
+                        var fresh = old.Select(n => n.Length == 0 ? n : change(n) ?? "").ToList();
+                        if (!fresh.SequenceEqual(old))
+                        {
+                            if (fresh.All(n => n.Length == 0)) part.Remove(key);
+                            else part[key] = new JsonArray(fresh.Select(n => (JsonNode)n).ToArray());
+                            touched.Add(SpecDocument.Str(part, "name") ?? "");
+                        }
+                    }
+                    Walk(SpecDocument.Field(part, "children") as JsonArray);
+                }
+            }
+            Walk(SpecDocument.Field(root, "parts") as JsonArray);
+        }
+
         // Bone names inside the clips follow a rename (to) or a removal (null).
         private static void EditPoses(JsonObject root, ISet<string> touched, string bone, string to)
         {
             foreach (JsonObject clip in Clips(root))
+            {
+                EditFileBones(clip, touched, bone, to);
                 foreach (JsonObject key in Keys(clip))
                 {
                     if (SpecDocument.Field(key, "pose") is not JsonObject pose || !pose.ContainsKey(bone)) continue;
@@ -61,6 +101,7 @@ namespace Engine.Recources.ModelGeneration
                     if (to != null) pose[to] = value;
                     touched.Add(ClipPrefix + SpecDocument.Str(clip, "name"));
                 }
+            }
         }
 
         private static void Clip(JsonObject op, JsonObject root, ISet<string> touched)
@@ -235,6 +276,7 @@ namespace Engine.Recources.ModelGeneration
                     root.Remove(clips);
                 }
                 EditPartBones(root, touched, _ => null);
+                EditSkins(root, touched, _ => null);
             }
             else if (action == "preset")
             {
@@ -258,6 +300,7 @@ namespace Engine.Recources.ModelGeneration
                 // A list keeps the names the new skeleton still has.
                 var names = Bones(root).Select(Name).ToHashSet(StringComparer.Ordinal);
                 EditPartBones(root, touched, name => names.Contains(name) ? name : null);
+                EditSkins(root, touched, name => names.Contains(name) ? name : null);
             }
             else throw new ArgumentException("\"action\" is preset (with \"preset\") or clear");
 
@@ -380,6 +423,7 @@ namespace Engine.Recources.ModelGeneration
                         touched.Add(BonePrefix + Name(child));
                     }
                     EditPartBones(root, touched, name => name == id ? to : name);
+                    EditSkins(root, touched, name => name == id ? to : name);
                     EditPoses(root, touched, id, to);
                     touched.Add(BonePrefix + id);
                     touched.Add(BonePrefix + to);
@@ -397,6 +441,8 @@ namespace Engine.Recources.ModelGeneration
                     }
                     ((JsonArray)bone.Parent).Remove(bone);
                     EditPartBones(root, touched, name => name == id ? null : name);
+                    string heir = parent ?? bones.Where(b => Parent(b) == null && b != bone).Select(Name).FirstOrDefault();
+                    EditSkins(root, touched, name => name == id ? heir : name);
                     EditPoses(root, touched, id, null);
                     touched.Add(BonePrefix + id);
                     break;

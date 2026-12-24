@@ -1,5 +1,33 @@
 # Changelog
 
+## Changed: flat texture grid, icon toolbar (2026-12-24)
+
+- Model Editor **Flat texture** draws the mesh over the picture while **Grid** is on: orange where the model is cut open, faint white between joined faces.
+- Viewport toolbar: **Environment** and **Pipeline** are icons with a hover name, Pipeline has a flow-chart icon, and the **World** button is gone. The World panel opens from the tab bar's **+** menu.
+- Versions: Obsidian 1.37.1, Editor 1.27.1.
+
+- Claude
+
+## Added: FBX export and import in the Model Editor (2026-12-24)
+
+- **Export FBX**: meshes, UVs, materials, painted textures, skeleton, weights and clips.
+- **Load** opens `.fbx` and `.obj` as an ordinary model (upright, metres): parts, skeleton with the file's weights, textures as a picture layer, clips. **Make editable** does the same for an imported asset.
+- New `.omodel` features: `imported` shape, `image` paint layer, clips from `.oclip` files with **Edit keys**, height and turn controls for a loaded model.
+- Fixed: newly imported FBX files keep file units and node transforms (`SkinnedModelProcessor` **Engine Space**); importing only copies the pictures the model uses and never writes into a generated model's folder.
+- Checks in `Tests/Components/FbxChecks.cs` and `ImportedChecks.Graphics.cs`.
+- Versions: Obsidian 1.37.0, Editor 1.27.0.
+
+- Claude
+
+
+## Added: plan for FBX export and import in the Model Editor (2026-12-24)
+
+- `Docs/Research/FbxExchange/PLAN.md`: step-by-step plan, not built yet: export, import, and full editing of a loaded FBX (parts, paint, weights, clips). The FBX writer and the import conversion were prototyped and checked in Blender 5.2 and the content pipeline; the prototype is in `prototype/`.
+- `ISSUES.md`: FBX import problems found on the way.
+- Versions: Obsidian 1.36.2.
+
+- Claude
+
 ## Added: guide and scripts for characters from pictures (2026-12-24)
 
 - `Docs/Agent/Character_From_Reference.md`: from reference pictures to a rigged, painted enemy, step by step, with a starter character, checks and known traps.

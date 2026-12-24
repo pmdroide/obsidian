@@ -8,7 +8,7 @@ The engine's built-in passes (G-buffer, lighting, fog, water, TAA, bloom, post p
 
 ## The Render Pipeline panel
 
-Open it with the **Pipeline** button in the viewport toolbar (next to Environment and World), or **Window > Render Pipeline**. It replaces the Inspector's content.
+Open it with the **Pipeline** button in the viewport toolbar (the flow-chart icon next to Environment), or **Window > Render Pipeline**. It replaces the Inspector's content.
 
 The list shows the whole pipeline in draw order:
 

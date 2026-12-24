@@ -92,6 +92,7 @@ public partial class ModelEditorView
         });
         Switch("Repeat", "Loop", clip.Loop, on => Later(() => model.SetClipField("loop", on)));
 
+        if (clip.File != null) Icon("PencilLine", "Edit keys (turns the clip from the file into keys)", model.EditKeys);
         Icon("SkipBack", "Previous key (,)", () => model.StepKey(-1));
         _play = Switch("Play", "Play / pause (Space)", model.Playing, on => model.Playing = on);
         Icon("SkipForward", "Next key (.)", () => model.StepKey(1));

@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Engine.Renderer.Lighting;
 using Microsoft.Xna.Framework;
 
@@ -14,6 +15,7 @@ namespace Engine.Recources.ModelGeneration
         /// <summary>The chart closes on itself, so it has no left/right (top/bottom) edge.</summary>
         public bool WrapU, WrapV;
         internal Vector2 Min;
+        internal List<int> Faces = new List<int>();
     }
 
     public sealed class PartPaint
@@ -24,6 +26,8 @@ namespace Engine.Recources.ModelGeneration
         public readonly List<PaintLayer> Layers = new List<PaintLayer>();
         /// <summary>The part's shape with texture UVs (0..1) in place of the metre ones.</summary>
         public PolyMesh Mesh;
+        /// <summary>The shape's own UVs per face, for picture layers.</summary>
+        public Vector2[][] SourceUvs;
         public readonly List<PaintChart> Charts = new List<PaintChart>();
     }
 
@@ -69,7 +73,10 @@ namespace Engine.Recources.ModelGeneration
             if (layout.Parts.Count == 0) return null;
 
             var corners = new List<(PartPaint part, int face, PaintChart chart, Vector2[] coords)>();
-            foreach (PartPaint part in layout.Parts) Cut(part, corners);
+            // Unwrapping an imported part is the slow step, so parts are cut side by side and joined in order.
+            var cut = new List<(PartPaint, int, PaintChart, Vector2[])>[layout.Parts.Count];
+            Parallel.For(0, cut.Length, i => Cut(layout.Parts[i], cut[i] = new List<(PartPaint, int, PaintChart, Vector2[])>()));
+            foreach (var list in cut) corners.AddRange(list);
 
             int density = layout.Texture.Density;
             while (!layout.Pack(density) && density > 1)
@@ -109,6 +116,9 @@ namespace Engine.Recources.ModelGeneration
                         paint.Mesh.Points.AddRange(shape.Points);
                         paint.Mesh.Faces.AddRange(shape.Faces);
                         paint.Mesh.Uvs.AddRange(shape.Uvs);
+                        paint.Mesh.Normals.AddRange(shape.Normals);
+                        paint.Mesh.Imported = shape.Imported;
+                        paint.SourceUvs = shape.Uvs.ToArray();
                         Parts.Add(paint);
                         _byPart[part] = paint;
                     }
@@ -124,7 +134,7 @@ namespace Engine.Recources.ModelGeneration
             Vector3 scale = part.Part.Scale;
             var points = mesh.Points.Select(p => p * scale).ToArray();
             float winding = scale.X * scale.Y * scale.Z < 0 ? -1 : 1;
-            bool unrolls = part.Part.Shape != "mesh";
+            bool unrolls = part.Part.Shape is not ("mesh" or "imported");
 
             var side = new List<(int face, Vector2[] coords)>();
             var positions = new List<Vector3>();
@@ -162,15 +172,16 @@ namespace Engine.Recources.ModelGeneration
 
             if (flat.Count > 0)
             {
-                var source = new LightmapUnwrap.SourcePart
+                int[] chartOf;
+                if (mesh.Imported == null) chartOf = Unwrapped(positions, normals, indices);
+                else
                 {
-                    Positions = positions.ToArray(), Normals = normals.ToArray(), Indices = indices.ToArray(),
-                };
-                LightmapUnwrap unwrap = LightmapUnwrap.Build(new[] { source });
-                var chartOf = new int[positions.Count];
-                Array.Fill(chartOf, -1);
-                LightmapUnwrap.Part result = unwrap.Parts[0];
-                for (int i = 0; i < result.SourceVertex.Length; i++) chartOf[result.SourceVertex[i]] = result.Chart[i];
+                    // Cached by the geometry, not by the part's scale: the same faces keep belonging together.
+                    Dictionary<int, int[]> cuts = Unwraps.GetValue(mesh.Imported, _ => new Dictionary<int, int[]>());
+                    lock (cuts)
+                        if (!cuts.TryGetValue(part.Part.Loops, out chartOf) || chartOf.Length != positions.Count)
+                            cuts[part.Part.Loops] = chartOf = Unwrapped(positions, normals, indices);
+                }
 
                 var charts = new Dictionary<(int, string), (PaintChart chart, List<(int, Vector2[])> faces)>();
                 foreach (var (f, first, label) in flat)
@@ -213,6 +224,22 @@ namespace Engine.Recources.ModelGeneration
             }
         }
 
+        private static readonly ConditionalWeakTable<MeshData, Dictionary<int, int[]>> Unwraps = new();
+
+        // The chart of every corner, or -1.
+        private static int[] Unwrapped(List<Vector3> positions, List<Vector3> normals, List<int> indices)
+        {
+            var source = new LightmapUnwrap.SourcePart
+            {
+                Positions = positions.ToArray(), Normals = normals.ToArray(), Indices = indices.ToArray(),
+            };
+            LightmapUnwrap.Part result = LightmapUnwrap.Build(new[] { source }).Parts[0];
+            var chartOf = new int[positions.Count];
+            Array.Fill(chartOf, -1);
+            for (int i = 0; i < result.SourceVertex.Length; i++) chartOf[result.SourceVertex[i]] = result.Chart[i];
+            return chartOf;
+        }
+
         private static void Add(PartPaint part, PaintChart chart, List<(int face, Vector2[] coords)> faces,
             List<(PartPaint, int, PaintChart, Vector2[])> corners)
         {
@@ -227,7 +254,11 @@ namespace Engine.Recources.ModelGeneration
             chart.Min = min;
             chart.Size = Vector2.Max(max - min, new Vector2(1e-4f));
             part.Charts.Add(chart);
-            foreach (var (face, coords) in faces) corners.Add((part, face, chart, coords));
+            foreach (var (face, coords) in faces)
+            {
+                chart.Faces.Add(face);
+                corners.Add((part, face, chart, coords));
+            }
         }
 
         // Rows of charts, tallest first. False when they do not fit the largest texture.

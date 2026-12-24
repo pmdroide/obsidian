@@ -234,6 +234,24 @@ The `clip` operation:
 
 Look at it with `models_preview` views `clip:Nod` or `clip:Nod@0.5`.
 
+## imported parts (from a loaded FBX or OBJ)
+
+Load in the editor writes these; an assistant can move, scale, repaint and re-rig them but not write their geometry.
+
+```json
+{ "name": "body", "shape": "imported", "file": "<hash>.omesh", "material": "skin",
+  "skin": ["Hips", "Spine"],
+  "paint": [ { "id": "original", "kind": "image", "files": { "base": "<hash>.png" } } ] }
+```
+
+- `file`: the geometry, in `<key>.paint` beside the document. No limit on vertices; 200 000 triangles a model.
+- `skin`: the bones the file's weights refer to, in the file's order (`""` = none). Without it, or once `bones` is set,
+  weights are automatic.
+- `image` paint layer: fills the part from a picture through its own UVs; `files` has `base` and optionally
+  `roughness` and `metallic`. Paint over it, hide it or reorder it like any layer.
+- A clip may have `"file": "<hash>.oclip"` instead of `keys` (and `"bones"`: which bone each track moves).
+
+
 ## from the command line
 
 No editor needed (from `Engine/bin/Debug/net10.0-windows`, after a build):

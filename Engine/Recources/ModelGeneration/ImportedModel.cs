@@ -10,6 +10,8 @@ namespace Engine.Recources.ModelGeneration
     {
         public GenMesh Mesh;
         public Vector3[] Tangents, Binormals;
+        /// <summary>Where the model's own bones put the mesh; identity for a file whose transforms were built in.</summary>
+        public Matrix Place = Matrix.Identity;
         public Effect Effect;
     }
 
@@ -46,12 +48,18 @@ namespace Engine.Recources.ModelGeneration
         {
             var result = new ImportedModel { Key = key, Skeleton = model.Tag as SkinningData };
             var taken = new HashSet<string>(StringComparer.Ordinal);
+            var absolute = new Matrix[model.Bones.Count];
+            model.CopyAbsoluteBoneTransformsTo(absolute);
             foreach (ModelMesh mesh in model.Meshes)
             {
                 string stem = string.IsNullOrWhiteSpace(mesh.Name) ? "mesh" : mesh.Name, name = stem;
                 for (int n = 2; !taken.Add(name); n++) name = stem + "#" + n;
                 foreach (ModelMeshPart part in mesh.MeshParts)
-                    if (Read(name, part) is { } read) result.Parts.Add(read);
+                    if (Read(name, part) is { } read)
+                    {
+                        if (result.Skeleton == null && mesh.ParentBone != null) read.Place = absolute[mesh.ParentBone.Index];
+                        result.Parts.Add(read);
+                    }
             }
             return result;
         }

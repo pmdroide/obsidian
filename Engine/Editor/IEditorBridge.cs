@@ -448,6 +448,12 @@ namespace Engine.Editor
 
         /// <summary>The meshes of an imported model, to open its .rig against; null for any other model.</summary>
         void EnqueueReadImportedModel(string modelKey, Action<Recources.ModelGeneration.ImportedModel> onCompleted);
+        /// <summary>Reads an .fbx or .obj into .omodel text; side files go into <paramref name="paintFolder"/>.</summary>
+        void EnqueueReadModelFile(string path, string paintFolder,
+            Action<Recources.ModelGeneration.ConvertedModel, string> onCompleted);
+        /// <summary>An imported model and its .rig as the text of a new .omodel.</summary>
+        void EnqueueMakeEditable(string modelKey, string rigText, string paintFolder,
+            Action<Recources.ModelGeneration.ConvertedModel, string> onCompleted);
 
         /// <summary>The saved .rig text of an imported model, or null.</summary>
         string GetRigFile(string modelKey);

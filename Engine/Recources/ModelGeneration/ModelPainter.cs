@@ -70,6 +70,10 @@ namespace Engine.Recources.ModelGeneration
                 .Append(chart.FaceSize).Append(chart.Width).Append('x').Append(chart.Height)
                 .Append(chart.WrapU).Append(chart.WrapV);
             foreach (PaintLayer layer in part.Layers) layer.Sign(key);
+            // A picture layer also depends on which faces the chart holds and where their UVs point.
+            if (part.Layers.Any(l => l.Kind == PaintKind.Image))
+                key.Append(part.Part.File).Append(part.Part.Scale).Append(part.Part.Loops).Append(part.Part.Name)
+                    .Append(part.Charts.IndexOf(chart)).Append('/').Append(part.Mesh.Points.Count);
             string signature = key.ToString();
             if (Cache.TryGetValue(signature, out Baked done)) return done;
 
@@ -96,6 +100,15 @@ namespace Engine.Recources.ModelGeneration
             var seeds = layers.Select(l => PaintFiles.Crc(Encoding.UTF8.GetBytes(texture.Seed + "/" + l.Id + "/" + chart.Face))).ToArray();
             var pictures = layers.Select(l => l.Kind == PaintKind.Brush && brush != null &&
                 l.Files.TryGetValue(chart.Face, out string file) ? brush(file) : null).ToArray();
+            Vector2[] source = null;
+            var images = new (PaintImage color, PaintImage rough, PaintImage metal)[layers.Count];
+            for (int n = 0; n < layers.Count; n++)
+            {
+                if (layers[n].Kind != PaintKind.Image || brush == null) continue;
+                PaintImage Load(string channel) => layers[n].Files.TryGetValue(channel, out string name) ? brush(name) : null;
+                images[n] = (Load("base"), Load("roughness"), Load("metallic"));
+                source ??= SourceUvs(layout, part, chart);
+            }
             Vector3[] palette = pixel ? texture.Palette.Select(c => c.ToVector3()).ToArray() : Array.Empty<Vector3>();
 
             var baked = new Baked(new Color[w * h], new Color[w * h], new Color[w * h]);
@@ -207,6 +220,20 @@ namespace Engine.Recources.ModelGeneration
                                 own = true;
                                 break;
                             }
+                            case PaintKind.Image:
+                            {
+                                alpha = 0;
+                                own = true;
+                                if (source == null) break;
+                                Vector2 uv = source[j * w + i];
+                                var (picture, roughMap, metalMap) = images[n];
+                                if (picture != null) (paint, alpha) = Wrapped(picture, uv, pixel);
+                                if (alpha <= 0) break;
+                                float weight = alpha * layer.Opacity;
+                                if (roughMap != null) roughness = MathHelper.Lerp(roughness, Wrapped(roughMap, uv, pixel).color.X, weight);
+                                if (metalMap != null) metallic = MathHelper.Lerp(metallic, Wrapped(metalMap, uv, pixel).color.X, weight);
+                                break;
+                            }
                         }
                         alpha *= layer.Opacity;
                         if (alpha <= 0) continue;
@@ -255,6 +282,74 @@ namespace Engine.Recources.ModelGeneration
                 best = Math.Min(best, Vector2.Distance(p, a + along * t));
             }
             return best;
+        }
+
+        // The part's own UV under every texel of a chart. Texels outside the faces take their neighbour's.
+        private static Vector2[] SourceUvs(PaintLayout layout, PartPaint part, PaintChart chart)
+        {
+            int w = chart.Width, h = chart.Height;
+            var result = new Vector2[w * h];
+            var covered = new bool[w * h];
+            var origin = new Vector2(chart.X, chart.Y);
+            var size = new Vector2(layout.Width, layout.Height);
+            foreach (int f in chart.Faces)
+            {
+                Vector2[] at = part.Mesh.Uvs[f], own = part.SourceUvs[f];
+                if (at == null || own == null) continue;
+                for (int c = 1; c + 1 < at.Length; c++)
+                {
+                    Vector2 a = at[0] * size - origin, b = at[c] * size - origin, d = at[c + 1] * size - origin;
+                    float area = (b.X - a.X) * (d.Y - a.Y) - (d.X - a.X) * (b.Y - a.Y);
+                    if (MathF.Abs(area) < 1e-8f) continue;
+                    int left = Math.Max(0, (int)MathF.Floor(MathF.Min(a.X, MathF.Min(b.X, d.X))));
+                    int right = Math.Min(w - 1, (int)MathF.Ceiling(MathF.Max(a.X, MathF.Max(b.X, d.X))));
+                    int top = Math.Max(0, (int)MathF.Floor(MathF.Min(a.Y, MathF.Min(b.Y, d.Y))));
+                    int bottom = Math.Min(h - 1, (int)MathF.Ceiling(MathF.Max(a.Y, MathF.Max(b.Y, d.Y))));
+                    for (int y = top; y <= bottom; y++)
+                        for (int x = left; x <= right; x++)
+                        {
+                            float px = x + 0.5f, py = y + 0.5f;
+                            float u = ((px - a.X) * (d.Y - a.Y) - (d.X - a.X) * (py - a.Y)) / area;
+                            float v = ((b.X - a.X) * (py - a.Y) - (px - a.X) * (b.Y - a.Y)) / area;
+                            if (u < -1e-3f || v < -1e-3f || u + v > 1.001f) continue;
+                            result[y * w + x] = own[0] + (own[c] - own[0]) * u + (own[c + 1] - own[0]) * v;
+                            covered[y * w + x] = true;
+                        }
+                }
+            }
+
+            // Grow into the gaps a few texels at a time, so edges never show the fill colour.
+            for (int pass = 0; pass < 8; pass++)
+            {
+                var add = new List<(int at, Vector2 uv)>();
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                    {
+                        int at = y * w + x;
+                        if (covered[at]) continue;
+                        if (x > 0 && covered[at - 1]) add.Add((at, result[at - 1]));
+                        else if (x < w - 1 && covered[at + 1]) add.Add((at, result[at + 1]));
+                        else if (y > 0 && covered[at - w]) add.Add((at, result[at - w]));
+                        else if (y < h - 1 && covered[at + w]) add.Add((at, result[at + w]));
+                    }
+                if (add.Count == 0) break;
+                foreach (var (at, uv) in add)
+                {
+                    result[at] = uv;
+                    covered[at] = true;
+                }
+            }
+            return result;
+        }
+
+        // The picture repeats outside 0..1. Pixel art takes the nearest texel.
+        private static (Vector3 color, float alpha) Wrapped(PaintImage image, Vector2 uv, bool nearest)
+        {
+            float u = uv.X - MathF.Floor(uv.X), v = uv.Y - MathF.Floor(uv.Y);
+            if (!nearest) return Sample(image, u, v);
+            Color c = image.Pixels[Math.Min(image.Height - 1, (int)(v * image.Height)) * image.Width +
+                                   Math.Min(image.Width - 1, (int)(u * image.Width))];
+            return (c.ToVector3(), c.A / 255f);
         }
 
         // u and v run 0..1 over the face, v downwards. Colours are weighted by alpha so clear pixels do not tint.

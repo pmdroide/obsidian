@@ -29,6 +29,51 @@ namespace Engine.Renderer.Helper
             return (scale, origin);
         }
 
+        // The mesh's edges in texture pixels. A cut is an edge only one face of its part has: there the paint stops
+        // and goes on somewhere else in the picture.
+        private (ModelBuildResult build, List<(Vector2 from, Vector2 to, bool cut)> edges) _flatEdges;
+
+        private List<(Vector2 from, Vector2 to, bool cut)> FlatEdges()
+        {
+            if (_flatEdges.build == _build) return _flatEdges.edges;
+            var all = new List<(Vector2, Vector2, bool)>();
+            var size = new Vector2(_build.Paint.Width, _build.Paint.Height);
+            foreach (PartPaint part in _build.Paint.Parts)
+            {
+                var seen = new Dictionary<(int, int, int, int), (Vector2 from, Vector2 to, int faces)>();
+                foreach (Vector2[] face in part.Mesh.Uvs)
+                {
+                    if (face == null) continue;
+                    for (int i = 0; i < face.Length; i++)
+                    {
+                        Vector2 a = face[i] * size, b = face[(i + 1) % face.Length] * size;
+                        if (Vector2.DistanceSquared(a, b) < 1e-4f) continue;
+                        // The same edge whichever way round a face has it.
+                        var p = ((int)MathF.Round(a.X * 8), (int)MathF.Round(a.Y * 8));
+                        var q = ((int)MathF.Round(b.X * 8), (int)MathF.Round(b.Y * 8));
+                        var key = p.CompareTo(q) <= 0 ? (p.Item1, p.Item2, q.Item1, q.Item2) : (q.Item1, q.Item2, p.Item1, p.Item2);
+                        seen[key] = seen.TryGetValue(key, out var found) ? (found.from, found.to, found.faces + 1) : (a, b, 1);
+                    }
+                }
+                all.AddRange(seen.Values.Select(e => (e.from, e.to, e.faces == 1)));
+            }
+            // Cuts last, so they are drawn over the grid.
+            _flatEdges = (_build, all.OrderBy(e => e.Item3).ToList());
+            return _flatEdges.edges;
+        }
+
+        private static void Line(Color[] pixels, int width, int height, Vector2 from, Vector2 to, Color color, float alpha)
+        {
+            int steps = Math.Max(1, (int)MathF.Ceiling(MathF.Max(MathF.Abs(to.X - from.X), MathF.Abs(to.Y - from.Y))));
+            for (int i = 0; i <= steps; i++)
+            {
+                Vector2 p = Vector2.Lerp(from, to, i / (float)steps);
+                // A cut on the picture's far edge would land one past it.
+                int x = Math.Min((int)p.X, width - 1), y = Math.Min((int)p.Y, height - 1);
+                if (x >= 0 && y >= 0) pixels[y * width + x] = Color.Lerp(pixels[y * width + x], color, alpha);
+            }
+        }
+
         private Color[] FlatFrame(int width, int height)
         {
             var (scale, origin) = Flat(width, height);
@@ -42,6 +87,11 @@ namespace Engine.Renderer.Helper
                     bool inside = u >= 0 && v >= 0 && u < layout.Width && v < layout.Height;
                     pixels[y * width + x] = inside ? source[v * layout.Width + u] : new Color(24, 26, 32);
                 }
+            // Grid: where the faces are and where the model is cut open. Behind the names.
+            if (_options.Grid)
+                foreach (var (from, to, cut) in FlatEdges())
+                    Line(pixels, width, height, origin + from * scale, origin + to * scale,
+                        cut ? new Color(255, 190, 60) : Color.White, cut ? 0.9f : 0.3f);
             foreach (PartPaint part in layout.Parts)
                 foreach (PaintChart chart in part.Charts)
                 {

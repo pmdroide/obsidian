@@ -162,6 +162,25 @@ public partial class ModelEditorViewModel
     private static JsonObject ClipOp(string action, string? id) =>
         new() { ["op"] = "clip", ["action"] = action, ["id"] = id };
 
+    /// <summary>Turns a clip that came from a file into keys, which can be changed one by one.</summary>
+    public void EditKeys()
+    {
+        if (CurrentClip is not { File: not null } clip || ClipName is not { } name) return;
+        var keys = ClipBaker.Keys(clip, out float off);
+        if (keys.Count == 0)
+        {
+            Status = "The clip's file is missing";
+            return;
+        }
+        var op = ClipOp("set", name);
+        op["fields"] = new JsonObject { ["keys"] = keys, ["file"] = null, ["bones"] = null };
+        int count = keys.Count;
+        if (!Apply("edit keys of " + name, op)) return;
+        Status = off > 0.51f
+            ? $"{count} keys, up to {off:0.#} degrees away from the file"
+            : $"{count} keys, within half a degree of the file";
+    }
+
     private void OpenAfter(string? name)
     {
         _clip = name;

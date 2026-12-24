@@ -137,6 +137,12 @@ public partial class ModelEditorView
     private void RigProperties(JsonObject root)
     {
         var model = _model!;
+        if (model.IsImported)
+        {
+            var editable = Iconed(new Button(), "PencilRuler", "Make editable: a copy as a model that can be changed");
+            editable.Click += (_, _) => Later(model.MakeEditable);
+            _properties.Children.Add(editable);
+        }
         if (model.IsImported && !model.HasOwnSkeleton) SizeProperties(root);
         if (model.BoneItems().Count == 0)
         {
@@ -222,6 +228,12 @@ public partial class ModelEditorView
             else if (chosen == "One bone") model.SetPartBones(name, new[] { follows.FirstOrDefault() ?? bones[0] });
             else Refresh();
         });
+        if (SpecDocument.Str(part, "shape") == "imported")
+        {
+            var weights = Iconed(new Button { IsEnabled = SpecDocument.Field(part, "skin") == null }, "Weight", "Use the file's weights");
+            weights.Click += (_, _) => Later(() => model.UseFileWeights(name));
+            _properties.Children.Add(weights);
+        }
         if (mode == "One bone")
             ComboRow("Bone", bones, follows[0], chosen => model.SetPartBones(name, new[] { chosen }));
         else if (mode == "These bones")

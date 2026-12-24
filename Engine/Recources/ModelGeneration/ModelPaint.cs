@@ -16,12 +16,12 @@ namespace Engine.Recources.ModelGeneration
         public readonly List<Color> Palette = new List<Color>();
     }
 
-    public enum PaintKind { Fill, Gradient, Stripes, Noise, Edges, Stroke, Pixels, Brush }
+    public enum PaintKind { Fill, Gradient, Stripes, Noise, Edges, Stroke, Pixels, Brush, Image }
 
     /// <summary>One paint layer. Which fields count depends on <see cref="Kind"/>.</summary>
     public sealed class PaintLayer
     {
-        public static readonly string[] Kinds = { "fill", "gradient", "stripes", "noise", "edges", "stroke", "pixels", "brush" };
+        public static readonly string[] Kinds = { "fill", "gradient", "stripes", "noise", "edges", "stroke", "pixels", "brush", "image" };
         public static readonly string[] Faces = { "all", "front", "back", "left", "right", "top", "bottom", "side" };
 
         public static readonly string[] CommonFields =
@@ -37,6 +37,7 @@ namespace Engine.Recources.ModelGeneration
             [PaintKind.Stroke] = new[] { "points", "color", "size", "hardness" },
             [PaintKind.Pixels] = new[] { "rows", "colors", "at" },
             [PaintKind.Brush] = new[] { "files" },
+            [PaintKind.Image] = new[] { "files" },
         };
 
         public string Id = "";

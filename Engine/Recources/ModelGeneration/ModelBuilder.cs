@@ -167,6 +167,7 @@ namespace Engine.Recources.ModelGeneration
                 result.Bones.Add(new RigBone(bone.Name, bone.Parent, bone.Position + result.PivotOffset,
                     bone.Tail + result.PivotOffset));
             RigWeights.Bind(result.Meshes, result.Bones, rig.Falloff);
+            RigWeights.FromFile(result.Meshes, result.Bones);
         }
 
         private sealed class State
@@ -307,7 +308,9 @@ namespace Engine.Recources.ModelGeneration
 
                     if (shape != null)
                     {
-                        GenMesh mesh = shape.Finish(part.Scale, place, smooth, uvScale);
+                        // An imported shape keeps the file's normals unless the part asks for its own smoothing.
+                        GenMesh mesh = shape.Finish(part.Scale, place, smooth, uvScale, part.SmoothAngle == null);
+                        if (part.Skin != null && mesh.Imported?.Weights != null) mesh.Skin = Sided(part.Skin, swapped);
                         mesh.Painted = painted;
                         mesh.Part = part.Name + copySuffix;
                         mesh.Material = part.Material;

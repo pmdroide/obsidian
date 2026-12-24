@@ -54,8 +54,8 @@ cd obsidian
 ### Engine and Editor
 Engine and Editor use the following version format: `MAJOR.MINOR.PATCH`
 
-- Obsidian 1.36.1
-- Editor 1.26.0
+- Obsidian 1.37.1
+- Editor 1.27.1
 
 ### Tools and frameworks
 

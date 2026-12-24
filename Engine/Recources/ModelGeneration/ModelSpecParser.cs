@@ -14,7 +14,7 @@ namespace Engine.Recources.ModelGeneration
         public const int MaxMeshVertices = 10000;
 
         public static readonly string[] Shapes =
-            { "box", "plane", "cylinder", "cone", "sphere", "capsule", "torus", "lathe", "extrude", "sweep", "mesh" };
+            { "box", "plane", "cylinder", "cone", "sphere", "capsule", "torus", "lathe", "extrude", "sweep", "mesh", "imported" };
 
         public static readonly string[] Faces = { "top", "bottom", "left", "right", "front", "back", "center" };
 
@@ -41,6 +41,7 @@ namespace Engine.Recources.ModelGeneration
             ["extrude"] = new[] { "outline", "holes", "depth", "bevel" },
             ["sweep"] = new[] { "profile", "path", "closedPath", "twist" },
             ["mesh"] = new[] { "vertices", "faces", "uvs" },
+            ["imported"] = new[] { "file", "skin" },
         };
 
         private static readonly Regex KeyPattern = new Regex("^[a-z0-9_]{1,48}$");
@@ -137,6 +138,12 @@ namespace Engine.Recources.ModelGeneration
                         if (!bones.Contains(part.Bones[i]))
                             reader.Error(part.Path + ".bones[" + i + "]", "no bone named '" + part.Bones[i] + "'" +
                                 SpecReader.DidYouMean(part.Bones[i], bones));
+                if (part.Skin != null && !rigged) reader.Error(part.Path + ".skin", "the model has no rig; add bones first");
+                else if (part.Skin != null)
+                    for (int i = 0; i < part.Skin.Count; i++)
+                        if (part.Skin[i].Length > 0 && !bones.Contains(part.Skin[i]))
+                            reader.Error(part.Path + ".skin[" + i + "]", "no bone named '" + part.Skin[i] + "'" +
+                                SpecReader.DidYouMean(part.Skin[i], bones));
                 CheckPartBones(part.Children, rigged, bones, reader);
             }
             reader.Id = null;
@@ -454,6 +461,9 @@ namespace Engine.Recources.ModelGeneration
                 case "mesh":
                     ReadMesh(item, part, reader);
                     break;
+                case "imported":
+                    ReadImported(item, part, reader);
+                    break;
             }
         }
 
@@ -550,6 +560,22 @@ namespace Engine.Recources.ModelGeneration
             for (int i = 0; i < (part.ClosedPath ? count : count - 1); i++)
                 if (Vector3.DistanceSquared(part.SweepPath[i], part.SweepPath[(i + 1) % count]) < 1e-8f)
                     reader.Error(path + ".path[" + (i + 1) % count + "]", "is the same point as the one before it");
+        }
+
+        // The geometry is in a side file; "skin" names the bones its weights refer to.
+        private static void ReadImported(JsonElement item, PartSpec part, SpecReader reader)
+        {
+            part.File = reader.Text(item, "file", part.Path, null);
+            if (part.File == null) reader.Error(part.Path + ".file", "an imported part needs its .omesh file");
+
+            if (!SpecReader.TryGet(item, "skin", out JsonElement skin)) return;
+            if (skin.ValueKind != JsonValueKind.Array || skin.GetArrayLength() == 0 ||
+                skin.EnumerateArray().Any(b => b.ValueKind != JsonValueKind.String))
+            {
+                reader.Error(part.Path + ".skin", "must be a list of bone names");
+                return;
+            }
+            part.Skin = skin.EnumerateArray().Select(b => b.GetString()).ToList();
         }
 
         private static void ReadMesh(JsonElement item, PartSpec part, SpecReader reader)

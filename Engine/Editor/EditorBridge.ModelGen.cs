@@ -1,6 +1,8 @@
 using Engine.Animation;
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Threading.Tasks;
 using System.Linq;
 using Engine.Entities;
 using Engine.Logic;
@@ -8,6 +10,8 @@ using Engine.Recources;
 using Engine.Recources.ModelGeneration;
 using Engine.Renderer.Helper;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Content;
+using Microsoft.Xna.Framework.Graphics;
 
 namespace Engine.Editor
 {
@@ -224,6 +228,141 @@ namespace Engine.Editor
             onCompleted?.Invoke(source);
         });
 
+        /// <summary>
+        /// Reads an .fbx or .obj into the text of an .omodel, with its side files in <paramref name="paintFolder"/>.
+        /// The file is built in a temporary folder that is deleted again: the project is not touched.
+        /// </summary>
+        public void EnqueueReadModelFile(string path, string paintFolder, Action<ConvertedModel, string> onCompleted) =>
+            _pendingOps.Enqueue(() =>
+            {
+                string temp = Path.Combine(Path.GetTempPath(), "obsidian-load-" + Guid.NewGuid().ToString("N"));
+                AssetImporter importer;
+                try
+                {
+                    if (_assets?.GraphicsDevice == null) throw new InvalidOperationException("the engine is not ready");
+                    importer = _importer ??= new AssetImporter(_assets.Content, _assets.GraphicsDevice, _assets);
+                }
+                catch (Exception ex)
+                {
+                    onCompleted?.Invoke(null, ex.Message);
+                    return;
+                }
+                // The content build takes seconds, so it runs beside the engine.
+                Task.Run(() =>
+                {
+                    string built = null, failed = null;
+                    try { built = importer.BuildLoose(path, temp); }
+                    catch (Exception ex) { failed = ex.Message; Log("ReadModelFile: " + ex); }
+                    _pendingOps.Enqueue(() =>
+                    {
+                        ConvertedModel result = null;
+                        try
+                        {
+                            if (failed == null) result = ConvertBuilt(path, built, temp, paintFolder);
+                        }
+                        catch (Exception ex)
+                        {
+                            failed = ex.Message;
+                            Log("ReadModelFile: " + ex);
+                        }
+                        finally
+                        {
+                            try { if (Directory.Exists(temp)) Directory.Delete(temp, true); }
+                            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log("ReadModelFile: " + ex.Message); }
+                        }
+                        onCompleted?.Invoke(result, failed);
+                    });
+                });
+            });
+
+        private ConvertedModel ConvertBuilt(string path, string built, string temp, string paintFolder)
+        {
+            using var content = new ContentManager(_assets.Content.ServiceProvider, built);
+            ImportedModel source = ImportedModel.Read("model", content.Load<Model>("model"));
+            var options = new ConvertOptions
+            {
+                Name = Path.GetFileNameWithoutExtension(path), Folder = paintFolder, Picture = ReadBack,
+            };
+            ConventionPictures(temp, options);
+            return ImportedModelConverter.Convert(source, options);
+        }
+
+        /// <summary>An imported model, with its .rig, as the text of a new .omodel. The asset is not changed.</summary>
+        public void EnqueueMakeEditable(string modelKey, string rigText, string paintFolder,
+            Action<ConvertedModel, string> onCompleted) => _pendingOps.Enqueue(() =>
+        {
+            ConvertedModel result = null;
+            string failed = null;
+            try
+            {
+                ImportedModel source = _assets?.ImportedSource(modelKey) ??
+                    throw new InvalidOperationException("'" + modelKey + "' is not an imported model");
+                var options = new ConvertOptions { Name = modelKey, Folder = paintFolder, Picture = ReadBack, Rig = rigText };
+                string folder = GeneratedModelImporter.SourceFolder(ContentSourceRoot, modelKey);
+                if (Directory.Exists(folder)) ConventionPictures(folder, options);
+                result = ImportedModelConverter.Convert(source, options);
+            }
+            catch (Exception ex)
+            {
+                failed = ex.Message;
+                Log("MakeEditable: " + ex);
+            }
+            onCompleted?.Invoke(result, failed);
+        });
+
+        // Pictures named by convention (…_BaseColor, …_Roughness, …_Metallic), when there is one of each.
+        private void ConventionPictures(string folder, ConvertOptions options)
+        {
+            string[] extensions = { ".png", ".jpg", ".jpeg", ".bmp", ".tga", ".dds", ".tif" };
+            var files = Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
+                .Where(f => extensions.Contains(Path.GetExtension(f).ToLowerInvariant())).ToList();
+            PaintImage Only(AssetImporter.MaterialUsage usage)
+            {
+                var found = files.Where(f => AssetImporter.ClassifyTexture(Path.GetFileNameWithoutExtension(f)) == usage).ToList();
+                if (found.Count != 1) return null;
+                try
+                {
+                    using FileStream stream = File.OpenRead(found[0]);
+                    using Texture2D texture = Texture2D.FromStream(_assets.GraphicsDevice, stream);
+                    var pixels = new Color[texture.Width * texture.Height];
+                    texture.GetData(pixels);
+                    return new PaintImage(texture.Width, texture.Height, pixels);
+                }
+                catch (Exception ex)
+                {
+                    Log($"ModelGen: could not read '{Path.GetFileName(found[0])}': {ex.Message}");
+                    return null;
+                }
+            }
+            options.Base = Only(AssetImporter.MaterialUsage.Albedo);
+            options.Roughness = Only(AssetImporter.MaterialUsage.Roughness);
+            options.Metallic = Only(AssetImporter.MaterialUsage.Metallic);
+        }
+
+        // A built texture may be compressed, so it is drawn and the drawing read back.
+        private PaintImage ReadBack(Texture2D texture)
+        {
+            GraphicsDevice graphics = _assets.GraphicsDevice;
+            var pixels = new Color[texture.Width * texture.Height];
+            using var target = new RenderTarget2D(graphics, texture.Width, texture.Height, false, SurfaceFormat.Color, DepthFormat.None);
+            using var batch = new SpriteBatch(graphics);
+            graphics.SetRenderTarget(target);
+            graphics.Clear(Color.Transparent);
+            batch.Begin(SpriteSortMode.Immediate, BlendState.Opaque, SamplerState.PointClamp);
+            batch.Draw(texture, new Rectangle(0, 0, texture.Width, texture.Height), Color.White);
+            batch.End();
+            graphics.SetRenderTarget(null);
+            target.GetData(pixels);
+            // Built textures have their colour multiplied by alpha; paint files are straight.
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                Color c = pixels[i];
+                if (c.A is > 0 and < 255)
+                    pixels[i] = new Color(Math.Min(255, c.R * 255 / c.A), Math.Min(255, c.G * 255 / c.A), Math.Min(255, c.B * 255 / c.A), c.A);
+            }
+            return new PaintImage(texture.Width, texture.Height, pixels);
+        }
+
         public void EnqueueCountInstances(string modelKey, Action<int> onCompleted) => _pendingOps.Enqueue(() =>
         {
             ModelDefinition model = _assets?.FindModel(modelKey);
@@ -261,20 +400,40 @@ namespace Engine.Editor
             _scene.ActiveScene.IsDirty = true;
         }
 
-        // A newer file for a rigged model replaces it under its own key, so the rig and the placed instances stay.
-        // Without a .rig an import under a taken key is a second model, as before.
+        // A newer file for an earlier import replaces it under its own key, so a rig and the placed instances stay.
+        // Nothing else is ever written over: not a generated model, not another import.
         private string ImportModelNow(string sourceFilePath, string requestedKey)
         {
-            string key = AssetImporter.SanitiseKey(requestedKey);
-            ModelDefinition old = GetRigFile(key) == null ? null : _assets.FindModel(key);
-            if (old == null) return _importer.ImportFbx(sourceFilePath, requestedKey, out _);
+            if (Mode != GameMode.Edit)
+            {
+                Log("ImportModel: stop Play before importing.");
+                return null;
+            }
+            string key = ChooseImportKey(AssetImporter.SanitiseKey(requestedKey),
+                Path.GetExtension(sourceFilePath).ToLowerInvariant(), out bool replace);
+            ModelDefinition old = replace ? _assets.FindModel(key) : null;
+            if (old == null) return _importer.ImportFbx(sourceFilePath, key, out _);
 
             var instances = CaptureInstances(old);
             _assets.UnregisterModel(key);
+            // The content manager caches by path and would hand back the old mesh.
             _assets.Content.UnloadAsset($"GameObjects/Models/{key}/{key}");
-            string imported = _importer.ImportFbx(sourceFilePath, requestedKey, out _);
+            string imported = _importer.ImportFbx(sourceFilePath, key, out _);
             RebuildInstances(instances);
             return imported;
+        }
+
+        // name, name_2, name_3...: the first that is free, or that holds an earlier import of the same kind of file.
+        private string ChooseImportKey(string wanted, string extension, out bool replace)
+        {
+            for (int n = 1; ; n++)
+            {
+                string key = n == 1 ? wanted : wanted + "_" + n;
+                string folder = GeneratedModelImporter.SourceFolder(ContentSourceRoot, key);
+                replace = File.Exists(Path.Combine(folder, key + extension)) &&
+                          !File.Exists(Path.Combine(folder, key + ModelSpec.Extension));
+                if (replace || (_assets.FindModel(key) == null && !Directory.Exists(folder))) return key;
+            }
         }
 
         // Writes the .rig beside the import and swaps the model live.

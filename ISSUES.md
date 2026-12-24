@@ -1,5 +1,7 @@
 # Current Issues
 
+- FBX exchange: files have only been checked in Blender, not Unity, Unreal or Autodesk programs. Load drops normal maps, blend shapes and bone length changes. Importing over a placed model keeps the old, unconverted entry of models imported before `EngineSpace`. The load-from-file convention picks up pictures of another model that lie in the same folder.
+
 - Cutscenes panel: Aim at Selection has not been tried by hand in Anvil. With the panel open in a small window the Hierarchy shows only a few rows (resize the panel by the line above it).
 
 - Texture painting: layers reorder with buttons, not drag; the flat texture replaces the 3D view instead of sitting beside it; there is no brush outline under the mouse or pixel grid in the editor; unused brush files are never deleted; a painted material's `.mat` colour and textures are not used as the base; one large part takes about 50 ms to repaint (goal 30) on the game thread. See `Docs/Research/ModelGen/PROGRESS.md`.

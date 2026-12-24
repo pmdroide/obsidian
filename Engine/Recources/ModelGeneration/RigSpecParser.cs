@@ -76,7 +76,7 @@ namespace Engine.Recources.ModelGeneration
             return rig;
         }
 
-        private static readonly string[] ClipFields = { "name", "duration", "loop", "keys" };
+        private static readonly string[] ClipFields = { "name", "duration", "loop", "keys", "file", "bones" };
         private static readonly string[] KeyFields = { "time", "pose", "root", "ease" };
 
         /// <summary>The "clips" block; <paramref name="bones"/> are the names the rig mentions.</summary>
@@ -111,6 +111,7 @@ namespace Engine.Recources.ModelGeneration
                     Duration = reader.Number(item, "duration", path, 1, 0.01f, ClipSpec.MaxDuration),
                     Loop = reader.Flag(item, "loop", path, false),
                 };
+                ReadClipFile(reader, item, path, clip, bones);
                 if (SpecReader.TryGet(item, "keys", out JsonElement keys))
                 {
                     if (keys.ValueKind != JsonValueKind.Array || keys.GetArrayLength() > ClipSpec.MaxKeys)
@@ -130,6 +131,30 @@ namespace Engine.Recources.ModelGeneration
             }
             reader.Id = null;
             return clips;
+        }
+
+        private static void ReadClipFile(SpecReader reader, JsonElement item, string path, ClipSpec clip, HashSet<string> bones)
+        {
+            clip.File = reader.Text(item, "file", path, null);
+            bool named = SpecReader.TryGet(item, "bones", out JsonElement list);
+            if (clip.File == null)
+            {
+                if (named) reader.Error(path + ".bones", "only a clip with a \"file\" lists bones");
+                return;
+            }
+            if (SpecReader.TryGet(item, "keys", out _)) reader.Error(path + ".keys", "a clip has a \"file\" or \"keys\", not both");
+            ClipData data = MeshFiles.LoadClip(clip.File, out string error);
+            if (data == null) reader.Error(path + ".file", error);
+            if (!named) return;
+            if (list.ValueKind != JsonValueKind.Array || list.EnumerateArray().Any(b => b.ValueKind != JsonValueKind.String))
+            {
+                reader.Error(path + ".bones", "must be a list of bone names");
+                return;
+            }
+            clip.FileBones = list.EnumerateArray().Select(b => b.GetString()).ToList();
+            foreach (string bone in clip.FileBones)
+                if (bone.Length > 0 && !bones.Contains(bone))
+                    reader.Error(path + ".bones", "no bone named '" + bone + "'" + SpecReader.DidYouMean(bone, bones));
         }
 
         private static ClipKey ReadKey(SpecReader reader, JsonElement element, string path, float duration, HashSet<string> bones)

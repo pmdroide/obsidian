@@ -23,10 +23,24 @@ namespace Obsidian.ContentPipeline
         [DefaultValue(true)]
         public bool ReadFbxAnimationsWithAssimp { get; set; } = true;
 
+        /// <summary>
+        /// For an .fbx: bring the file into the engine's space (Z up, metres) with its node transforms applied.
+        /// Off by default, so models that are already in a manifest keep their size.
+        /// </summary>
+        [DisplayName("Engine Space")]
+        [DefaultValue(false)]
+        public bool EngineSpace { get; set; }
+
         public override ModelContent Process(NodeContent input, ContentProcessorContext context)
         {
             BoneContent skeleton = MeshHelper.FindSkeleton(input);
             string source = input.Identity?.SourceFilename;
+            bool engineSpace = EngineSpace && IsFbx(source);
+            if (engineSpace)
+            {
+                BakeMeshes(input, skeleton);
+                SetEngineSpace(source, context, input.Identity);
+            }
             // Animation-only files (Mixamo "Without Skin"): no mesh skin marks the bones, so the
             // importer leaves the rig as plain nodes. The nodes the clips animate become the skeleton.
             // A file with meshes is left alone: promoting an animated door or fan would turn its meshes into bones.
@@ -42,7 +56,9 @@ namespace Obsidian.ContentPipeline
             FlattenMeshTransforms(input, skeleton);
 
             if (ReadFbxAnimationsWithAssimp && IsFbx(source))
-                ReplaceAnimations(input, skeleton, source, context);
+                ReplaceAnimations(input, skeleton, source, engineSpace, context);
+
+            if (engineSpace) FoldIntoRootBone(input, skeleton);
 
             // Applies the Scale/Rotation parameters to meshes, bones and animation keys alike.
             ModelContent model = base.Process(input, context);
@@ -71,6 +87,73 @@ namespace Obsidian.ContentPipeline
         }
 
         private static bool HasMesh(NodeContent node) => node is MeshContent || node.Children.Any(HasMesh);
+
+        // Puts every mesh directly under the root with its absolute transform baked into its vertices.
+        private static void BakeMeshes(NodeContent root, BoneContent skeleton)
+        {
+            var meshes = new List<(MeshContent mesh, Matrix absolute)>();
+            void Find(NodeContent node)
+            {
+                if (node == skeleton) return;
+                if (node is MeshContent mesh) meshes.Add((mesh, mesh.AbsoluteTransform));
+                foreach (NodeContent child in node.Children) Find(child);
+            }
+            Find(root);
+
+            // Out of the tree first: TransformScene also moves what hangs below a node.
+            foreach (var (mesh, _) in meshes)
+            {
+                NodeContent parent = mesh.Parent;
+                foreach (NodeContent child in mesh.Children.ToList())
+                {
+                    mesh.Children.Remove(child);
+                    child.Transform *= mesh.Transform;
+                    parent.Children.Add(child);
+                }
+                parent.Children.Remove(mesh);
+            }
+            foreach (var (mesh, absolute) in meshes)
+            {
+                mesh.Transform = Matrix.Identity;
+                MeshHelper.TransformScene(mesh, absolute);
+                mesh.Transform = Matrix.Identity;
+                root.Children.Add(mesh);
+            }
+            // The meshes now hold the root's own transform; without bones nothing else needs it, and leaving it would
+            // turn them twice (a file with Z up has one).
+            if (skeleton == null && meshes.Count > 0) root.Transform = Matrix.Identity;
+        }
+
+        // Z up, metres. Assimp has already turned the file Y up, whatever its own up axis is.
+        private void SetEngineSpace(string source, ContentProcessorContext context, ContentIdentity identity)
+        {
+            double unit = 1;
+            try
+            {
+                unit = FbxAnimationReader.UnitScale(source);
+            }
+            catch (Exception ex)
+            {
+                context.Logger.LogWarning(null, identity, "Reading the file's units failed ({0}); taking centimetres.", ex.Message);
+            }
+            RotationX = 90;
+            Scale = (float)(unit * 0.01);
+        }
+
+        // Whatever stands above the root bone goes into the bone and its keys. Without this a shared clip would
+        // move the hips along the wrong axis.
+        private static void FoldIntoRootBone(NodeContent input, BoneContent skeleton)
+        {
+            if (skeleton.Parent is not { } above || above.AbsoluteTransform == Matrix.Identity) return;
+            Matrix fold = above.AbsoluteTransform;
+            foreach (AnimationContent animation in skeleton.Animations.Values)
+                if (animation.Channels.TryGetValue(skeleton.Name, out AnimationChannel keys))
+                    foreach (AnimationKeyframe key in keys) key.Transform *= fold;
+            above.Children.Remove(skeleton);
+            skeleton.Transform *= fold;
+            input.Transform = Matrix.Identity;
+            input.Children.Add(skeleton);
+        }
 
         private static bool IsFbx(string path) => string.Equals(Path.GetExtension(path), ".fbx", StringComparison.OrdinalIgnoreCase);
 
@@ -122,13 +205,14 @@ namespace Obsidian.ContentPipeline
         }
 
         // Clips go on the skeleton root so base.Process transforms them with the bones.
-        private static void ReplaceAnimations(NodeContent input, BoneContent skeleton, string source, ContentProcessorContext context)
+        private static void ReplaceAnimations(NodeContent input, BoneContent skeleton, string source, bool shortNames,
+            ContentProcessorContext context)
         {
             Dictionary<string, AnimationContent> clips;
             try
             {
                 var boneNames = MeshHelper.FlattenSkeleton(skeleton).Select(b => b.Name).ToList();
-                clips = FbxAnimationReader.Read(source, boneNames, context, input.Identity);
+                clips = FbxAnimationReader.Read(source, boneNames, shortNames, context, input.Identity);
             }
             catch (Exception ex)
             {

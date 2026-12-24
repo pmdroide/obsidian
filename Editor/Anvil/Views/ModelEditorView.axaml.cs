@@ -74,7 +74,7 @@ public partial class ModelEditorView : UserControl
         _tree = this.FindControl<TreeView>("PartTree")!;
 
         var palette = this.FindControl<WrapPanel>("Palette")!;
-        foreach (string shape in ModelSpecParser.Shapes.Where(s => s != "mesh"))
+        foreach (string shape in ModelSpecParser.Shapes.Where(s => s is not ("mesh" or "imported")))
         {
             var button = Iconed(new Button { Margin = new Thickness(0, 0, 4, 4) }, ShapeIcons.GetValueOrDefault(shape, "Box"), shape);
             button.Click += (_, _) => _model?.AddShapeCommand.Execute(shape);
@@ -290,6 +290,28 @@ public partial class ModelEditorView : UserControl
         ComboRow("Pivot", new List<string> { "base", "center", "origin" }, SpecDocument.Str(root, "pivot") ?? "base",
             v => model.SetDocument("pivot", v));
         NumberRow(root, "Smooth angle", "deg", SpecDocument.Field(root, "smoothAngle"), v => model.SetDocument("smoothAngle", v));
+
+        // A loaded model can be made taller or turned as a whole.
+        if (model.CanTransform && model.Report is { } report)
+        {
+            Header("Size and direction");
+            double height = report.Bounds.Size[2];
+            NumberRow(root, "Height", "m", System.Text.Json.Nodes.JsonValue.Create(Math.Round(height, 3)), value =>
+            {
+                if (value != null && double.TryParse(value.ToJsonString(), System.Globalization.CultureInfo.InvariantCulture,
+                        out double metres) && height > 1e-4 && Math.Abs(metres - height) > 1e-3)
+                    model.TransformModel((float)(metres / height), default);
+            });
+            var turns = new (string Name, float X, float Y, float Z)[]
+            {
+                ("Y up to Z up", 90, 0, 0), ("X up to Z up", 0, -90, 0), ("Upside down", 180, 0, 0), ("Quarter turn", 0, 0, 90),
+            };
+            ComboRow("Turn", new[] { "-" }.Concat(turns.Select(t => t.Name)).ToList(), "-", chosen =>
+            {
+                var turn = turns.FirstOrDefault(t => t.Name == chosen);
+                if (turn.Name != null) model.TransformModel(1, new Microsoft.Xna.Framework.Vector3(turn.X, turn.Y, turn.Z));
+            });
+        }
 
         if (SpecDocument.Field(root, "params") is JsonObject parameters && parameters.Count > 0)
         {
@@ -525,6 +547,13 @@ public partial class ModelEditorView : UserControl
     }
 
     private static readonly FilePickerFileType[] SpecFiles = { new("Model") { Patterns = new[] { "*.omodel" } } };
+    private static readonly FilePickerFileType[] LoadFiles =
+    {
+        new("Models") { Patterns = new[] { "*.omodel", "*.fbx", "*.obj", "*.FBX", "*.OBJ" } },
+        new("Obsidian model") { Patterns = new[] { "*.omodel" } },
+        new("FBX") { Patterns = new[] { "*.fbx", "*.FBX" } },
+        new("OBJ") { Patterns = new[] { "*.obj", "*.OBJ" } },
+    };
 
     // An imported model's document is saved onto the model; a generated one to the file it came from, or a picked one.
     private async void OnSave(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
@@ -551,12 +580,32 @@ public partial class ModelEditorView : UserControl
         if (file?.TryGetLocalPath() is { } path && model.Document == document) model.SaveTo(path);
     }
 
+    private static readonly FilePickerFileType[] FbxFiles = { new("FBX") { Patterns = new[] { "*.fbx" } } };
+
+    /// <summary>Where the last export of this session went.</summary>
+    private static string? _exportFolder;
+
+    private async void OnExportFbx(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (_model is not { Document: { } document } model || TopLevel.GetTopLevel(this)?.StorageProvider is not { } storage) return;
+        var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Export FBX", DefaultExtension = "fbx", FileTypeChoices = FbxFiles, ShowOverwritePrompt = true,
+            SuggestedFileName = model.Title.ToLowerInvariant().Replace(' ', '_'),
+            SuggestedStartLocation = _exportFolder == null ? null : await storage.TryGetFolderFromPathAsync(_exportFolder),
+        });
+        // Another document may have been opened while the dialog was up.
+        if (file?.TryGetLocalPath() is not { } path || model.Document != document) return;
+        _exportFolder = System.IO.Path.GetDirectoryName(path);
+        await model.ExportFbx(path);
+    }
+
     private async void OnLoad(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         if (_model is not { } model || TopLevel.GetTopLevel(this)?.StorageProvider is not { } storage) return;
         var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Load model", FileTypeFilter = SpecFiles,
+            Title = "Load model", FileTypeFilter = LoadFiles,
             SuggestedStartLocation = model.SpecsFolder is { } folder ? await storage.TryGetFolderFromPathAsync(folder) : null,
         });
         if (files.Count > 0 && files[0].TryGetLocalPath() is { } path) model.LoadFrom(path);

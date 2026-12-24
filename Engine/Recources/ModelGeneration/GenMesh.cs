@@ -20,6 +20,13 @@ namespace Engine.Recources.ModelGeneration
         public byte[] BoneIndices;
         public Vector4[] BoneWeights;
 
+        /// <summary>The point of the shape each vertex came from.</summary>
+        public int[] PointOf;
+        /// <summary>The geometry file of an imported part, for its weights; else null.</summary>
+        public MeshData Imported;
+        /// <summary>The bones the file's weights refer to, by slot (sides already swapped); null = automatic weights.</summary>
+        public IReadOnlyList<string> Skin;
+
         public int TriangleCount => Indices.Length / 3;
 
         public BoundingBox Bounds()
@@ -75,6 +82,10 @@ namespace Engine.Recources.ModelGeneration
         public readonly List<int[]> Faces = new List<int[]>();
         /// <summary>Per face corner UVs in metres, or null for a box projection.</summary>
         public readonly List<Vector2[]> Uvs = new List<Vector2[]>();
+        /// <summary>Per face corner normals in the shape's own space, for a shape that brings them; else empty.</summary>
+        public readonly List<Vector3[]> Normals = new List<Vector3[]>();
+        /// <summary>Set for an imported shape.</summary>
+        public MeshData Imported;
 
         public int Add(Vector3 point)
         {
@@ -118,6 +129,8 @@ namespace Engine.Recources.ModelGeneration
                 high = Math.Max(high, p.Z);
             }
             if (high - low < 1e-5f) return;
+            // A cut face has no corner normals of its own any more; they are computed.
+            Normals.Clear();
             for (int k = 1; k <= loops; k++) Cut(low + (high - low) * k / (loops + 1));
         }
 
@@ -183,7 +196,7 @@ namespace Engine.Recources.ModelGeneration
         /// Places the shape and computes normals (hard edges split the vertices) and UVs.
         /// <paramref name="scale"/> applies first, so UVs stay in metres.
         /// </summary>
-        public GenMesh Finish(Vector3 scale, Matrix place, float smoothAngle, float uvScale)
+        public GenMesh Finish(Vector3 scale, Matrix place, float smoothAngle, float uvScale, bool givenNormals = true)
         {
             int count = Points.Count;
             var local = new Vector3[count];
@@ -199,6 +212,11 @@ namespace Engine.Recources.ModelGeneration
             var localNormals = new Vector3[Faces.Count];
             var corners = new int[Faces.Count][];
             var faceUvs = new Vector2[Faces.Count][];
+            Vector3[][] given = givenNormals && Normals.Count == Faces.Count && Faces.Count > 0
+                ? new Vector3[Faces.Count][] : null;
+            Matrix turned = given == null ? Matrix.Identity
+                : Matrix.Transpose(Matrix.Invert(Matrix.CreateScale(scale) * place));
+            var pointOf = new List<int>();
             var around = new List<(int face, float weight)>[count];
             for (int f = 0; f < Faces.Count; f++)
             {
@@ -208,6 +226,11 @@ namespace Engine.Recources.ModelGeneration
                 {
                     face = face.Reverse().ToArray();
                     uv = uv?.Reverse().ToArray();
+                }
+                if (given != null)
+                {
+                    Vector3[] own = Normals[f].Select(n => Vector3.Normalize(Vector3.TransformNormal(n, turned))).ToArray();
+                    given[f] = flip ? own.Reverse().ToArray() : own;
                 }
                 corners[f] = face;
                 faceUvs[f] = uv;
@@ -248,7 +271,8 @@ namespace Engine.Recources.ModelGeneration
                 {
                     int point = face[c];
                     Vector3 normal = faceNormals[f];
-                    if (smoothAngle > 0)
+                    if (given != null) normal = given[f][c];
+                    else if (smoothAngle > 0)
                     {
                         Vector3 sum = Vector3.Zero;
                         foreach ((int other, float weight) in around[point])
@@ -267,6 +291,7 @@ namespace Engine.Recources.ModelGeneration
                         positions.Add(world[point]);
                         normals.Add(normal);
                         uvs.Add(uv);
+                        pointOf.Add(point);
                     }
                     triangle[c] = index;
                 }
@@ -287,6 +312,8 @@ namespace Engine.Recources.ModelGeneration
                 Normals = normals.ToArray(),
                 Uvs = uvs.ToArray(),
                 Indices = indices.ToArray(),
+                PointOf = pointOf.ToArray(),
+                Imported = Imported,
             };
         }
 

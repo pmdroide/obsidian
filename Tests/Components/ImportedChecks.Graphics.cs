@@ -23,7 +23,296 @@ internal static class ImportedChecks
     {
         Skeleton(graphics, content, assets);
         Rig(graphics, content, assets);
+        Exchange(graphics, content, assets);
         Console.WriteLine("Imported model checks passed");
+    }
+
+    // FBX exchange: a written or downloaded file arrives in the engine's space, and never over another model.
+    private static void Exchange(GraphicsDevice graphics, ContentManager content, Assets assets)
+    {
+        string root = AssetImporter.LocateEngineContentRoot();
+        string manifest = Path.Combine(root, "Content.mgcb");
+        byte[] before = File.ReadAllBytes(manifest);
+        const string figureKey = "zz_fbx_figure", botKey = "zz_fbx_bot", partsKey = "zz_fbx_parts", owned = "zz_fbx_owned";
+        var importer = new AssetImporter(content, graphics, assets);
+        var scene = new MainSceneLogic();
+        using var physics = new PhysicsSystem(new Vector3(0, 0, -9.81f));
+        scene.Initialize(assets, physics, graphics);
+        scene.Load(content);
+        var bridge = new Engine.Editor.EditorBridge();
+        var hidden = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        typeof(Engine.Editor.EditorBridge).GetMethod("Bind", hidden)!.Invoke(bridge, [scene, new EditorLogic(), assets]);
+        string Import(string file)
+        {
+            string? key = null;
+            bridge.EnqueueImportModel(file, k => key = k ?? "");
+            var timer = Stopwatch.StartNew();
+            while (key == null && timer.Elapsed < TimeSpan.FromMinutes(3))
+                typeof(Engine.Editor.EditorBridge).GetMethod("DrainAndPublish", hidden)!.Invoke(bridge, null);
+            return key ?? "";
+        }
+
+        string folder = Path.Combine(Path.GetTempPath(), "obsidian-exchange-check-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        string ownedFolder = Path.Combine(root, "GameObjects", "Models", owned);
+        try
+        {
+            ModelBuildResult figure = ModelBuilder.Build(File.ReadAllText(Path.Combine(root, "ModelSpecs", "figure.omodel")));
+            SkinningData rig = GeneratedModelFactory.Skeleton(figure.Bones, figure.Spec.Clips);
+            string file = Path.Combine(folder, figureKey + ".fbx");
+            FbxWriter.Write(figure, rig, file);
+            Check(Import(file) == figureKey, "an exported figure imports");
+            BoundingBox box = assets.ImportedSource(figureKey).Bounds(Matrix.Identity), expected = figure.Bounds();
+            Check(Vector3.Distance(box.Min, expected.Min) < 0.001f && Vector3.Distance(box.Max, expected.Max) < 0.001f,
+                $"it keeps its size and stands up: {box.Min} {box.Max}");
+            SkinningData imported = SkinningData.From(assets.FindModel(figureKey).Model);
+            Check(imported is { BoneCount: 22 } && imported.RootTransform == Matrix.Identity &&
+                  imported.Clips.Select(c => c.Name).OrderBy(n => n).SequenceEqual(new[] { "Idle", "Wave" }),
+                "it keeps its bones and clips, with nothing above the root");
+            Matrix[] source = Pose(rig, rig.FindClip("Wave"), rig, 0.4f), got = Pose(imported, imported.FindClip("Wave"), imported, 0.4f);
+            float worst = 0;
+            for (int i = 0; i < rig.BoneCount; i++)
+                worst = Math.Max(worst, Vector3.Distance(source[i].Translation, got[imported.FindBone(rig.BoneNames[i])].Translation));
+            Check(worst < 0.001f, "Wave poses it as before: " + worst);
+
+            file = Path.Combine(folder, botKey + ".fbx");
+            File.Copy(Path.Combine(root, "GameObjects", "Player", "Y Bot.fbx"), file);
+            Check(Import(file) == botKey, "a Mixamo character imports");
+            box = assets.ImportedSource(botKey).Bounds(Matrix.Identity);
+            Check(box.Max.Z - box.Min.Z is > 1.75f and < 1.85f, "a Mixamo character is about 1.8 m tall: " + (box.Max.Z - box.Min.Z));
+            SkinningData bot = SkinningData.From(assets.FindModel(botKey).Model);
+            SkinningData walking = SkinningData.From(content.Load<Model>("GameObjects/Player/Walking"));
+            int hips = Array.FindIndex(bot.BoneNames, n => n.EndsWith("Hips"));
+            AnimationClip walk = walking.FindClip("");
+            for (int i = 0; i < 10; i++)
+            {
+                float z = Pose(bot, walk, walking, walk.Duration * i / 10)[hips].Translation.Z;
+                Check(z is > 0.85f and < 1.05f, "Walking keeps the hips at their height: " + z);
+            }
+
+            file = Path.Combine(folder, partsKey + ".fbx");
+            File.Copy(Path.Combine(AppContext.BaseDirectory, "Fixtures", "parts.fbx"), file);
+            Check(Import(file) == partsKey, "a static file of separate parts imports");
+            ImportedModel parts = assets.ImportedSource(partsKey);
+            foreach (var (name, min, max) in new[]
+                     {
+                         ("base", new Vector3(-0.5f, -0.5f, 0), new Vector3(0.5f, 0.5f, 1)),
+                         ("far", new Vector3(2, -0.5f, 1.5f), new Vector3(4, 0.5f, 2.5f)),
+                         ("child", new Vector3(2, 0.5f, 1.5f), new Vector3(4, 1.5f, 2.5f)),
+                         ("mirror", new Vector3(-3.5f, -0.5f, 0.5f), new Vector3(-2.5f, 0.5f, 1.5f)),
+                     })
+            {
+                var points = parts.Parts.Where(p => p.Mesh.Part == name).SelectMany(p => p.Mesh.Positions).ToList();
+                Check(points.Count > 0, "there is a part " + name);
+                BoundingBox at = BoundingBox.CreateFromPoints(points);
+                Check(Vector3.Distance(at.Min, min) < 0.001f && Vector3.Distance(at.Max, max) < 0.001f,
+                    $"'{name}' is where it was in the file: {at.Min} {at.Max}");
+            }
+
+            // A key that a generated model owns is never written into.
+            Directory.CreateDirectory(ownedFolder);
+            string spec = Path.Combine(ownedFolder, owned + ".omodel");
+            File.WriteAllText(spec, "{}");
+            file = Path.Combine(folder, owned + ".fbx");
+            FbxWriter.Write(figure, rig, file);
+            Check(Import(file) == owned + "_2" && Directory.GetFiles(ownedFolder).SequenceEqual(new[] { spec }) &&
+                  File.ReadAllText(spec) == "{}", "a generated model's folder is left alone");
+            Check(Import(file) == owned + "_2", "importing the file again replaces its own import");
+
+            LoadedIntoTheModelEditor(bridge, root, folder, manifest, figureKey);
+        }
+        finally
+        {
+            foreach (string key in new[] { figureKey, botKey, partsKey, owned + "_2" })
+            {
+                assets.UnregisterModel(key);
+                importer.DeleteModelContent(key);
+            }
+            if (Directory.Exists(ownedFolder)) Directory.Delete(ownedFolder, true);
+            File.WriteAllBytes(manifest, before);
+            Directory.Delete(folder, true);
+        }
+    }
+
+    // Load in the Model Editor: the file becomes an ordinary document that moves as the file did.
+    private static void LoadedIntoTheModelEditor(Engine.Editor.EditorBridge bridge, string root, string folder,
+        string manifest, string figureKey)
+    {
+        var hidden = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        byte[] before = File.ReadAllBytes(manifest);
+        string[] Temps() => Directory.GetDirectories(Path.GetTempPath(), "obsidian-load-*");
+        int temps = Temps().Length;
+
+        ConvertedModel Wait(Action<Action<ConvertedModel, string>> start)
+        {
+            ConvertedModel? result = null;
+            string? error = null;
+            start((model, failed) => (result, error) = (model, failed ?? ""));
+            var timer = Stopwatch.StartNew();
+            while (error == null && timer.Elapsed < TimeSpan.FromMinutes(3))
+            {
+                typeof(Engine.Editor.EditorBridge).GetMethod("DrainAndPublish", hidden)!.Invoke(bridge, null);
+                Thread.Sleep(5);
+            }
+            Check(result != null, "the file loads: " + error);
+            return result!;
+        }
+        string side = Path.Combine(folder, "side" + PaintFiles.FolderExtension);
+        ConvertedModel Load(string file) => Wait(done => bridge.EnqueueReadModelFile(file, side, done));
+        ModelBuildResult Built(ConvertedModel model)
+        {
+            ModelBuildResult build = ModelBuilder.Build(model.Text);
+            Check(build.Ok, "the loaded document builds: " + string.Join("; ", build.Errors));
+            return build;
+        }
+
+        // The exported figure comes back the same size, with the same weights, moving the same way.
+        ModelBuildResult figure = ModelBuilder.Build(File.ReadAllText(Path.Combine(root, "ModelSpecs", "figure.omodel")));
+        ConvertedModel loaded = Load(Path.Combine(folder, figureKey + ".fbx"));
+        ModelBuildResult back = Built(loaded);
+        Check(Vector3.Distance(back.Bounds().Min, figure.Bounds().Min) < 0.001f &&
+              Vector3.Distance(back.Bounds().Max, figure.Bounds().Max) < 0.001f, "a loaded figure keeps its size: " + loaded.Summary);
+        SameMotion(figure, back, "Wave", 0.001f, 0.01f);
+
+        // Changing it and reading it back is the same text, and twice the size is twice the size.
+        var json = (System.Text.Json.Nodes.JsonObject)System.Text.Json.Nodes.JsonNode.Parse(loaded.Text)!;
+        Check(ModelTransform.Applies(json), "a loaded model can be scaled");
+        foreach (var (key, value) in ModelTransform.Apply(json, 2, Vector3.Zero, side).ToList())
+            json[key] = value!.DeepClone();
+        ModelBuildResult doubled = ModelBuilder.Build(json.ToJsonString());
+        Check(doubled.Ok && Math.Abs(doubled.Bounds().Max.Z - back.Bounds().Max.Z * 2) < 0.002f, "scaling it doubles it");
+
+        Built(Wait(done => bridge.EnqueueMakeEditable(figureKey, null, side, done)));
+
+        // A downloaded clip moves its joints where the file did.
+        string walkingFile = Path.Combine(root, "GameObjects", "Player", "Walking.fbx");
+        ModelBuildResult walking = Built(Load(walkingFile));
+        Check(walking.Spec.Clips.Count > 0 && walking.Bones.Count > 20, "Walking brings its skeleton and clip");
+
+        // Paint comes across as a picture on each painted part.
+        ModelBuildResult chest = ModelBuilder.Build(File.ReadAllText(Path.Combine(root, "ModelSpecs", "chest_pixel.omodel")));
+        string chestFile = Path.Combine(folder, "chest.fbx");
+        FbxWriter.Write(chest, null, chestFile);
+        ModelBuildResult painted = Built(Load(chestFile));
+        PaintImages? images = painted.Textures(new[] { side }), original = chest.Textures();
+        Check(images != null && original != null, "a painted model keeps its pictures");
+        Check(Vector3.Distance(painted.Bounds().Min, chest.Bounds().Min) < 0.001f &&
+              Vector3.Distance(painted.Bounds().Max, chest.Bounds().Max) < 0.001f, "a loaded static model stands the same way");
+        Check(Matching(chest, original!, painted, images!) >= 90, "the picture lands where it was painted");
+
+        Check(File.ReadAllBytes(manifest).SequenceEqual(before), "loading leaves Content.mgcb alone");
+        Check(Temps().Length == temps, "loading leaves no temporary folder");
+    }
+
+    private static Vector3[] Skinned(GenMesh mesh, SkinningData skeleton, Matrix[] pose) =>
+        mesh.Positions.Select((p, v) =>
+        {
+            Vector4 w = mesh.BoneWeights[v];
+            var result = Vector3.Zero;
+            for (int k = 0; k < 4; k++)
+            {
+                int bone = mesh.BoneIndices[v * 4 + k];
+                float weight = k == 0 ? w.X : k == 1 ? w.Y : k == 2 ? w.Z : w.W;
+                if (weight > 0) result += weight * Vector3.Transform(p, skeleton.InverseBindPose[bone] * pose[bone]);
+            }
+            return result;
+        }).ToArray();
+
+    private static void SameMotion(ModelBuildResult source, ModelBuildResult loaded, string clip, float metres, float weights)
+    {
+        SkinningData a = GeneratedModelFactory.Skeleton(source.Bones, source.Spec.Clips),
+            b = GeneratedModelFactory.Skeleton(loaded.Bones, loaded.Spec.Clips);
+        static (int, int, int) At(Vector3 p) => ((int)MathF.Round(p.X * 500), (int)MathF.Round(p.Y * 500), (int)MathF.Round(p.Z * 500));
+        foreach (float time in new[] { 0.2f, 0.4f, 0.9f })
+        {
+            var expected = new Dictionary<(int, int, int), List<(Vector3 rest, Vector3 posed, GenMesh mesh, int vertex)>>();
+            Matrix[] pose = Pose(a, a.FindClip(clip), a, time);
+            foreach (GenMesh mesh in source.Meshes)
+            {
+                Vector3[] posed = Skinned(mesh, a, pose);
+                for (int v = 0; v < posed.Length; v++)
+                {
+                    if (!expected.TryGetValue(At(mesh.Positions[v]), out var list)) expected[At(mesh.Positions[v])] = list = new();
+                    list.Add((mesh.Positions[v], posed[v], mesh, v));
+                }
+            }
+            pose = Pose(b, b.FindClip(clip), b, time);
+            foreach (GenMesh mesh in loaded.Meshes)
+            {
+                Vector3[] posed = Skinned(mesh, b, pose);
+                for (int v = 0; v < posed.Length; v++)
+                {
+                    float best = float.MaxValue, off = float.MaxValue;
+                    var (x, y, z) = At(mesh.Positions[v]);
+                    for (int dx = -1; dx <= 1; dx++)
+                    for (int dy = -1; dy <= 1; dy++)
+                    for (int dz = -1; dz <= 1; dz++)
+                    {
+                        if (!expected.TryGetValue((x + dx, y + dy, z + dz), out var list)) continue;
+                        foreach (var one in list)
+                        {
+                            float distance = Vector3.Distance(one.posed, posed[v]);
+                            if (distance >= best || Vector3.Distance(one.rest, mesh.Positions[v]) > 0.001f) continue;
+                            best = distance;
+                            off = 0;
+                            for (int bone = 0; bone < loaded.Bones.Count; bone++)
+                            {
+                                int there = a.FindBone(loaded.Bones[bone].Name);
+                                off = Math.Max(off, Math.Abs(RigWeights.WeightOf(mesh, v, bone) -
+                                                             RigWeights.WeightOf(one.mesh, one.vertex, there)));
+                            }
+                        }
+                    }
+                    Check(best < metres, $"'{mesh.Part}' moves as before at {time} s: {best}");
+                    Check(off < weights, $"'{mesh.Part}' keeps its weights: {off}");
+                }
+            }
+        }
+    }
+
+    // Of 100 places on the surface, how many have the colour they had.
+    private static int Matching(ModelBuildResult source, PaintImages sourceImages, ModelBuildResult loaded, PaintImages images)
+    {
+        static IEnumerable<(Vector3 at, Vector2 uv)> Middles(ModelBuildResult build) => build.Meshes.SelectMany(m =>
+            Enumerable.Range(0, m.Indices.Length / 3).Select(t =>
+            {
+                int i = m.Indices[t * 3], j = m.Indices[t * 3 + 1], k = m.Indices[t * 3 + 2];
+                // Not the middle, which in a model of squares falls on pixel edges. The corners are put in one order first,
+                // as the file may start a triangle at another one.
+                var order = new[] { i, j, k }.OrderBy(v => MathF.Round(m.Positions[v].X, 3))
+                    .ThenBy(v => MathF.Round(m.Positions[v].Y, 3)).ThenBy(v => MathF.Round(m.Positions[v].Z, 3)).ToArray();
+                (i, j, k) = (order[0], order[1], order[2]);
+                return (m.Positions[i] * 0.527f + m.Positions[j] * 0.312f + m.Positions[k] * 0.161f,
+                    m.Uvs[i] * 0.527f + m.Uvs[j] * 0.312f + m.Uvs[k] * 0.161f);
+            }));
+        static Color Sample(PaintImages image, Vector2 uv) =>
+            image.Base[Math.Clamp((int)(uv.Y * image.Height), 0, image.Height - 1) * image.Width +
+                       Math.Clamp((int)(uv.X * image.Width), 0, image.Width - 1)];
+
+        var was = Middles(source).ToList();
+        var now = Middles(loaded).ToList();
+        int good = 0;
+        for (int n = 0; n < 100; n++)
+        {
+            var (at, uv) = now[n * now.Count / 100];
+            var near = was.Where(w => Vector3.DistanceSquared(w.at, at) < 1e-6f).ToList();
+            Color color = Sample(images, uv);
+            if (near.Any(w =>
+                {
+                    Color expected = Sample(sourceImages, w.uv);
+                    return Math.Abs(expected.R - color.R) + Math.Abs(expected.G - color.G) + Math.Abs(expected.B - color.B) < 40;
+                })) good++;
+        }
+        Console.WriteLine($"  picture: {good} of 100 places match");
+        return good;
+    }
+
+    private static Matrix[] Pose(SkinningData skeleton, AnimationClip clip, SkinningData clipSkeleton, float time)
+    {
+        var player = new AnimationPlayer(skeleton);
+        player.SetClip(clip, clipSkeleton);
+        player.Evaluate(time);
+        return player.BoneTransforms;
     }
 
     // 7.1: an FBX keeps the skeleton and clips it brings, also one imported before that was so.

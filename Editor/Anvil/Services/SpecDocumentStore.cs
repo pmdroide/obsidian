@@ -32,6 +32,10 @@ public static class SpecDocumentStore
 
     public static SpecDocument OpenModel(string text, string author, string? filePath = null)
     {
+        // The check reads geometry and clip files, so their folders have to be known before it runs.
+        if (filePath != null) MeshFiles.Register(PaintFiles.FolderOf(filePath));
+        if (Directory.Exists(RecoveryDirectory))
+            MeshFiles.Register(Directory.GetDirectories(RecoveryDirectory, "*" + PaintFiles.FolderExtension));
         var document = new SpecDocument(ModelSpecAdapter.Instance, text, filePath, author: author)
             { RecoveryDirectory = RecoveryDirectory };
         document.Changed += (d, revision, ids) => Changed?.Invoke(d, revision, ids);
@@ -93,6 +97,8 @@ public static class SpecDocumentStore
         }
         if (Directory.Exists(RecoveryDirectory))
             folders.AddRange(Directory.GetDirectories(RecoveryDirectory, "*" + PaintFiles.FolderExtension));
+        // Geometry and clip files sit beside the brush pictures.
+        MeshFiles.Register(folders);
         return folders;
     }
 
