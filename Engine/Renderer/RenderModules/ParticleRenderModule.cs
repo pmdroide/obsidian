@@ -215,7 +215,13 @@ public sealed class ParticleRenderModule : IDisposable
             Set("SoftParticles", Finite(renderer.SoftParticles, 0.3f, 0, 100));
             Set("CameraFade", Finite(renderer.CameraFade, 0.5f, 0, 100));
             _shader.CurrentTechnique.Passes[0].Apply();
-            graphics.SetVertexBuffers(new VertexBufferBinding(_quad, 0, 0), new VertexBufferBinding(_instances, batch.Offset, 1));
+            int firstInstance = batch.Offset;
+#if DX12
+            // MonoGame 3.8.6.1 adds a binding's vertex offset to the buffer address as bytes, so bind each batch from 0.
+            _instances.SetData(_data, batch.Offset, batch.Count, SetDataOptions.Discard);
+            firstInstance = 0;
+#endif
+            graphics.SetVertexBuffers(new VertexBufferBinding(_quad, 0, 0), new VertexBufferBinding(_instances, firstInstance, 1));
             graphics.DrawInstancedPrimitives(PrimitiveType.TriangleList, 0, 0, 2, batch.Count);
             LastParticleCount += batch.Count;
             LastSystemCount++;

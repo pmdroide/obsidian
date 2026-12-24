@@ -100,7 +100,7 @@ Against the DirectX 11 pictures in `reference/p1` (mean difference out of 255, t
 |---|---|---|---|
 | godrays | 0.5 | materials | 1.8 |
 | glass | 0.9 | animation | 2.6 |
-| source2 | 0.9 | particles | 4.7 to 7.9 (effects missing) |
+| source2 | 0.9 | particles | 1.4 (was 4.7 to 7.9 before the vertex offset fix) |
 | lookdev | 1.2 | uishowcase | 7.8 (stripes in the background) |
 | menu | 1.3 | foliage, water | 30, 57 (geometry black) |
 
@@ -111,6 +111,8 @@ Black geometry (`FoliageTest`, 1280x720):
 - Depends on the frame number, the same every run: correct at 120 and 180 frames, black at 300, correct or partly correct at others.
 - At 300 frames every geometry pixel reaching temporal anti-aliasing is invalid (NaN or infinity); the sky is fine.
 - Turning off screen-space reflections or anti-aliasing avoids it. The G-buffer, sun, shadows and HDR view are correct.
+- Turning off the froxel passes (`g_FroxelsEnabled`) also avoids it; turning off only the fog composite (`g_FroxelFogEnabled`) does not.
+- Any edit to `DeferredCompose.fx` that tests its inputs for NaN makes it go away without flagging a pixel, so the shader itself may not be at fault.
 - Filtering NaN out of the reflection shader's output does not help, so the source is elsewhere. Not found.
 
 Next: find the pass that first produces the invalid value, ideally with the D3D12 debug layer (needs the Windows "Graphics Tools" optional feature and `MGG_EnableDebugLayer`).

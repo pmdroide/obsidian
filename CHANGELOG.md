@@ -5,7 +5,8 @@
 Phase 5 of `Docs/Research/MonoGameUpgrade/PLAN.md`, not finished. DirectX 11 shaders are unchanged.
 
 - DirectX 12 now builds and draws: samplers for `Load`-only textures, missing shader parameters, `SV_Position` outputs and the full-screen triangle are handled.
-- Still broken: black geometry after a few hundred frames in some scenes, a crash in `WeatherTest`, missing particles. Recorded in `ISSUES.md` and `PROGRESS.md`.
+- Fixed missing particles on DirectX 12: MonoGame reads a vertex binding's offset as bytes.
+- Still broken: black geometry after a few hundred frames in some scenes, a crash in `WeatherTest`, stripes in `UIShowcase`. Recorded in `ISSUES.md` and `PROGRESS.md`.
 - Version: Obsidian 1.38.3.
 
 - Claude

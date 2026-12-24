@@ -1,7 +1,7 @@
 # Current Issues
 
 - `--shot` runs on 2026-12-22 (commit 760b037) crashed: `isosphere.sdft` in use by another process while saving a distance field (two instances at once); `cube.sdft` folder not found when `Engine.exe` was started from the repository root; `TypeInitializationException` in `Engine.Recources.Shaders` three times (cause not examined). An Anvil null reference on 2026-12-21 was not examined either.
-- The DirectX 12 backend (`-p:ObsidianBackend=DX12`) is not usable: geometry turns black after a few hundred frames in some scenes, `WeatherTest` crashes and makes the NVIDIA driver report errors, and some particles are missing. See `Docs/Research/MonoGameUpgrade/PROGRESS.md`.
+- The DirectX 12 backend (`-p:ObsidianBackend=DX12`) is not usable: geometry turns black after a few hundred frames in some scenes, `WeatherTest` crashes and makes the NVIDIA driver report errors, and the `UIShowcase` background has stripes. See `Docs/Research/MonoGameUpgrade/PROGRESS.md`.
 - The Vulkan backend (`-p:ObsidianBackend=Vulkan`) shows a black window and makes the NVIDIA driver report errors (`nvlddmkm` 153). Do not run it except to debug it. See `Docs/Research/MonoGameUpgrade/PROGRESS.md`.
 
 - A `Content.mgcb` of your own that still says `/importer:FbxImporter` for an `.fbx` builds, but on MonoGame 3.8.6.1 a static Z-up file loses its root rotation. Change the line to `ObsidianFbxImporter`.
