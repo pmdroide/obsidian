@@ -15,7 +15,9 @@ namespace Anvil.ViewModels;
 /// <summary>Paint mode: the brush and the layers. Every change is an operation on the same document.</summary>
 public partial class ModelEditorViewModel
 {
-    [ObservableProperty] private bool _paintMode;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsPartMode))]
+    private bool _paintMode;
     [ObservableProperty] private bool _flatTexture;
 
     public PaintTool PaintTool = PaintTool.Brush;
@@ -37,6 +39,7 @@ public partial class ModelEditorViewModel
 
     partial void OnPaintModeChanged(bool value)
     {
+        if (value) RigMode = false;
         if (value) PaintPart = Selection.LastOrDefault() ?? PaintPart;
         if (Document != null) Preview(Document.Text);
         PushOptions();

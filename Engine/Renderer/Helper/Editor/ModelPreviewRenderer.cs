@@ -16,7 +16,7 @@ namespace Engine.Renderer.Helper
     public sealed partial class ModelPreviewRenderer : IDisposable
     {
         public static readonly string[] Views =
-            { "front", "back", "left", "right", "top", "iso", "iso_back", "sheet", "texture", "texture_grid" };
+            { "front", "back", "left", "right", "top", "iso", "iso_back", "sheet", "texture", "texture_grid", "rig", "bend" };
 
         private readonly GraphicsDevice _graphics;
         private readonly object _sync = new object();
@@ -48,6 +48,8 @@ namespace Engine.Renderer.Helper
         {
             lock (_sync)
             {
+                // The posed copy belongs to the old buffers; the pose itself is kept by bone name.
+                if (_model != model) ReleasePose();
                 if (_ownsModel && _model != null && _model != model) GeneratedModelFactory.Dispose(_model);
                 _model = model;
                 _build = build;
@@ -55,6 +57,7 @@ namespace Engine.Renderer.Helper
                 ResetPaint();
                 _bounds = build != null && build.Meshes.Count > 0 ? build.Bounds()
                     : model?.BoundingBox ?? new BoundingBox(new Vector3(-0.5f), new Vector3(0.5f));
+                Pose();
                 _dirty = true;
             }
         }
@@ -184,6 +187,7 @@ namespace Engine.Renderer.Helper
         {
             lock (_sync)
             {
+                Advance();
                 if (!_dirty || !Visible || _model == null) return;
                 _dirty = false;
                 int width = Width(_options), height = Height(_options);
@@ -229,6 +233,12 @@ namespace Engine.Renderer.Helper
                     Wireframe = false, Normals = false, Bounds = false, Grid = true, Pivot = true, ScaleFigure = false,
                     Highlight = highlight ?? Array.Empty<string>(),
                 };
+                if (view.StartsWith("clip:", StringComparison.Ordinal))
+                    return ClipView(view.Substring(5), size, options with { Highlight = Array.Empty<string>() }) is { } moments
+                        ? Encode(moments, size) : null;
+                if (view is "rig" or "bend")
+                    return _build == null || _build.Bones.Count == 0 ? null
+                        : Encode(view == "rig" ? RigView(size, options) : BendView(size, options with { Highlight = Array.Empty<string>() }), size);
                 if (view is "texture" or "texture_grid")
                     return _build?.Paint == null ? null : Encode(TextureView(size, view == "texture_grid"), size);
                 if (view != "sheet") return Encode(View(view, size, options), size);
@@ -251,7 +261,7 @@ namespace Engine.Renderer.Helper
             }
         }
 
-        private Color[] View(string view, int size, ModelPreviewOptions options)
+        private Color[] View(string view, int size, ModelPreviewOptions options, bool labels = true)
         {
             (float yaw, float pitch, bool orthographic) = view switch
             {
@@ -281,10 +291,10 @@ namespace Engine.Renderer.Helper
             };
             BitmapText.Draw(pixels, size, size, 6, size - 7 * scale - 6, measure, new Color(255, 214, 120), scale);
 
-            if (!orthographic && _build != null)
+            if (!orthographic && labels && _build != null)
             {
                 Matrix viewProjection = camera.View * camera.Projection;
-                var labels = new List<Rectangle>();
+                var placed = new List<Rectangle>();
                 foreach (GenMesh mesh in _build.Meshes.Take(24))
                 {
                     BoundingBox b = mesh.Bounds();
@@ -293,8 +303,8 @@ namespace Engine.Renderer.Helper
                     var label = new Rectangle((int)centre.Value.X - BitmapText.Width(mesh.Part, 1) / 2,
                         (int)centre.Value.Y - 3, BitmapText.Width(mesh.Part, 1), 7);
                     // Parts around one centre would print over each other: move down until there is room.
-                    for (int tries = 0; tries < 6 && labels.Any(l => l.Intersects(label)); tries++) label.Y += 12;
-                    labels.Add(label);
+                    for (int tries = 0; tries < 6 && placed.Any(l => l.Intersects(label)); tries++) label.Y += 12;
+                    placed.Add(label);
                     BitmapText.Draw(pixels, size, size, label.X, label.Y, mesh.Part, Color.White, 1);
                 }
             }
@@ -411,7 +421,8 @@ namespace Engine.Renderer.Helper
 
             _graphics.RasterizerState = RasterizerState.CullCounterClockwise;
             _graphics.SamplerStates[0] = SamplerState.LinearWrap;
-            DrawModel(camera, options, false);
+            if (ShowsWeights(options)) DrawWeights(camera, options);
+            else DrawModel(camera, options, false);
             if (options.Wireframe)
             {
                 _graphics.RasterizerState = _wireframe;
@@ -491,6 +502,7 @@ namespace Engine.Renderer.Helper
                     float roughness = material?.Roughness ?? 0.6f;
                     float metallic = material?.Metallic ?? 0;
                     if (dimmed) color *= 0.25f;
+                    color *= options.Brightness;
                     _surface.DiffuseColor = wireframe ? new Vector3(0.05f) : color * (1 - metallic * 0.35f);
                     _surface.SpecularColor = Vector3.Lerp(new Vector3(0.6f), color, metallic) * (1 - roughness) * (dimmed ? 0.2f : 1);
                     _surface.SpecularPower = 4 + (1 - roughness) * (1 - roughness) * 120;
@@ -502,7 +514,7 @@ namespace Engine.Renderer.Helper
                     _graphics.SamplerStates[0] = !painted ? SamplerState.LinearWrap
                         : _build.Paint.Texture.Pixel ? SamplerState.PointClamp : SamplerState.LinearClamp;
 
-                    _graphics.SetVertexBuffer(part.VertexBuffer);
+                    _graphics.SetVertexBuffer(_poseSkin?.Resolve(part.VertexBuffer) ?? part.VertexBuffer);
                     _graphics.Indices = part.IndexBuffer;
                     foreach (EffectPass pass in _surface.CurrentTechnique.Passes)
                     {
@@ -597,6 +609,7 @@ namespace Engine.Renderer.Helper
         public void Dispose()
         {
             SetModel(null, null, false);
+            ReleasePose();
             _target?.Dispose();
             _surface?.Dispose();
             _lines?.Dispose();

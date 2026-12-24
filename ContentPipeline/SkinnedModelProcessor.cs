@@ -29,7 +29,8 @@ namespace Obsidian.ContentPipeline
             string source = input.Identity?.SourceFilename;
             // Animation-only files (Mixamo "Without Skin"): no mesh skin marks the bones, so the
             // importer leaves the rig as plain nodes. The nodes the clips animate become the skeleton.
-            if (skeleton == null && IsFbx(source)) skeleton = PromoteAnimatedNodes(input, source, context);
+            // A file with meshes is left alone: promoting an animated door or fan would turn its meshes into bones.
+            if (skeleton == null && IsFbx(source) && !HasMesh(input)) skeleton = PromoteAnimatedNodes(input, source, context);
             if (skeleton == null)
             {
                 context.Logger.LogWarning(null, input.Identity, "No skeleton found; building as a static model.");
@@ -68,6 +69,8 @@ namespace Obsidian.ContentPipeline
             model.Tag = data;
             return model;
         }
+
+        private static bool HasMesh(NodeContent node) => node is MeshContent || node.Children.Any(HasMesh);
 
         private static bool IsFbx(string path) => string.Equals(Path.GetExtension(path), ".fbx", StringComparison.OrdinalIgnoreCase);
 

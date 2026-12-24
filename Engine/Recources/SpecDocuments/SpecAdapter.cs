@@ -23,6 +23,17 @@ namespace Engine.Recources.SpecDocuments
         /// <summary>Errors block an edit, warnings do not.</summary>
         public abstract SpecCheck Check(string json);
 
+        /// <summary>Operations of this format beyond the common ones.</summary>
+        public virtual IEnumerable<string> ExtraOps => Array.Empty<string>();
+
+        /// <summary>Runs one of the <see cref="ExtraOps"/> on <paramref name="root"/>; false when it is not one.
+        /// Adds the IDs it changes to <paramref name="touched"/>; throws <see cref="ArgumentException"/>.</summary>
+        public virtual bool TryRun(string op, JsonObject fields, JsonObject root, ISet<string> touched) => false;
+
+        /// <summary>Things outside the list that are tracked on their own for conflicts.</summary>
+        public virtual IEnumerable<(string id, JsonObject item)> ExtraItems(JsonObject root) =>
+            Array.Empty<(string, JsonObject)>();
+
         /// <summary>The IDs of other items this one is placed against.</summary>
         public abstract IEnumerable<string> References(JsonObject item);
 

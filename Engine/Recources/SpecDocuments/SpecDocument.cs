@@ -23,7 +23,7 @@ namespace Engine.Recources.SpecDocuments
         public const string Invalid = "INVALID";
         private const int HistoryLimit = 100;
         /// <summary>Stands for the top-level fields in conflict checks.</summary>
-        private const string DocumentItem = "$document";
+        public const string DocumentItem = "$document";
 
         private readonly object _sync = new object();
         private readonly Dictionary<string, int> _changedAt = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -78,6 +78,16 @@ namespace Engine.Recources.SpecDocuments
                 string temp = FilePath + ".tmp";
                 File.WriteAllText(temp, Text, new UTF8Encoding(false));
                 File.Move(temp, FilePath, overwrite: true);
+                IsDirty = false;
+                DeleteRecovery();
+            }
+        }
+
+        /// <summary>The work is kept somewhere other than <see cref="FilePath"/>, such as an imported asset.</summary>
+        public void MarkSaved()
+        {
+            lock (_sync)
+            {
                 IsDirty = false;
                 DeleteRecovery();
             }
@@ -371,6 +381,11 @@ namespace Engine.Recources.SpecDocuments
                 }
                 string list = Key(root, Adapter.ListField);
                 if (list != null) root.Remove(list);
+                foreach (var (id, item) in Adapter.ExtraItems(root).ToList())
+                {
+                    items[id] = item.ToJsonString();
+                    (item.Parent as JsonArray)?.Remove(item);
+                }
                 items[DocumentItem] = root.ToJsonString();
                 return items;
             }
@@ -436,8 +451,10 @@ namespace Engine.Recources.SpecDocuments
                     case "replace": Replace(op); break;
                     case "layer" when _adapter.LayerField != null: Layer(op); break;
                     default:
+                        if (_adapter.TryRun(name, op, Root, _touched)) break;
                         throw new OpException("unknown op '" + name + "'" + SpecReader.DidYouMean(name, new[]
-                            { "add", "set", "move", "duplicate", "remove", "rename", "reparent", "document", "replace", "layer" }), "op");
+                                { "add", "set", "move", "duplicate", "remove", "rename", "reparent", "document", "replace", "layer" }
+                            .Concat(_adapter.ExtraOps)), "op");
                 }
             }
 

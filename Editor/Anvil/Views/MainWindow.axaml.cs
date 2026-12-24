@@ -585,6 +585,12 @@ public partial class MainWindow : Window
         vm.ModelEditor.OpenModelKey(key);
     }
 
+    private void AssetReimportSkeleton_Click(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel vm) return;
+        if ((sender as Control)?.DataContext is AssetNode { ModelKey: { } key }) vm.ReimportWithSkeleton(key);
+    }
+
     private void AssetNewModel_Click(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not MainWindowViewModel vm) return;

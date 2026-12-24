@@ -879,7 +879,7 @@
                                     <TabStrip.ItemTemplate>
                                         <DataTemplate x:DataType="m:WorkspaceTabViewModel">
                                             <StackPanel Orientation="Horizontal" Spacing="6">
-                                                <TextBlock Text="{Binding Title}" FontSize="12" VerticalAlignment="Center"
+                                                <TextBlock Text="{Binding DisplayTitle}" FontSize="12" VerticalAlignment="Center"
                                                            Foreground="{Binding $parent[TabStripItem].Foreground}" />
                                                 <Ellipse Width="6" Height="6" Fill="{StaticResource AnvilPrimaryBrush}"
                                                          IsVisible="{Binding HasActivity}" VerticalAlignment="Center"
@@ -3078,6 +3078,11 @@
                                                     </Grid>
                                                     <CheckBox Content="Loop" IsChecked="{Binding Loop, Mode=TwoWay}" FontSize="11" />
                                                     <CheckBox Content="In Place" IsChecked="{Binding InPlace, Mode=TwoWay}" FontSize="11" />
+                                                    <Grid ColumnDefinitions="80,*" ColumnSpacing="8" ToolTip.Tip="New poses per second, each held until the next, for a choppy low-frame-rate look (8-12); 0 is smooth">
+                                                        <TextBlock Grid.Column="0" Text="Frame Rate" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding FrameRate, Mode=TwoWay}"
+                                                                       Minimum="0" Maximum="60" Increment="1" FormatString="0.##" />
+                                                    </Grid>
                                                     <TextBlock Text="Actions" FontSize="11" FontWeight="SemiBold" Margin="0,4,0,0" />
                                                     <ItemsControl ItemsSource="{Binding Actions}">
                                                         <ItemsControl.ItemTemplate>
@@ -3161,6 +3166,79 @@
                                                                        Minimum="0" Maximum="1" Increment="0.05" FormatString="0.##" />
                                                     </Grid>
                                                     <CheckBox Content="Active on Start" IsChecked="{Binding ActiveOnStart, Mode=TwoWay}" FontSize="11" />
+                                                </StackPanel>
+                                            </Expander>
+                                        </DataTemplate>
+                                        <DataTemplate DataType="m:IkComponentViewModel" x:DataType="m:IkComponentViewModel">
+                                            <Expander Theme="{StaticResource InspectorComponent}" IsExpanded="True">
+                                                <Expander.Header>
+                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                        <controls:LucideIcon Icon="Footprints" />
+                                                        <TextBlock Text="{Binding DisplayName}" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                        <controls:HelpButton Description="Inverse kinematics on top of the Animator during Play: feet on the ground, a hand reaching for a gameobject, a head looking at it. It needs a playing Animator and ground with a Physics component. A limp ragdoll takes over." />
+                                                    </StackPanel>
+                                                </Expander.Header>
+                                                <StackPanel Spacing="8" Margin="12,8,12,12">
+                                                    <CheckBox Content="Enabled" IsChecked="{Binding Enabled, Mode=TwoWay}" FontSize="11" />
+                                                    <Grid ColumnDefinitions="72,*" ColumnSpacing="8">
+                                                                            <TextBlock Grid.Column="0" Text="Blend (s)" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                                            <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding BlendTime, Mode=TwoWay}" Minimum="0" Maximum="5" Increment="0.05" FormatString="0.##" />
+                                                                        </Grid>
+                                                    <ItemsControl ItemsSource="{Binding Goals}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate DataType="m:IkGoalViewModel" x:DataType="m:IkGoalViewModel">
+                                                                <Border Background="{StaticResource AnvilInputBackgroundBrush}" BorderBrush="{StaticResource AnvilBorderBrush}"
+                                                                        BorderThickness="1" CornerRadius="4" Padding="8" Margin="0,0,0,6">
+                                                                    <StackPanel Spacing="6">
+                                                                        <Grid ColumnDefinitions="*,Auto">
+                                                                            <TextBlock Text="{Binding Title}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                                            <Button Grid.Column="1" Command="{Binding RemoveCommand}" ToolTip.Tip="Remove this goal" AutomationProperties.Name="Remove goal"><controls:LucideIcon Icon="Trash2" /></Button>
+                                                                        </Grid>
+                                                                        <Grid ColumnDefinitions="72,*" ColumnSpacing="8">
+                                                                            <TextBlock Grid.Column="0" Text="Bone" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                                            <TextBox Grid.Column="1" Classes="field" Text="{Binding Bone, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" PlaceholderText="{Binding BoneHint}" />
+                                                                        </Grid>
+                                                                        <Grid ColumnDefinitions="72,*" ColumnSpacing="8" IsVisible="{Binding HasTarget}">
+                                                                            <TextBlock Grid.Column="0" Text="Target" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                                            <TextBox Grid.Column="1" Classes="field" Text="{Binding Target, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" PlaceholderText="Gameobject name or Camera" />
+                                                                        </Grid>
+                                                                        <Grid ColumnDefinitions="72,*" ColumnSpacing="8">
+                                                                            <TextBlock Grid.Column="0" Text="Weight" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                                            <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding Weight, Mode=TwoWay}" Minimum="0" Maximum="1" Increment="0.05" FormatString="0.##" />
+                                                                        </Grid>
+                                                                        <StackPanel Spacing="6" IsVisible="{Binding IsFeet}">
+                                                                            <Grid ColumnDefinitions="72,*" ColumnSpacing="8">
+                                                                            <TextBlock Grid.Column="0" Text="Step (m)" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                                            <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding StepHeight, Mode=TwoWay}" Minimum="0" Maximum="2" Increment="0.05" FormatString="0.##" />
+                                                                        </Grid>
+                                                                            <Grid ColumnDefinitions="72,*" ColumnSpacing="8">
+                                                                            <TextBlock Grid.Column="0" Text="Sole (m)" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                                            <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding SoleHeight, Mode=TwoWay}" Minimum="-0.5" Maximum="0.5" Increment="0.01" FormatString="0.##" />
+                                                                        </Grid>
+                                                                            <CheckBox Content="Turn feet to the ground" IsChecked="{Binding TurnFeet, Mode=TwoWay}" FontSize="11" />
+                                                                            <CheckBox Content="Lower the hips" IsChecked="{Binding LowerHips, Mode=TwoWay}" FontSize="11" />
+                                                                        </StackPanel>
+                                                                        <StackPanel Spacing="6" IsVisible="{Binding IsLookAt}">
+                                                                            <Grid ColumnDefinitions="72,*" ColumnSpacing="8">
+                                                                            <TextBlock Grid.Column="0" Text="Max angle" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                                            <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding MaxAngle, Mode=TwoWay}" Minimum="0" Maximum="180" Increment="5" FormatString="0.##" />
+                                                                        </Grid>
+                                                                            <Grid ColumnDefinitions="72,*" ColumnSpacing="8">
+                                                                            <TextBlock Grid.Column="0" Text="Spine share" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                                            <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding SpineShare, Mode=TwoWay}" Minimum="0" Maximum="1" Increment="0.05" FormatString="0.##" />
+                                                                        </Grid>
+                                                                        </StackPanel>
+                                                                    </StackPanel>
+                                                                </Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                        <Button Command="{Binding AddGoalCommand}" CommandParameter="Feet" ToolTip.Tip="Add a Feet goal" AutomationProperties.Name="Add a Feet goal"><controls:LucideIcon Icon="Footprints" /></Button>
+                                                        <Button Command="{Binding AddGoalCommand}" CommandParameter="Reach" ToolTip.Tip="Add a Reach goal" AutomationProperties.Name="Add a Reach goal"><controls:LucideIcon Icon="Hand" /></Button>
+                                                        <Button Command="{Binding AddGoalCommand}" CommandParameter="LookAt" ToolTip.Tip="Add a Look At goal" AutomationProperties.Name="Add a Look At goal"><controls:LucideIcon Icon="Eye" /></Button>
+                                                    </StackPanel>
+                                                    <Button Command="{Binding RemoveCommand}" ToolTip.Tip="Remove Component" AutomationProperties.Name="Remove Component" HorizontalAlignment="Left"><controls:LucideIcon Icon="Trash2" /></Button>
                                                 </StackPanel>
                                             </Expander>
                                         </DataTemplate>
@@ -5401,6 +5479,9 @@
                                                 <MenuItem Header="Generate Material..." Click="AssetGenerateMaterial_Click"
                                                           ToolTip.Tip="Generate a tileable PBR material from a text prompt (or a photo) with the local texture generator" />
                                                 <MenuItem Header="Open in Model Editor" Click="AssetOpenInModelEditor_Click"
+                                                          IsVisible="{Binding ModelKey, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                                <MenuItem Header="Re-import with Skeleton" Click="AssetReimportSkeleton_Click"
+                                                          ToolTip.Tip="For an FBX imported earlier: keeps the skeleton and clips it brings"
                                                           IsVisible="{Binding ModelKey, Converter={x:Static ObjectConverters.IsNotNull}}" />
                                                 <MenuItem Header="New Model..." Click="AssetNewModel_Click"
                                                           ToolTip.Tip="Open the Model Editor and pick a template" />

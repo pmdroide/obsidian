@@ -6,7 +6,9 @@ using System.Text.Json.Nodes;
 using Anvil.Controls;
 using Anvil.ViewModels;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Platform.Storage;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
@@ -41,6 +43,22 @@ public partial class ModelEditorView : UserControl
     private static readonly System.Text.Json.JsonSerializerOptions Readable = new()
         { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
+    private static readonly Dictionary<string, string> ShapeIcons = new()
+    {
+        ["box"] = "Box", ["plane"] = "SquareDashed", ["cylinder"] = "Cylinder", ["cone"] = "Cone", ["sphere"] = "Globe",
+        ["capsule"] = "Pill", ["torus"] = "Torus", ["lathe"] = "Amphora", ["extrude"] = "ArrowUpFromLine", ["sweep"] = "Spline",
+    };
+
+    // Buttons show an icon; the name appears on hover (and is what UI Automation reads).
+    private static T Iconed<T>(T button, string icon, string name) where T : Button
+    {
+        button.Content = new LucideIcon { Icon = icon };
+        button.Classes.Add("icon");
+        ToolTip.SetTip(button, name);
+        AutomationProperties.SetName(button, name);
+        return button;
+    }
+
     private readonly ModelViewport _viewport;
     private readonly StackPanel _properties;
     private readonly TreeView _tree;
@@ -58,10 +76,17 @@ public partial class ModelEditorView : UserControl
         var palette = this.FindControl<WrapPanel>("Palette")!;
         foreach (string shape in ModelSpecParser.Shapes.Where(s => s != "mesh"))
         {
-            var button = new Button { Content = shape, FontSize = 11, Margin = new Thickness(0, 0, 4, 4), Padding = new Thickness(6, 3) };
+            var button = Iconed(new Button { Margin = new Thickness(0, 0, 4, 4) }, ShapeIcons.GetValueOrDefault(shape, "Box"), shape);
             button.Click += (_, _) => _model?.AddShapeCommand.Execute(shape);
             palette.Children.Add(button);
         }
+
+        AddHandler(KeyDownEvent, (_, e) =>
+        {
+            if (e.Key != Key.S || e.KeyModifiers != KeyModifiers.Control) return;
+            OnSave(this, new Avalonia.Interactivity.RoutedEventArgs());
+            e.Handled = true;
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
 
         var templates = this.FindControl<ComboBox>("TemplatePicker")!;
         templates.ItemsSource = ModelEditorViewModel.Templates.Select(t => t.Label).ToList();
@@ -88,13 +113,16 @@ public partial class ModelEditorView : UserControl
         {
             if (_model == null) return;
             if (e.Key == Key.Delete) { _model.DeleteCommand.Execute(null); e.Handled = true; }
-            if (e.Key == Key.F2) { _properties.Children.OfType<Grid>().SelectMany(g => g.Children).OfType<TextBox>().FirstOrDefault()?.Focus(); e.Handled = true; }
+            if (e.Key == Key.F2) { FocusName(); e.Handled = true; }
         }, RoutingStrategies.Tunnel);
 
         this.FindControl<ListBox>("IssueList")!.SelectionChanged += (sender, _) =>
         {
             if (sender is ListBox { SelectedItem: ModelIssueRow { PartName: { } name } } && _model?.FindPart(name) != null)
                 _model.Select(name, false);
+            else if (sender is ListBox { SelectedItem: ModelIssueRow { PartName: { } bone } } && _model?.RigMode == true &&
+                     _model.FindBone(bone) != null)
+                _model.SelectBone(bone);
         };
         var history = this.FindControl<ListBox>("HistoryList")!;
         history.DoubleTapped += (_, _) => _model?.RestoreCommand.Execute(history.SelectedItem as SpecRevision);
@@ -115,22 +143,33 @@ public partial class ModelEditorView : UserControl
             if (_model != null)
             {
                 _model.Refreshed -= Refresh;
+            _model.TimelineChanged -= ShowTime;
                 _model.PaintChanged -= Refresh;
+                _model.RenameRequested -= FocusName;
             }
             _model = DataContext as ModelEditorViewModel;
             if (_model != null)
             {
                 _model.Refreshed += Refresh;
+                _model.TimelineChanged += ShowTime;
                 _model.PaintChanged += Refresh;
+                _model.RenameRequested += FocusName;
             }
         };
     }
+
+    // The first box of the properties is the name.
+    private void FocusName() => _properties.Children.OfType<Grid>().SelectMany(g => g.Children).OfType<TextBox>().FirstOrDefault()?.Focus();
 
     private void Refresh()
     {
         SyncTree();
         BuildLayerPanel();
+        BuildRigPanel();
         BuildProperties();
+        BuildClipPanel();
+        // An undo or an assistant's edit may have changed the clip on the timeline.
+        _model?.ShowClip();
         _viewport.InvalidateVisual();
     }
 
@@ -166,6 +205,12 @@ public partial class ModelEditorView : UserControl
         if (_model.PaintMode)
         {
             PaintProperties(root);
+            return;
+        }
+
+        if (_model.RigMode)
+        {
+            RigProperties(root);
             return;
         }
 
@@ -283,7 +328,7 @@ public partial class ModelEditorView : UserControl
             NumberRow(root, "Metallic", "0-1", SpecDocument.Field(material, "metallic"), v => Change("metallic", v));
             TextRow(".mat file", "optional", SpecDocument.Str(material, "mat") ?? "", v => Change("mat", v.Length == 0 ? null : v));
         }
-        var add = new Button { Content = "Add material", FontSize = 11 };
+        var add = Iconed(new Button(), "SquarePlus", "Add material");
         add.Click += (_, _) =>
         {
             var all = (JsonObject)materials.DeepClone();
@@ -477,5 +522,43 @@ public partial class ModelEditorView : UserControl
             if (combo.SelectedItem is string chosen && chosen != value) Dispatcher.UIThread.Post(() => commit(chosen));
         };
         Row(label, combo);
+    }
+
+    private static readonly FilePickerFileType[] SpecFiles = { new("Model") { Patterns = new[] { "*.omodel" } } };
+
+    // An imported model's document is saved onto the model; a generated one to the file it came from, or a picked one.
+    private async void OnSave(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (_model is not { Document: { } document } model) return;
+        if (model.IsImported)
+        {
+            model.ImportCommand.Execute(null);
+            return;
+        }
+        if (document.FilePath != null)
+        {
+            model.SaveTo(document.FilePath);
+            return;
+        }
+        if (TopLevel.GetTopLevel(this)?.StorageProvider is not { } storage) return;
+        var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Save model", DefaultExtension = "omodel", FileTypeChoices = SpecFiles, ShowOverwritePrompt = true,
+            SuggestedFileName = model.Title.ToLowerInvariant().Replace(' ', '_'),
+            SuggestedStartLocation = model.SpecsFolder is { } folder ? await storage.TryGetFolderFromPathAsync(folder) : null,
+        });
+        // Another document may have been opened while the dialog was up.
+        if (file?.TryGetLocalPath() is { } path && model.Document == document) model.SaveTo(path);
+    }
+
+    private async void OnLoad(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (_model is not { } model || TopLevel.GetTopLevel(this)?.StorageProvider is not { } storage) return;
+        var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Load model", FileTypeFilter = SpecFiles,
+            SuggestedStartLocation = model.SpecsFolder is { } folder ? await storage.TryGetFolderFromPathAsync(folder) : null,
+        });
+        if (files.Count > 0 && files[0].TryGetLocalPath() is { } path) model.LoadFrom(path);
     }
 }

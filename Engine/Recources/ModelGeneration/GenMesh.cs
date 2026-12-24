@@ -14,6 +14,12 @@ namespace Engine.Recources.ModelGeneration
         public Vector2[] Uvs = Array.Empty<Vector2>();
         public int[] Indices = Array.Empty<int>();
 
+        /// <summary>The bones allowed to move this mesh (sides already swapped for a mirrored copy); null = automatic.</summary>
+        public IReadOnlyList<string> Bones;
+        /// <summary>Four per vertex, set by <see cref="RigWeights.Bind"/> for a rigged model.</summary>
+        public byte[] BoneIndices;
+        public Vector4[] BoneWeights;
+
         public int TriangleCount => Indices.Length / 3;
 
         public BoundingBox Bounds()
@@ -96,6 +102,72 @@ namespace Engine.Recources.ModelGeneration
             centre /= indices.Length;
             if (Vector3.Dot(Newell(Points, indices), centre) < 0) Array.Reverse(indices);
             Face(indices);
+        }
+
+        /// <summary>
+        /// Cuts every face at <paramref name="loops"/> evenly spaced planes between the lowest and highest Z. Faces are
+        /// convex, so a plane gives two convex pieces. The new point of an edge is shared by its two faces.
+        /// </summary>
+        public void CutAlongZ(int loops)
+        {
+            if (loops <= 0 || Points.Count == 0) return;
+            float low = float.MaxValue, high = float.MinValue;
+            foreach (Vector3 p in Points)
+            {
+                low = Math.Min(low, p.Z);
+                high = Math.Max(high, p.Z);
+            }
+            if (high - low < 1e-5f) return;
+            for (int k = 1; k <= loops; k++) Cut(low + (high - low) * k / (loops + 1));
+        }
+
+        private void Cut(float z)
+        {
+            const float on = 1e-6f;
+            var made = new Dictionary<(int, int), int>();
+            int faces = Faces.Count;
+            for (int f = 0; f < faces; f++)
+            {
+                int[] face = Faces[f];
+                bool below = false, above = false;
+                foreach (int i in face)
+                {
+                    below |= Points[i].Z < z - on;
+                    above |= Points[i].Z > z + on;
+                }
+                if (!below || !above) continue;
+
+                Vector2[] uv = Uvs[f];
+                var lower = new List<(int point, Vector2 uv)>();
+                var upper = new List<(int point, Vector2 uv)>();
+                for (int c = 0; c < face.Length; c++)
+                {
+                    int a = face[c], b = face[(c + 1) % face.Length];
+                    Vector2 uvA = uv == null ? default : uv[c], uvB = uv == null ? default : uv[(c + 1) % face.Length];
+                    float da = Points[a].Z - z, db = Points[b].Z - z;
+                    if (da <= on) lower.Add((a, uvA));
+                    if (da >= -on) upper.Add((a, uvA));
+                    if (!(da < -on && db > on) && !(da > on && db < -on)) continue;
+
+                    // The same point for both faces of the edge, computed from the same end.
+                    var key = a < b ? (a, b) : (b, a);
+                    float t = (z - Points[key.Item1].Z) / (Points[key.Item2].Z - Points[key.Item1].Z);
+                    if (!made.TryGetValue(key, out int cut))
+                    {
+                        Vector3 point = Vector3.Lerp(Points[key.Item1], Points[key.Item2], t);
+                        point.Z = z;
+                        made[key] = cut = Add(point);
+                    }
+                    Vector2 between = Vector2.Lerp(uvA, uvB, (z - Points[a].Z) / (Points[b].Z - Points[a].Z));
+                    lower.Add((cut, between));
+                    upper.Add((cut, between));
+                }
+
+                Faces[f] = lower.Select(v => v.point).ToArray();
+                Uvs[f] = uv == null ? null : lower.Select(v => v.uv).ToArray();
+                Faces.Add(upper.Select(v => v.point).ToArray());
+                Uvs.Add(uv == null ? null : upper.Select(v => v.uv).ToArray());
+            }
         }
 
         public static Vector3 Newell(IReadOnlyList<Vector3> points, int[] face)

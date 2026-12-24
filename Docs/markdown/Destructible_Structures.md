@@ -68,7 +68,7 @@ Power: a light punch is 2, a heavy punch 4, a bomb 10. Metal needs more than 8. 
 
 - Navigation sees structures through their colliders. The nav grid is rebuilt once a structure has been quiet for 1 s (a full rebuild), and resting pieces at least 0.5 m big block their footprint. NPCs still cannot walk inside buildings (the grid keeps only top surfaces).
 
-The `PunchDemolition` scene (`generate_punch_demolition_scene.py`) puts the punch game on a street with a house, the pillar building (enemies on the roof) and a water tower.
+The `PunchDemolition` scene (`generate_punch_demolition_scene.py`) puts the punch game on a street with a house, the pillar building (enemies on the roof) and a water tower. Waves alternate between the `PunchEnemy` and `PunchSkeleton` prefabs (`punch-game` > Enemy Prefab, names with commas between them).
 
 It also has guns (`PunchGunScript`, on the player): **1** fists, **2** pistol, **3** shotgun, click to fire. Every shot has a
 force (pistol 5, each of 9 shotgun pellets 2, fading past 6 m). It adds up per head, arm and leg until it reaches that

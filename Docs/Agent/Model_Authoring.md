@@ -33,7 +33,7 @@ stairs (array), window_frame (extrude with a hole).
 
 Every part: `name` (unique, no spaces or dots), `shape`, and optionally `position` [x,y,z], `rotation` [x,y,z]
 (applied X, then Y, then Z, about the part's own centre), `scale`, `material`, `smoothAngle`, `uvScale`
-(metres per texture repeat), `children`.
+(metres per texture repeat), `children`, `bones` and `loops` (see rigging).
 
 Top level: `pivot` `"base"` (default: bottom centre at the origin), `"center"` or `"origin"`; `smoothAngle`
 (default 30; 0 = faceted, 180 = all smooth).
@@ -89,6 +89,8 @@ Edit an open document with a list of operations; a batch with an error changes n
 | `document` | `fields` such as `params`, `materials`, `name` |
 | `replace` | `spec` (the whole document) |
 | `layer` | `target` (part name or `material:<name>`), `action` (`add`, `set`, `remove`, `move`), `id`, `fields`, `index` |
+| `rig` | `action`: `preset` (with `preset`: `humanoid`, `quadruped`, `chain`, `single`; fitted to the model) or `clear` |
+| `bone` | `action`: `add` (`id`, `fields`), `set` (`id`, `fields`), `move` (`id`, `by`, `only`), `rename` (`id`, `to`), `remove` (`id`), `mirror` (`id`) |
 
 ## painting
 
@@ -156,6 +158,82 @@ A small whole example:
     { "name": "cap", "shape": "box", "size": [0.6, 0.6, 0.25], "material": "cap", "on": "stem.top" } ] }
 ```
 
+## rigging
+
+A `rig` turns the model into a skinned model: it can use an Animator, be posed by its bones and be a ragdoll.
+
+```jsonc
+"rig": {
+  "falloff": 4,                       // 1 soft joints .. 12 tight
+  "bones": [                          // parents first, one root
+    { "name": "root", "position": [0, 0, 0.1] },
+    { "name": "tip", "parent": "root", "position": [0, 0, 0.6], "tail": [0, 0, 1] }
+  ]
+}
+```
+
+- `position` is the joint, in the model's space before the pivot (metres, Z up). Formulas work. A bone runs from its
+  joint to its children; `tail` is only needed to say where a last bone ends. At most 128 bones.
+- Weights are computed: each vertex follows the nearest bone and that bone's parent and children. A part's
+  `"bones": ["mixamorig:Head"]` limits it to those (one name = it moves rigidly with that bone, as a helmet does).
+- A part can only bend where it has vertices. `"loops": 8` cuts extra rings across a box, cylinder or capsule.
+- `humanoid` uses Mixamo names, so the engine's character clips (walk and so on) play on it. Model the figure in a
+  **T-pose** (arms level along X), standing on Z = 0 and facing the front view.
+- Sides are read from names: `Left`/`Right`, or `_L`/`_R`. `bone mirror` copies a side to the other.
+- `bone move` also moves everything below the joint unless `only` is true.
+- Look with the views `rig` (bones and names) and `bend` (every bone turned 35 degrees).
+
+**Imported models** (`models_list` source `imported`): `models_open` with the `modelKey` opens a `.rig` document. It
+takes the same `rig`, `bone` and `clip` operations. Its items are the model's meshes (the reply lists `meshes`); `add`
+`{"name": "<mesh>", "bones": [...]}` once, then `set` it. `scale` (a number) and `rotation` (degrees) are set with the
+`document` operation when the model is the wrong size or lies down. There are no shapes, materials or layers.
+`models_import` saves it. When the reply says `ownSkeleton`, only clips can be added.
+
+A two-bone post that bends in the middle:
+
+```json
+{ "version": 1, "name": "post",
+  "rig": { "bones": [ { "name": "lower", "position": [0, 0, 0] },
+                      { "name": "upper", "parent": "lower", "position": [0, 0, 0.5], "tail": [0, 0, 1] } ] },
+  "parts": [ { "name": "stick", "shape": "capsule", "radius": 0.08, "height": 1, "position": [0, 0, 0.5], "loops": 8 } ] }
+```
+
+## animation
+
+`clips` stands beside `rig` and needs one. The Animator plays them by name; an empty name means the longest clip.
+
+```jsonc
+"clips": [
+  { "name": "Wave", "duration": 1.6, "loop": true, "keys": [
+    { "time": 0,   "pose": { "mixamorig:LeftArm": [0, 60, 0] } },
+    { "time": 0.4, "pose": { "mixamorig:LeftArm": [0, 60, 0], "mixamorig:LeftForeArm": [0, 40, 0] }, "ease": "smooth" },
+    { "time": 0.8, "root": [0, 0, -0.03] }
+  ] }
+]
+```
+
+- `pose` is degrees (X, then Y, then Z, like a part's `rotation`) in the bone's own space on top of its rest pose. `root` moves the root bone, in metres.
+- A key lists only what it changes. Each bone goes from one key that names it to the next; before the first and after the last it holds.
+- `ease`, for the way to the next key: `smooth` (default), `linear`, `hold`.
+- `loop` closes the clip back to the first key. In the game the Animator's own Loop decides.
+- At most 32 clips, 60 s and 300 keys each.
+- On the humanoid rig (facing front, arms out): +Y lowers the left arm and raises the right; -X swings a thigh forward, +X bends a knee.
+
+The `clip` operation:
+
+| `action` | fields |
+|---|---|
+| `add`, `set`, `remove`, `rename`, `duplicate` | `id` (clip name), `fields` or `to` |
+| `key` | `time`; `pose` and `root` merge into the key there (made if missing); a bone set to `null` leaves it; `ease` |
+| `removeKey`, `moveKey` | `time`, `to` |
+
+```json
+{ "op": "clip", "action": "add", "id": "Nod", "fields": { "duration": 1, "loop": true } }
+{ "op": "clip", "action": "key", "id": "Nod", "time": 0.5, "pose": { "mixamorig:Head": [20, 0, 0] } }
+```
+
+Look at it with `models_preview` views `clip:Nod` or `clip:Nod@0.5`.
+
 ## from the command line
 
 No editor needed (from `Engine/bin/Debug/net10.0-windows`, after a build):
@@ -184,4 +262,5 @@ unit. Fix warnings unless they are intended.
 - Real sizes: door 2.0 x 0.9 m, table height 0.75 m, chair seat 0.45 m, stair step 0.18 m.
 - Make the numbers you will tune into `params`.
 - Limits: 200 parts after copies, 200 000 triangles, 10 000 vertices per `mesh`, 1 MB per file.
-- For organic or detailed hero assets use Blender instead (`Docs/Agent/Blender.md`).
+- Characters and other organic shapes, also from reference pictures: `Docs/Agent/Character_From_Reference.md` (sculpting script, no Blender).
+- For detailed hero assets use Blender instead (`Docs/Agent/Blender.md`).

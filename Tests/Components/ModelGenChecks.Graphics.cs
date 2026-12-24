@@ -24,9 +24,14 @@ internal static partial class ModelGenChecks
         Preview(graphics, assets);
         Tangents(graphics, content, assets);
         InScene(graphics, content, assets);
+        RigSpike(graphics, content, assets);
+        RigBuild(graphics, assets);
+        RigPreview(graphics, assets);
+        RigImport(graphics, content, assets);
         Import(graphics, content, assets);
         Painted(graphics, content, assets);
         McpPictures(graphics, content, assets);
+        ImportedChecks.Run(graphics, content, assets);
     }
 
     // Task 4: models_preview and models_edit hand back real pictures, drawn on the game thread.
@@ -62,7 +67,7 @@ internal static partial class ModelGenChecks
             new System.Text.Json.JsonDocumentOptions { CommentHandling = System.Text.Json.JsonCommentHandling.Skip });
         var preview = Run(tools.Preview(default, spec: spec.RootElement, views: new[] { "sheet", "iso" }, size: 512));
         Check(Pictures(preview) == 2, "models_preview returns a picture per view");
-        var opened = (ModelContextProtocol.Protocol.TextContentBlock)tools.Open("gfx-open", sample: "table").Content[0];
+        var opened = (ModelContextProtocol.Protocol.TextContentBlock)Run(tools.Open("gfx-open", sample: "table")).Content[0];
         string docId = System.Text.Json.JsonDocument.Parse(opened.Text).RootElement.GetProperty("docId").GetString();
         using var ops = System.Text.Json.JsonDocument.Parse("[{\"op\":\"document\",\"fields\":{\"name\":\"checked\"}}]");
         var edited = Run(tools.Edit("gfx-edit", docId, 1, ops.RootElement, "rename", default, preview: new[] { "iso" }));
@@ -159,7 +164,23 @@ internal static partial class ModelGenChecks
     }
 
     private static void DrawFrame(GraphicsDevice graphics, ContentManager content, Assets assets,
-        params (ModelDefinition model, MaterialEffect material)[] objects)
+        params (ModelDefinition model, MaterialEffect material)[] objects) =>
+        DrawFrame(graphics, content, assets, scene =>
+        {
+            float x = -1.2f;
+            foreach (var (model, material) in objects)
+            {
+                var entity = new BasicEntity(model, material, new Vector3(x, 0, 0), Matrix.Identity, Vector3.One)
+                    { IsEnabled = true };
+                entity.ApplyTransformation();
+                entity.RegisterInLibrary(scene.MeshMaterialLibrary);
+                scene.BasicEntities.Add(entity);
+                x += 2.4f;
+            }
+        });
+
+    private static void DrawFrame(GraphicsDevice graphics, ContentManager content, Assets assets,
+        Action<MainSceneLogic> fill)
     {
         int oldWidth = GameSettings.g_screenwidth, oldHeight = GameSettings.g_screenheight;
         GameSettings.g_screenwidth = GameSettings.g_screenheight = 256;
@@ -172,16 +193,7 @@ internal static partial class ModelGenChecks
             using var physics = new PhysicsSystem(new Vector3(0, 0, -9.81f));
             scene.Initialize(assets, physics, graphics);
             scene.Load(content);
-            float x = -1.2f;
-            foreach (var (model, material) in objects)
-            {
-                var entity = new BasicEntity(model, material, new Vector3(x, 0, 0), Matrix.Identity, Vector3.One)
-                    { IsEnabled = true };
-                entity.ApplyTransformation();
-                entity.RegisterInLibrary(scene.MeshMaterialLibrary);
-                scene.BasicEntities.Add(entity);
-                x += 2.4f;
-            }
+            fill(scene);
             var time = new GameTime(TimeSpan.FromSeconds(1), TimeSpan.FromMilliseconds(16));
             for (int frame = 0; frame < 3; frame++)
                 renderer.Draw(scene.Camera, scene.MeshMaterialLibrary, scene.BasicEntities, scene.Decals,

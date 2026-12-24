@@ -40,6 +40,9 @@ namespace Engine.Recources
         private readonly string _mgcbExe;
         private readonly string _mgcbArgPrefix;
 
+        /// <summary>The processor a new FBX is built with; checks use the old one to make an old import.</summary>
+        internal string FbxProcessor = "SkinnedModelProcessor";
+
         public AssetImporter(ContentManager content, GraphicsDevice graphics, Assets assets)
         {
             _content = content ?? throw new ArgumentNullException(nameof(content));
@@ -140,7 +143,7 @@ namespace Engine.Recources
             MgcbEditMutex.WaitOne();
             try
             {
-                appendedBlock = AppendMgcbEntries(mgcbPath, modelRelPath, textureRelPaths, ext);
+                appendedBlock = AppendMgcbEntries(mgcbPath, modelRelPath, FbxProcessor, textureRelPaths, ext);
             }
             finally
             {
@@ -175,7 +178,10 @@ namespace Engine.Recources
             try
             {
                 ModelDefinition md = new ModelDefinition(_content, assetPath, _graphics, UseSDF: false);
+                bool textured = _assets.PrepareSkinned(md);
                 string registeredKey = _assets.RegisterModel(key, md);
+                if (textured) _assets.MarkOwnMaterials(registeredKey);
+                ApplyKeptRig(registeredKey);
                 EditorBridge.Log($"AssetImporter: registered model key='{registeredKey}'");
 
                 // Give the user a folder to drop convention-named textures into later.
@@ -199,6 +205,75 @@ namespace Engine.Recources
                 EditorBridge.Log($"AssetImporter: load failed for '{key}', falling back to error model: {ex.Message}");
                 return RegisterErrorFallback(key);
             }
+        }
+
+        /// <summary>
+        /// Rebuilds an FBX imported earlier with the processor that keeps its skeleton, and registers it anew under
+        /// the same key. A failed build leaves the model as it was. Game thread only.
+        /// </summary>
+        public bool ReimportWithSkeleton(string key, out string error)
+        {
+            string relPath = $"GameObjects/Models/{key}/{key}.fbx";
+            string mgcbPath = Path.Combine(_contentSourceRoot, "Content.mgcb");
+            string before;
+            MgcbEditMutex.WaitOne();
+            try
+            {
+                before = File.Exists(mgcbPath) ? File.ReadAllText(mgcbPath) : "";
+                int begin = before.IndexOf("#begin " + relPath, StringComparison.Ordinal);
+                int end = begin < 0 ? -1 : before.IndexOf("/build:" + relPath, begin, StringComparison.Ordinal);
+                if (end < 0)
+                {
+                    error = $"'{key}' is not an imported FBX.";
+                    return false;
+                }
+                string block = before.Substring(begin, end - begin);
+                if (!block.Contains("/processor:ModelProcessor"))
+                {
+                    error = $"'{key}' already keeps its skeleton.";
+                    return false;
+                }
+                File.WriteAllText(mgcbPath, before.Remove(begin, end - begin)
+                    .Insert(begin, block.Replace("/processor:ModelProcessor", "/processor:SkinnedModelProcessor")));
+            }
+            finally { MgcbEditMutex.ReleaseMutex(); }
+
+            try { RunMgcbBuild(); }
+            catch (Exception ex)
+            {
+                MgcbEditMutex.WaitOne();
+                try { File.WriteAllText(mgcbPath, before); }
+                finally { MgcbEditMutex.ReleaseMutex(); }
+                error = ex.Message;
+                return false;
+            }
+
+            string assetPath = $"GameObjects/Models/{key}/{key}";
+            _assets.UnregisterModel(key);
+            // The content manager caches by path and would hand back the old model.
+            _content.UnloadAsset(assetPath);
+            CopyXnbForAsset(relPath);
+            var definition = new ModelDefinition(_content, assetPath, _graphics, UseSDF: false);
+            bool textured = _assets.PrepareSkinned(definition);
+            _assets.RegisterModel(key, definition);
+            if (textured) _assets.MarkOwnMaterials(key);
+            _assets.TryBindStoredTextures(_content, key);
+            ApplyKeptRig(key);
+            error = null;
+            return true;
+        }
+
+        // A .rig made for an earlier import of this key stays with it.
+        private void ApplyKeptRig(string key)
+        {
+            string relPath = $"GameObjects/Models/{key}/{key}{ModelGeneration.RigFile.Extension}";
+            string source = Path.Combine(_contentSourceRoot, relPath), built = Path.Combine(_contentExecutableRoot, relPath);
+            if (File.Exists(source))
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(built)!);
+                File.Copy(source, built, overwrite: true);
+            }
+            _assets.ApplyRig(key);
         }
 
         // Registers the error model under the requested key so the user still gets a
@@ -241,7 +316,7 @@ namespace Engine.Recources
 
             string mgcbPath = Path.Combine(_contentSourceRoot, "Content.mgcb");
             MgcbEditMutex.WaitOne();
-            try { AppendMgcbEntries(mgcbPath, modelRelPath: null, textureRelPaths: new List<string> { relPath }, modelExt: null); }
+            try { AppendMgcbEntries(mgcbPath, modelRelPath: null, fbxProcessor: null, textureRelPaths: new List<string> { relPath }, modelExt: null); }
             finally { MgcbEditMutex.ReleaseMutex(); }
 
             RunMgcbBuild();
@@ -256,7 +331,7 @@ namespace Engine.Recources
         private static string NormalizeDir(string path) =>
             path.Replace('\\', '/').TrimEnd('/');
 
-        private static string SanitiseKey(string raw)
+        internal static string SanitiseKey(string raw)
         {
             var sb = new StringBuilder(raw.Length);
             foreach (char c in raw)
@@ -395,7 +470,7 @@ namespace Engine.Recources
         /// subsequent build fails — leaving a broken entry behind would break the next
         /// content build at startup.
         /// </summary>
-        private static string AppendMgcbEntries(string mgcbPath, string modelRelPath,
+        private static string AppendMgcbEntries(string mgcbPath, string modelRelPath, string fbxProcessor,
                                               List<string> textureRelPaths, string modelExt)
         {
             string existing = File.Exists(mgcbPath) ? File.ReadAllText(mgcbPath) : "";
@@ -406,7 +481,8 @@ namespace Engine.Recources
                 sb.AppendLine();
                 sb.AppendLine($"#begin {modelRelPath}");
                 sb.AppendLine("/importer:FbxImporter");
-                sb.AppendLine("/processor:ModelProcessor");
+                // An FBX keeps the skeleton and clips it brings; without one it builds like ModelProcessor.
+                sb.AppendLine("/processor:" + (modelExt == ".fbx" ? fbxProcessor : "ModelProcessor"));
                 sb.AppendLine("/processorParam:ColorKeyColor=0,0,0,0");
                 sb.AppendLine("/processorParam:ColorKeyEnabled=True");
                 sb.AppendLine("/processorParam:DefaultEffect=BasicEffect");
@@ -581,7 +657,7 @@ namespace Engine.Recources
             string mgcbPath = Path.Combine(_contentSourceRoot, "Content.mgcb");
             string appendedBlock;
             MgcbEditMutex.WaitOne();
-            try { appendedBlock = AppendMgcbEntries(mgcbPath, modelRelPath: null, textureRelPaths: copiedRel, modelExt: null); }
+            try { appendedBlock = AppendMgcbEntries(mgcbPath, modelRelPath: null, fbxProcessor: null, textureRelPaths: copiedRel, modelExt: null); }
             finally { MgcbEditMutex.ReleaseMutex(); }
 
             try { RunMgcbBuild(); }

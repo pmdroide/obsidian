@@ -15,6 +15,7 @@ public partial class AnimatorComponentViewModel : ComponentViewModel
     [ObservableProperty] private double _speed = 1;
     [ObservableProperty] private bool _loop = true;
     [ObservableProperty] private bool _inPlace;
+    [ObservableProperty] private double _frameRate;
     [ObservableProperty] private string _startAction = "";
     [ObservableProperty] private double _fadeTime = 0.2;
     public ObservableCollection<AnimationActionViewModel> Actions { get; } = new();
@@ -53,6 +54,13 @@ public partial class AnimatorComponentViewModel : ComponentViewModel
 
     partial void OnLoopChanged(bool value) => Push(c => ((AnimatorComponent)c).Loop = value);
     partial void OnInPlaceChanged(bool value) => Push(c => ((AnimatorComponent)c).InPlace = value);
+
+    partial void OnFrameRateChanged(double value)
+    {
+        if (!double.IsFinite(value)) return;
+        float rate = (float)Math.Max(value, 0);
+        Push(c => ((AnimatorComponent)c).FrameRate = rate);
+    }
 
     partial void OnStartActionChanged(string value)
     {
@@ -98,6 +106,7 @@ public partial class AnimatorComponentViewModel : ComponentViewModel
         if (Math.Abs(Speed - animator.Speed) > 0.0001) Speed = animator.Speed;
         Loop = animator.Loop;
         InPlace = animator.InPlace;
+        if (Math.Abs(FrameRate - animator.FrameRate) > 0.0001) FrameRate = animator.FrameRate;
         StartAction = animator.StartAction ?? "";
         if (Math.Abs(FadeTime - animator.FadeTime) > 0.0001) FadeTime = animator.FadeTime;
 

@@ -4,24 +4,39 @@
              xmlns:controls="using:Anvil.Controls"
              x:Class="Anvil.Views.ModelEditorView"
              x:DataType="vm:ModelEditorViewModel">
+    <UserControl.Styles>
+        <!-- Buttons show an icon; the name is the tooltip. -->
+        <Style Selector="controls|LucideIcon">
+            <Setter Property="Width" Value="16" />
+            <Setter Property="Height" Value="16" />
+            <Setter Property="Foreground" Value="Gainsboro" />
+        </Style>
+        <Style Selector="Button.icon, ToggleButton.icon">
+            <Setter Property="Padding" Value="7,5" />
+            <Setter Property="MinWidth" Value="0" />
+        </Style>
+    </UserControl.Styles>
     <Grid ColumnDefinitions="210,4,*,4,300" RowDefinitions="Auto,*,Auto">
 
         <!-- Top: open, view and history -->
         <WrapPanel Grid.ColumnSpan="5" Margin="8,6">
             <ComboBox x:Name="TemplatePicker" PlaceholderText="New model..." Width="140" Margin="0,0,8,0" />
-            <Button Content="Recover unsaved" Command="{Binding RecoverCommand}" IsVisible="{Binding HasRecovery}" Margin="0,0,8,0" />
-            <Button Content="Undo" Command="{Binding UndoCommand}" ToolTip.Tip="Ctrl+Z" />
-            <Button Content="Redo" Command="{Binding RedoCommand}" ToolTip.Tip="Ctrl+Y" Margin="4,0,12,0" />
-            <ToggleButton Content="Move" Command="{Binding PickHandleToolCommand}" CommandParameter="Move"
-                    IsChecked="{Binding IsMoveTool, Mode=OneWay}" IsVisible="{Binding !PaintMode}" ToolTip.Tip="Move the selected part (W)" />
-            <ToggleButton Content="Rotate" Command="{Binding PickHandleToolCommand}" CommandParameter="Rotate"
-                    IsChecked="{Binding IsRotateTool, Mode=OneWay}" IsVisible="{Binding !PaintMode}" ToolTip.Tip="Turn the selected part (E)" Margin="2,0,0,0" />
-            <ToggleButton Content="Size" Command="{Binding PickHandleToolCommand}" CommandParameter="Size"
-                    IsChecked="{Binding IsSizeTool, Mode=OneWay}" IsVisible="{Binding !PaintMode}" ToolTip.Tip="Resize the selected part (R)" Margin="2,0,12,0" />
-            <Button Content="Front" Command="{Binding ViewFromCommand}" CommandParameter="Front" />
-            <Button Content="Side" Command="{Binding ViewFromCommand}" CommandParameter="Side" Margin="2,0,0,0" />
-            <Button Content="Top" Command="{Binding ViewFromCommand}" CommandParameter="Top" Margin="2,0,0,0" />
-            <Button Content="Iso" Command="{Binding ViewFromCommand}" CommandParameter="Iso" Margin="2,0,12,0" />
+            <Button Click="OnSave" IsEnabled="{Binding HasDocument}" Classes="icon" ToolTip.Tip="Save (Ctrl+S)" AutomationProperties.Name="Save"><controls:LucideIcon Icon="Save" /></Button>
+            <Button Click="OnLoad" Margin="4,0,8,0" Classes="icon" ToolTip.Tip="Load" AutomationProperties.Name="Load"><controls:LucideIcon Icon="FolderOpen" /></Button>
+            <TextBlock Text="{Binding DocumentLabel}" IsVisible="{Binding HasDocument}" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,12,0" />
+            <Button Command="{Binding RecoverCommand}" IsVisible="{Binding HasRecovery}" Margin="0,0,8,0" Classes="icon" ToolTip.Tip="Recover unsaved" AutomationProperties.Name="Recover unsaved"><controls:LucideIcon Icon="ArchiveRestore" /></Button>
+            <Button Command="{Binding UndoCommand}" Classes="icon" ToolTip.Tip="Undo (Ctrl+Z)" AutomationProperties.Name="Undo"><controls:LucideIcon Icon="Undo2" /></Button>
+            <Button Command="{Binding RedoCommand}" Margin="4,0,12,0" Classes="icon" ToolTip.Tip="Redo (Ctrl+Y)" AutomationProperties.Name="Redo"><controls:LucideIcon Icon="Redo2" /></Button>
+            <ToggleButton Command="{Binding PickHandleToolCommand}" CommandParameter="Move"
+                    IsChecked="{Binding IsMoveTool, Mode=OneWay}" IsVisible="{Binding IsPartMode}" Classes="icon" ToolTip.Tip="Move (W)" AutomationProperties.Name="Move"><controls:LucideIcon Icon="Move" /></ToggleButton>
+            <ToggleButton Command="{Binding PickHandleToolCommand}" CommandParameter="Rotate"
+                    IsChecked="{Binding IsRotateTool, Mode=OneWay}" IsVisible="{Binding IsPartMode}" Margin="2,0,0,0" Classes="icon" ToolTip.Tip="Rotate (E)" AutomationProperties.Name="Rotate"><controls:LucideIcon Icon="Rotate3d" /></ToggleButton>
+            <ToggleButton Command="{Binding PickHandleToolCommand}" CommandParameter="Size"
+                    IsChecked="{Binding IsSizeTool, Mode=OneWay}" IsVisible="{Binding IsPartMode}" Margin="2,0,12,0" Classes="icon" ToolTip.Tip="Size (R)" AutomationProperties.Name="Size"><controls:LucideIcon Icon="Scaling" /></ToggleButton>
+            <Button Command="{Binding ViewFromCommand}" CommandParameter="Front" Classes="icon" ToolTip.Tip="Front view" AutomationProperties.Name="Front"><controls:LucideIcon Icon="Square" /></Button>
+            <Button Command="{Binding ViewFromCommand}" CommandParameter="Side" Margin="2,0,0,0" Classes="icon" ToolTip.Tip="Side view" AutomationProperties.Name="Side"><controls:LucideIcon Icon="PanelRight" /></Button>
+            <Button Command="{Binding ViewFromCommand}" CommandParameter="Top" Margin="2,0,0,0" Classes="icon" ToolTip.Tip="Top view" AutomationProperties.Name="Top"><controls:LucideIcon Icon="PanelTop" /></Button>
+            <Button Command="{Binding ViewFromCommand}" CommandParameter="Iso" Margin="2,0,12,0" Classes="icon" ToolTip.Tip="Iso view" AutomationProperties.Name="Iso"><controls:LucideIcon Icon="Box" /></Button>
             <CheckBox Content="Grid" IsChecked="{Binding Grid}" Margin="0,0,8,0" />
             <CheckBox Content="Pivot" IsChecked="{Binding Pivot}" Margin="0,0,8,0" />
             <CheckBox Content="Bounds" IsChecked="{Binding Bounds}" Margin="0,0,8,0" />
@@ -39,16 +54,25 @@
                 <ComboBoxItem Content="15 deg" />
                 <ComboBoxItem Content="45 deg" />
             </ComboBox>
-            <ToggleButton Content="Paint" IsChecked="{Binding PaintMode}" IsEnabled="{Binding HasDocument}" Margin="0,0,4,0"
-                    ToolTip.Tip="Paint the model: layers and brush" />
-            <ToggleButton Content="{}{ }" IsChecked="{Binding ShowJson}" ToolTip.Tip="JSON" />
+            <ToggleButton IsChecked="{Binding PaintMode}" IsEnabled="{Binding IsGenerated}" Margin="0,0,4,0" Classes="icon" ToolTip.Tip="Paint: layers and brush" AutomationProperties.Name="Paint"><controls:LucideIcon Icon="Paintbrush" /></ToggleButton>
+            <ToggleButton IsChecked="{Binding RigMode}" IsEnabled="{Binding IsGenerated}" Margin="0,0,4,0" Classes="icon" ToolTip.Tip="Rig: bones and weights" AutomationProperties.Name="Rig"><controls:LucideIcon Icon="Bone" /></ToggleButton>
+            <ToggleButton Command="{Binding PickRigToolCommand}" CommandParameter="Edit"
+                    IsChecked="{Binding IsEditBones, Mode=OneWay}" IsVisible="{Binding RigMode}" IsEnabled="{Binding !HasOwnSkeleton}" Classes="icon" ToolTip.Tip="Edit bones (T)" AutomationProperties.Name="Edit bones"><controls:LucideIcon Icon="PenLine" /></ToggleButton>
+            <ToggleButton Command="{Binding PickRigToolCommand}" CommandParameter="Test" Margin="2,0,4,0"
+                    IsChecked="{Binding TestPose, Mode=OneWay}" IsVisible="{Binding RigMode}" Classes="icon" ToolTip.Tip="Test pose: turn bones to see how the model bends (T)" AutomationProperties.Name="Test pose"><controls:LucideIcon Icon="PersonStanding" /></ToggleButton>
+            <ToggleButton Command="{Binding PickRigToolCommand}" CommandParameter="Animate" Margin="0,0,4,0"
+                    IsChecked="{Binding Animate, Mode=OneWay}" IsVisible="{Binding RigMode}" Classes="icon" ToolTip.Tip="Animate: keyframe clips (T)" AutomationProperties.Name="Animate"><controls:LucideIcon Icon="Clapperboard" /></ToggleButton>
+            <ToggleButton IsChecked="{Binding ShowJson}" Classes="icon" ToolTip.Tip="JSON" AutomationProperties.Name="JSON"><controls:LucideIcon Icon="Braces" /></ToggleButton>
         </WrapPanel>
 
         <!-- Left: shapes and part tree, or the paint layers -->
         <ScrollViewer Grid.Row="1" Margin="8,0,0,0" IsVisible="{Binding PaintMode}" HorizontalScrollBarVisibility="Disabled">
             <StackPanel x:Name="LayerPanel" Spacing="4" />
         </ScrollViewer>
-        <DockPanel Grid.Row="1" Margin="8,0,0,0" IsVisible="{Binding !PaintMode}">
+        <ScrollViewer Grid.Row="1" Margin="8,0,0,0" IsVisible="{Binding RigMode}">
+            <StackPanel x:Name="RigPanel" Spacing="1" />
+        </ScrollViewer>
+        <DockPanel Grid.Row="1" Margin="8,0,0,0" IsVisible="{Binding IsPartMode}">
             <WrapPanel x:Name="Palette" DockPanel.Dock="Top" Margin="0,0,0,6" IsEnabled="{Binding HasDocument}" />
             <TreeView x:Name="PartTree" ItemsSource="{Binding Parts}" SelectionMode="Multiple">
                 <TreeView.ItemTemplate>
@@ -76,9 +100,15 @@
         <GridSplitter Grid.Row="1" Grid.Column="1" ResizeDirection="Columns" />
 
         <!-- Centre: preview (and the JSON pane under it) -->
-        <Grid Grid.Row="1" Grid.Column="2" RowDefinitions="*,Auto">
+        <Grid Grid.Row="1" Grid.Column="2" RowDefinitions="*,Auto,Auto">
             <controls:ModelViewport x:Name="Viewport" />
-            <DockPanel Grid.Row="1" Height="220" IsVisible="{Binding ShowJson}">
+            <DockPanel Grid.Row="1" Margin="0,4,0,0" IsVisible="{Binding Animate}">
+                <WrapPanel x:Name="ClipBar" DockPanel.Dock="Top" />
+                <ScrollViewer MaxHeight="122" HorizontalScrollBarVisibility="Disabled">
+                    <controls:ClipTimeline />
+                </ScrollViewer>
+            </DockPanel>
+            <DockPanel Grid.Row="2" Height="220" IsVisible="{Binding ShowJson}">
                 <TextBlock DockPanel.Dock="Top" Margin="6,4" FontSize="10.5" Classes="muted" TextWrapping="Wrap"
                            Text="Comments are lost on the first edit made outside this pane." />
                 <TextBlock DockPanel.Dock="Bottom" Text="{Binding JsonError}" Foreground="#E0524E" TextWrapping="Wrap" Margin="6,2" />
@@ -121,9 +151,9 @@
                     </ListBox.ItemTemplate>
                 </ListBox>
             </DockPanel>
-            <StackPanel Grid.Column="2" Spacing="6" VerticalAlignment="Bottom">
-                <Button Content="Import as Asset" Command="{Binding ImportCommand}" IsEnabled="{Binding HasDocument}" HorizontalAlignment="Stretch" />
-                <Button Content="Place in Scene" Command="{Binding PlaceInSceneCommand}" IsEnabled="{Binding HasDocument}" HorizontalAlignment="Stretch" />
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Bottom">
+                <Button Command="{Binding ImportCommand}" IsEnabled="{Binding HasDocument}" Classes="icon" ToolTip.Tip="{Binding ImportTip}" AutomationProperties.Name="{Binding ImportTip}"><controls:LucideIcon Icon="Import" /></Button>
+                <Button Command="{Binding PlaceInSceneCommand}" IsEnabled="{Binding HasDocument}" Classes="icon" ToolTip.Tip="Place in Scene" AutomationProperties.Name="Place in Scene"><controls:LucideIcon Icon="PackagePlus" /></Button>
             </StackPanel>
         </Grid>
     </Grid>

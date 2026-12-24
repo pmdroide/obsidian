@@ -315,6 +315,24 @@ namespace Engine.Recources
         }
 
         /// <summary>
+        /// Gives a model with a skeleton its FBX materials and wider mesh bounds. True when they carry textures of
+        /// their own, so placing it must not cover them with one material. A model without a skeleton is untouched.
+        /// </summary>
+        public bool PrepareSkinned(ModelDefinition definition)
+        {
+            if (definition?.Model?.Tag is not global::Engine.Animation.SkinningData) return false;
+            BindEmbeddedTextures(definition.Model);
+            bool textured = false;
+            foreach (ModelMesh mesh in definition.Model.Meshes)
+            {
+                mesh.BoundingSphere = new BoundingSphere(mesh.BoundingSphere.Center, mesh.BoundingSphere.Radius * 1.5f);
+                foreach (ModelMeshPart part in mesh.MeshParts)
+                    textured |= part.Effect is MaterialEffect { AlbedoMap: not null };
+            }
+            return textured;
+        }
+
+        /// <summary>
         /// Loads a skinned model with its FBX material colours (entities saved without a material
         /// keep them). Mesh bounds are widened so poses reaching past the bind pose aren't culled.
         /// Returns null when the asset is missing, so a scene using it skips the entity instead
@@ -325,9 +343,7 @@ namespace Engine.Recources
             try
             {
                 var definition = new ModelDefinition(content, assetPath, graphicsDevice);
-                BindEmbeddedTextures(definition.Model);
-                foreach (ModelMesh mesh in definition.Model.Meshes)
-                    mesh.BoundingSphere = new BoundingSphere(mesh.BoundingSphere.Center, mesh.BoundingSphere.Radius * 1.5f);
+                PrepareSkinned(definition);
                 return definition;
             }
             catch (Exception ex)
@@ -442,8 +458,11 @@ namespace Engine.Recources
                     try
                     {
                         var md = new ModelDefinition(content, $"GameObjects/Models/{key}/{key}", graphicsDevice);
+                        bool textured = PrepareSkinned(md);
                         RegisterModel(key, md);
+                        if (textured) MarkOwnMaterials(key);
                         ApplyGeneratedMaterials(dir, key, md);
+                        ApplyRig(key);
                         // Re-bind textures dropped in a previous session so the model keeps
                         // its appearance across restarts (matches the import-time binding).
                         TryBindStoredTextures(content, key);
@@ -459,6 +478,96 @@ namespace Engine.Recources
             {
                 EditorBridge.Log("Assets: ReimportExistingModels failed: " + ex.Message);
             }
+        }
+
+        // An imported model as it was before its .rig.
+        private sealed class Imported
+        {
+            public Model Model;
+            public ModelGeneration.ImportedModel Source;
+            public BoundingBox Box;
+        }
+
+        private readonly System.Runtime.CompilerServices.ConditionalWeakTable<ModelDefinition, Imported> _imported = new();
+
+        private string BuiltModelFile(string key, string extension) => System.IO.Path.Combine(
+            AppContext.BaseDirectory, Content.RootDirectory, "GameObjects", "Models", key, key + extension);
+
+        private Imported ImportedOf(string key)
+        {
+            if (FindModel(key) is not { Model: not null } definition || definition == ErrorModel ||
+                System.IO.File.Exists(BuiltModelFile(key, ModelGeneration.ModelSpec.Extension))) return null;
+            if (_imported.TryGetValue(definition, out Imported known)) return known;
+            var imported = new Imported
+            {
+                Model = definition.Model, Box = definition.BoundingBox,
+                Source = ModelGeneration.ImportedModel.Read(key, definition.Model),
+            };
+            _imported.Add(definition, imported);
+            return imported;
+        }
+
+        /// <summary>
+        /// The meshes and skeleton of an imported model as its file has them, for a .rig; null for a generated or
+        /// built-in model. Game thread only.
+        /// </summary>
+        public ModelGeneration.ImportedModel ImportedSource(string key) =>
+            _dynamicModels.ContainsKey(key ?? "") ? ImportedOf(key)?.Source : null;
+
+        /// <summary>
+        /// Applies the .rig beside an imported model, or takes an earlier one off again. A file that does not fit the
+        /// model is logged and the model stays as imported. Returns the rigged build that was replaced, to be disposed
+        /// once nothing draws it. Game thread only.
+        /// </summary>
+        public ModelDefinition ApplyRig(string key)
+        {
+            string path = key == null || !_dynamicModels.ContainsKey(key) ? null
+                : BuiltModelFile(key, ModelGeneration.RigFile.Extension);
+            ModelDefinition definition = path == null ? null : FindModel(key);
+            if (definition == null) return null;
+            bool wanted = System.IO.File.Exists(path);
+            if (!wanted && !_imported.TryGetValue(definition, out _)) return null;
+            if (ImportedOf(key) is not { } imported) return null;
+
+            ModelDefinition replaced = definition.Model != imported.Model
+                ? new ModelDefinition(definition.Model, definition.BoundingBox) : null;
+            definition.Model = imported.Model;
+            definition.Model.Tag = imported.Source.Skeleton;
+            SetBounds(definition, imported.Box);
+            ModelGeneration.GeneratedModelFactory.Remember(definition.AssetPath, definition.Model);
+            if (!wanted) return replaced;
+
+            try
+            {
+                var build = ModelGeneration.RigFile.Build(System.IO.File.ReadAllText(path), imported.Source);
+                if (!build.Ok)
+                {
+                    EditorBridge.Log($"Assets: '{key}{ModelGeneration.RigFile.Extension}' does not fit the model, " +
+                                     "which loads as imported: " + string.Join("; ", build.Errors.Take(3)));
+                    return replaced;
+                }
+                if (imported.Source.Skeleton != null)
+                    definition.Model.Tag = ModelGeneration.GeneratedModelFactory.ImportedSkeleton(imported.Source, build);
+                else
+                {
+                    var rigged = ModelGeneration.GeneratedModelFactory.CreateImported(GraphicsDevice, imported.Source, build);
+                    definition.Model = rigged.Model;
+                    // Only a scale or a turn changes how big the model is.
+                    if (rigged.BoundingBox != imported.Source.Bounds(Matrix.Identity)) SetBounds(definition, rigged.BoundingBox);
+                }
+                ModelGeneration.GeneratedModelFactory.Remember(definition.AssetPath, definition.Model);
+            }
+            catch (Exception ex)
+            {
+                EditorBridge.Log($"Assets: the rig of '{key}' failed to load: " + ex.Message);
+            }
+            return replaced;
+        }
+
+        private static void SetBounds(ModelDefinition definition, BoundingBox box)
+        {
+            definition.BoundingBox = box;
+            definition.BoundingBoxOffset = (box.Max + box.Min) / 2;
         }
 
         private readonly HashSet<string> _ownMaterials = new HashSet<string>();
@@ -482,7 +591,7 @@ namespace Engine.Recources
                 EditorBridge.Log($"Assets: '{key}' has a broken .omodel: {string.Join("; ", build.Errors)}");
                 return;
             }
-            ModelGeneration.GeneratedModelFactory.ApplyMaterials(this, model, build, key);
+            ModelGeneration.GeneratedModelFactory.Complete(this, model, build, key);
             MarkOwnMaterials(key);
         }
 
@@ -492,7 +601,7 @@ namespace Engine.Recources
         /// a restart. Mirrors <see cref="AssetImporter"/>'s convention binding. No-op when the
         /// folder is empty or no albedo is present (the model keeps the error material).
         /// </summary>
-        private void TryBindStoredTextures(ContentManager content, string key)
+        internal void TryBindStoredTextures(ContentManager content, string key)
         {
             try
             {

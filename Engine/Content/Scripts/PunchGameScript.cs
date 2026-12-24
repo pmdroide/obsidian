@@ -10,7 +10,7 @@ namespace Engine.Scripting;
 
 /// <summary>
 /// The rules of the PunchTest scene: three waves of 3, 5 and 7 enemies that chase the player; clearing them wins.
-/// Put it on an empty "Game Manager" gameobject. Enemies come from the "PunchEnemy" prefab at the "Enemy Spawn 1..4"
+/// Put it on an empty "Game Manager" gameobject. Enemies come from the EnemyPrefab prefabs, in turn, at the "Enemy Spawn 1..4"
 /// markers furthest from the player, 0.8 s apart, at most 7 alive. The next wave starts 3 s after the last enemy of
 /// the wave is defeated. Score: limb 50, head 150, knockout 100, fall burst 300; every defeat within 4 s of the last
 /// raises a multiplier (up to x4). Warm-up dummies score too but never count for a wave. R reloads the scene.
@@ -28,7 +28,7 @@ public sealed class PunchGameScript : ScriptBehaviour
     public int CollapseScore = 500;
     [Tooltip("Seconds before wave 1 starts when the warm-up dummies are left alone")]
     public float WarmupSeconds = 12f;
-    [Tooltip("Name of the prefab the enemies are made from")]
+    [Tooltip("Name of the prefab the enemies are made from; several names with commas between them take turns")]
     public string EnemyPrefab = "PunchEnemy";
     [Tooltip("Tint variation of each enemy (0 = none)")]
     public float TintVariation = 0.12f;
@@ -37,6 +37,7 @@ public sealed class PunchGameScript : ScriptBehaviour
     private int _aliveCount;
     private int _wave;               // 0 = warm-up, 1..3
     private int _toSpawn;            // enemies of this wave still to come out
+    private int _spawnCount;         // enemies that came out so far
     private float _spawnTimer, _waveTimer, _warmup, _hintDelay;
     private bool _waveWaiting, _won, _started;
     private float _lastScoreTime = -100f;
@@ -52,6 +53,7 @@ public sealed class PunchGameScript : ScriptBehaviour
     public override void Start()
     {
         _spawns.Clear();
+        _spawnCount = 0;
         for (int i = 1; i <= 4; i++)
         {
             BasicEntity spawn = FindGameObject($"Enemy Spawn {i}");
@@ -155,9 +157,11 @@ public sealed class PunchGameScript : ScriptBehaviour
         // The marker furthest from the player (each marker is used in turn when several are as far).
         Vector3 from = _player?.Position ?? Position;
         BasicEntity marker = _spawns.OrderByDescending(s => Vector3.DistanceSquared(s.Position, from) + Random.Shared.NextSingle() * 4f).First();
-        BasicEntity enemy = Instantiate(EnemyPrefab, marker.Position + new Vector3(0f, 0f, 0.05f));
+        string[] prefabs = (EnemyPrefab ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        string prefab = prefabs.Length == 0 ? "PunchEnemy" : prefabs[_spawnCount++ % prefabs.Length];
+        BasicEntity enemy = Instantiate(prefab, marker.Position + new Vector3(0f, 0f, 0.05f));
         _toSpawn--;
-        if (enemy == null) { PunchState.Show("PunchEnemy prefab missing", 4f); return; }
+        if (enemy == null) { PunchState.Show($"{prefab} prefab missing", 4f); return; }
         Vary(enemy);
         // The script starts next frame; its events are static, so the game only needs the count.
         _spawnedEntities.Add(enemy);

@@ -1,3 +1,4 @@
+using Engine.Animation;
 using System;
 using System.Collections.Generic;
 using Engine.Entities;
@@ -299,7 +300,7 @@ namespace Engine.Editor
         /// <param name="scale">Null keeps 1.</param>
         /// <param name="componentTypes">Registered component ids (<see cref="ComponentRegistry"/>) to attach, e.g. a Particle System.</param>
         void EnqueueAddBasicEntity(string modelKey, Vector3 position, string name = null, Vector3? scale = null,
-            IReadOnlyList<string> componentTypes = null);
+            IReadOnlyList<string> componentTypes = null, bool select = false);
         void EnqueueDelete(int id);
 
         // ---- Prefabs (Content/Prefabs/*.prefab, see Logic.PrefabUtility). Callbacks run on the game thread. ----
@@ -442,6 +443,18 @@ namespace Engine.Editor
         /// </summary>
         void EnqueueImportModel(string sourceFilePath, Action<string> onCompleted);
 
+        /// <summary>Rebuilds an FBX imported before skeletons were kept, keeping placed instances. Logs the result.</summary>
+        void EnqueueReimportWithSkeleton(string modelKey);
+
+        /// <summary>The meshes of an imported model, to open its .rig against; null for any other model.</summary>
+        void EnqueueReadImportedModel(string modelKey, Action<Recources.ModelGeneration.ImportedModel> onCompleted);
+
+        /// <summary>The saved .rig text of an imported model, or null.</summary>
+        string GetRigFile(string modelKey);
+
+        /// <summary>How many gameobjects in the scene use a model.</summary>
+        void EnqueueCountInstances(string modelKey, Action<int> onCompleted);
+
         // -------- Model Editor (Engine.Recources.ModelGeneration). Callbacks run on the game thread. --------
 
         /// <summary>Parses and builds a spec and shows it in the model preview.</summary>
@@ -460,6 +473,15 @@ namespace Engine.Editor
         void SetModelPreviewVisible(bool visible);
         void SetModelPreviewCamera(float yawDeg, float pitchDeg, float distanceScale, Vector3 pan = default);
         void SetModelPreviewOptions(Recources.ModelGeneration.ModelPreviewOptions options);
+        /// <summary>Turns bones of the previewed rig, by name; null or empty goes back to the bind pose.</summary>
+        void SetModelPreviewPose(IReadOnlyDictionary<string, Microsoft.Xna.Framework.Quaternion> rotations);
+        /// <summary>Plays another model's clip (content path), or the model's own by name, on the rig in place.</summary>
+        void SetModelPreviewClip(string contentPath, bool playing, string clipName = null);
+        void SetModelPreviewClipTime(float seconds);
+        /// <summary>Solves IK on the previewed skeleton; answers on the game thread with the turns that changed.</summary>
+        void EnqueuePoseIk(IkPoseRequest request, System.Action<System.Collections.Generic.IReadOnlyDictionary<string, Microsoft.Xna.Framework.Quaternion>> onCompleted);
+        /// <summary>The previewed rig's bones as drawn now (posed).</summary>
+        IReadOnlyList<Recources.ModelGeneration.RigBone> GetModelPreviewBones();
         /// <summary>The part under a preview pixel, from the last build; null on the background.</summary>
         string PickModelPreviewPart(float x, float y);
         Microsoft.Xna.Framework.Matrix GetModelPreviewViewProjection();

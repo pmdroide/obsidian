@@ -1,0 +1,74 @@
+// A person standing in a T-pose, facing the front view, with a humanoid rig.
+// Import it, add an Animator and press Play: it has Idle and Wave clips of its own, and the shared
+// GameObjects/Player/Walking clip fits its bones.
+// The arms and legs are single capsules: "loops" gives them vertices at the elbows and knees so they can bend.
+{
+  "name": "figure",
+  "params": { "h": 1.75 },
+  "materials": {
+    "skin": { "color": "#C98F6B", "roughness": 0.7 },
+    "shirt": { "color": "#35618F", "roughness": 0.85 },
+    "trousers": { "color": "#33363D", "roughness": 0.8 },
+    "shoe": { "color": "#4A3222", "roughness": 0.5 }
+  },
+  "rig": {
+    "bones": [
+      { "name": "mixamorig:Hips", "position": [0, 0, "=h*0.53"] },
+      { "name": "mixamorig:Spine", "parent": "mixamorig:Hips", "position": [0, 0, "=h*0.59"] },
+      { "name": "mixamorig:Spine1", "parent": "mixamorig:Spine", "position": [0, 0, "=h*0.65"] },
+      { "name": "mixamorig:Spine2", "parent": "mixamorig:Spine1", "position": [0, 0, "=h*0.72"] },
+      { "name": "mixamorig:Neck", "parent": "mixamorig:Spine2", "position": [0, 0, "=h*0.82"] },
+      { "name": "mixamorig:Head", "parent": "mixamorig:Neck", "position": [0, 0, "=h*0.87"], "tail": [0, 0, "=h"] },
+
+      { "name": "mixamorig:LeftShoulder", "parent": "mixamorig:Spine2", "position": ["=h*0.035", 0, "=h*0.8"] },
+      { "name": "mixamorig:LeftArm", "parent": "mixamorig:LeftShoulder", "position": ["=h*0.1", 0, "=h*0.8"] },
+      { "name": "mixamorig:LeftForeArm", "parent": "mixamorig:LeftArm", "position": ["=h*0.259", 0, "=h*0.8"] },
+      { "name": "mixamorig:LeftHand", "parent": "mixamorig:LeftForeArm", "position": ["=h*0.418", 0, "=h*0.8"], "tail": ["=h*0.503", 0, "=h*0.8"] },
+      { "name": "mixamorig:LeftUpLeg", "parent": "mixamorig:Hips", "position": ["=h*0.055", 0, "=h*0.52"] },
+      { "name": "mixamorig:LeftLeg", "parent": "mixamorig:LeftUpLeg", "position": ["=h*0.055", 0, "=h*0.285"] },
+      { "name": "mixamorig:LeftFoot", "parent": "mixamorig:LeftLeg", "position": ["=h*0.055", 0, "=h*0.05"] },
+      { "name": "mixamorig:LeftToeBase", "parent": "mixamorig:LeftFoot", "position": ["=h*0.055", "=-h*0.07", "=h*0.025"], "tail": ["=h*0.055", "=-h*0.12", "=h*0.025"] },
+
+      { "name": "mixamorig:RightShoulder", "parent": "mixamorig:Spine2", "position": ["=-h*0.035", 0, "=h*0.8"] },
+      { "name": "mixamorig:RightArm", "parent": "mixamorig:RightShoulder", "position": ["=-h*0.1", 0, "=h*0.8"] },
+      { "name": "mixamorig:RightForeArm", "parent": "mixamorig:RightArm", "position": ["=-h*0.259", 0, "=h*0.8"] },
+      { "name": "mixamorig:RightHand", "parent": "mixamorig:RightForeArm", "position": ["=-h*0.418", 0, "=h*0.8"], "tail": ["=-h*0.503", 0, "=h*0.8"] },
+      { "name": "mixamorig:RightUpLeg", "parent": "mixamorig:Hips", "position": ["=-h*0.055", 0, "=h*0.52"] },
+      { "name": "mixamorig:RightLeg", "parent": "mixamorig:RightUpLeg", "position": ["=-h*0.055", 0, "=h*0.285"] },
+      { "name": "mixamorig:RightFoot", "parent": "mixamorig:RightLeg", "position": ["=-h*0.055", 0, "=h*0.05"] },
+      { "name": "mixamorig:RightToeBase", "parent": "mixamorig:RightFoot", "position": ["=-h*0.055", "=-h*0.07", "=h*0.025"], "tail": ["=-h*0.055", "=-h*0.12", "=h*0.025"] }
+    ]
+  },
+  "clips": [
+    { "name": "Idle", "duration": 3, "loop": true, "keys": [
+      {"time": 0, "pose": {"mixamorig:LeftArm": [0,72,0], "mixamorig:RightArm": [0,-72,0], "mixamorig:LeftForeArm": [0,6,0], "mixamorig:RightForeArm": [0,-6,0], "mixamorig:Spine1": [0,0,0], "mixamorig:Head": [0,0,0]}, "root": [0,0,0]},
+      {"time": 1.5, "pose": {"mixamorig:LeftArm": [0,69,0], "mixamorig:RightArm": [0,-69,0], "mixamorig:Spine1": [-2.5,0,0], "mixamorig:Head": [2,0,0]}, "root": [0,0,-0.008]}
+    ] },
+    { "name": "Wave", "duration": 2, "loop": true, "keys": [
+      {"time": 0, "pose": {"mixamorig:LeftArm": [0,72,0], "mixamorig:RightArm": [0,40,0], "mixamorig:RightForeArm": [0,30,0], "mixamorig:Head": [0,0,0]}},
+      {"time": 0.5, "pose": {"mixamorig:RightForeArm": [0,75,0], "mixamorig:Head": [0,-6,0]}},
+      {"time": 1, "pose": {"mixamorig:RightForeArm": [0,30,0]}},
+      {"time": 1.5, "pose": {"mixamorig:RightForeArm": [0,75,0], "mixamorig:Head": [0,-6,0]}}
+    ] }
+  ],
+  "parts": [
+    { "name": "torso", "shape": "capsule", "radius": "=h*0.085", "height": "=h*0.36", "position": [0, 0, "=h*0.67"],
+      "scale": [1.1, 0.75, 1], "loops": 10, "material": "shirt" },
+    { "name": "pelvis", "shape": "capsule", "radius": "=h*0.08", "height": "=h*0.17", "position": [0, 0, "=h*0.53"],
+      "scale": [1.1, 0.75, 1], "loops": 3, "material": "trousers", "bones": ["mixamorig:Hips", "mixamorig:Spine"] },
+    { "name": "neck", "shape": "cylinder", "radius": "=h*0.03", "height": "=h*0.09", "position": [0, 0, "=h*0.845"],
+      "loops": 3, "material": "skin" },
+    { "name": "head", "shape": "sphere", "radius": "=h*0.065", "position": [0, 0, "=h*0.935"], "material": "skin",
+      "bones": ["mixamorig:Head"] },
+    { "name": "arm", "shape": "capsule", "radius": "=h*0.032", "height": "=h*0.37", "position": ["=h*0.255", 0, "=h*0.8"],
+      "rotation": [0, 90, 0], "loops": 12, "material": "shirt", "mirror": ["x"] },
+    { "name": "hand", "shape": "box", "size": ["=h*0.075", "=h*0.05", "=h*0.025"], "bevel": 0.01,
+      "position": ["=h*0.465", 0, "=h*0.8"], "material": "skin", "mirror": ["x"], "bones": ["mixamorig:LeftHand"] },
+    { "name": "leg", "shape": "capsule", "radius": "=h*0.045", "height": "=h*0.52", "position": ["=h*0.055", 0, "=h*0.29"],
+      "loops": 14, "material": "trousers", "mirror": ["x"],
+      "bones": ["mixamorig:Hips", "mixamorig:LeftUpLeg", "mixamorig:LeftLeg", "mixamorig:LeftFoot"] },
+    { "name": "foot", "shape": "capsule", "radius": "=h*0.03", "height": "=h*0.16", "position": ["=h*0.055", "=-h*0.045", "=h*0.03"],
+      "rotation": [90, 0, 0], "loops": 8, "material": "shoe", "mirror": ["x"],
+      "bones": ["mixamorig:LeftFoot", "mixamorig:LeftToeBase"] }
+  ]
+}

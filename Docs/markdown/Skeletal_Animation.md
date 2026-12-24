@@ -32,6 +32,8 @@ them back up.
   (an extension is ignored). Empty means this gameobject's own model.
 - **Clip**: clip name inside the source. Empty plays its longest clip.
 - **Speed**: playback rate. **Loop** wraps; without it the last frame holds.
+- **Frame Rate**: new poses per second, each held until the next, for a choppy retro look (8-12). 0 is smooth. It
+  counts in real time, so a slow and a fast clip look equally choppy. It also saves skinning work. Ragdolls stay smooth.
 - **In Place**: removes the clip's horizontal root motion and keeps the vertical bob.
 
 - **Actions**: named clips that scripts play (see below). Each one has a **Name**, **Source**
@@ -133,6 +135,15 @@ Code: `BasicEntity.BonePose` (`Engine/Animation/BonePose.cs`) stores one rotatio
 name, and `AnimationPlayer.Overrides` applies them before the model-space pass. `BonePose.UpdateAll`
 skins posed gameobjects that no Animator or limp Ragdoll skins. `Engine/Entities/BoneObject.cs` is the
 selectable proxy the gizmo writes through. Checks: `BoneChecks` in `Tests/Components`.
+
+## Generated models
+
+A model made in the [Model Editor](Model_Editor.md) with a **rig** is skinned too, without any FBX. With the humanoid
+preset its bones have Mixamo names, so clips such as `GameObjects/Player/Walking` retarget onto it. Its weights are
+computed when the model is built or loaded from its `.omodel` (`RigWeights`, `GeneratedModelFactory`).
+
+Its `clips` block (Model Editor > Rig > Animate) is baked into ordinary `AnimationClip`s on load (`ClipBaker`, 30 per
+second plus the key times), so the Animator plays them like clips from a file and they retarget by bone name.
 
 ## Adding an animated model
 

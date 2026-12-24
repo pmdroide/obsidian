@@ -2,7 +2,7 @@
 
     python Tools/Scripts/generate_punch_scene.py
 
-Writes Engine/Content/Scenes/PunchTest.obsc and Engine/Content/Prefabs/PunchEnemy.prefab. Edit the layout below and
+Writes Engine/Content/Scenes/PunchTest.obsc and Engine/Content/Prefabs/PunchEnemy.prefab and PunchSkeleton.prefab. Edit the layout below and
 run it again. Z is up; a Cube's Scale is HALF its size (a Scale of 13 is 26 m wide).
 
 Layout: a 26 x 26 m roof whose top is at Z = 12 over a 70 x 70 m street at Z = 0 (a 12 m fall lands at about 15 m/s,
@@ -71,6 +71,17 @@ def box(name, center, half, color, rough=0.85, emissive=0.0, rot=None, collide=T
 def quat_y(angle_deg):
     a = math.radians(angle_deg) / 2
     return (0.0, math.sin(a), 0.0, math.cos(a))
+
+
+def skeleton_components(seed):
+    """The skeleton enemy (generate_skeleton_model.py): the same fighter in its own painted material, purple inside."""
+    parts = [c for c in enemy_components(seed) if c["Type"] != "material"]
+    for c in parts:
+        if c["Type"] == "animator":
+            c["Data"]["FrameRate"] = 8.0        # choppy, like its pixels
+        if c["Type"] == "dismember":
+            c["Data"].update({"InteriorColor": [52, 18, 122, 255], "Effect": "Dust", "EffectColor": [150, 110, 235, 255]})
+    return parts
 
 
 def enemy_components(seed, dummy=False):
@@ -185,8 +196,8 @@ def build():
     return scene
 
 
-def build_prefab():
-    e = entity("PunchEnemy", "PlayerYBot", (0, 0, 0), components=enemy_components("prefab"))
+def build_prefab(name="PunchEnemy", model="PlayerYBot", components=None):
+    e = entity(name, model, (0, 0, 0), components=components or enemy_components("prefab"))
     e["Id"] = 1
     return {"Version": 1, "GameObject": e}
 
@@ -199,10 +210,11 @@ def main():
     print("wrote", os.path.normpath(path), len(scene["Entities"]), "entities")
     prefabs = os.path.join(ROOT, "Prefabs")
     os.makedirs(prefabs, exist_ok=True)
-    path = os.path.join(prefabs, "PunchEnemy.prefab")
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(build_prefab(), f, indent=1)
-    print("wrote", os.path.normpath(path))
+    for prefab in (build_prefab(), build_prefab("PunchSkeleton", "skeleton", skeleton_components("skeleton-prefab"))):
+        path = os.path.join(prefabs, prefab["GameObject"]["Name"] + ".prefab")
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(prefab, f, indent=1)
+        print("wrote", os.path.normpath(path))
 
 
 if __name__ == "__main__":

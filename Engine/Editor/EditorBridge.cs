@@ -582,7 +582,7 @@ namespace Engine.Editor
         }
 
         public void EnqueueAddBasicEntity(string modelKey, Vector3 position, string name = null, Vector3? scale = null,
-            IReadOnlyList<string> componentTypes = null)
+            IReadOnlyList<string> componentTypes = null, bool select = false)
         {
             Log($"EnqueueAddBasicEntity modelKey={modelKey} pos={position}");
             _pendingOps.Enqueue(() =>
@@ -598,6 +598,7 @@ namespace Engine.Editor
                 {
                     BasicEntity entity = AddBasicEntityNow(modelKey, md, position, name, scale, componentTypes);
                     Log($"AddBasicEntity ok: id={entity?.Id}");
+                    if (select && entity != null) RequestSelect(entity.Id);
                 }
                 catch (Exception ex) { Log("AddBasicEntity threw: " + ex); }
             });
@@ -729,7 +730,7 @@ namespace Engine.Editor
                     if (_importer == null)
                         _importer = new AssetImporter(_assets.Content, _assets.GraphicsDevice, _assets);
                     string requestedKey = System.IO.Path.GetFileNameWithoutExtension(sourceFilePath);
-                    string key = _importer.ImportFbx(sourceFilePath, requestedKey, out _);
+                    string key = ImportModelNow(sourceFilePath, requestedKey);
                     onCompleted?.Invoke(key);
                 }
                 catch (Exception ex)

@@ -251,6 +251,20 @@ internal static class McpChecks
                     "a broken model edit names the field and changes nothing");
                 Check(complete(client.CallToolAsync("models_get_schema", new Dictionary<string, object?> { ["topic"] = "shapes" })).IsError != true,
                     "models_get_schema serves the embedded authoring document");
+                // Rigging is two calls: open the figure, then rig it and make a helmet follow the head.
+                var person = complete(client.CallToolAsync("models_open", new Dictionary<string, object?> { ["requestId"] = "open-2", ["sample"] = "figure" }));
+                var personId = System.Text.Json.JsonDocument.Parse(Body(person)).RootElement.GetProperty("docId").GetString();
+                var rigged = complete(client.CallToolAsync("models_edit", new Dictionary<string, object?> { ["requestId"] = "edit-3", ["docId"] = personId,
+                    ["baseRevision"] = 1, ["label"] = "rig with a helmet", ["dryRun"] = false, ["ops"] = new object[]
+                    {
+                        new { op = "rig", action = "preset", preset = "humanoid" },
+                        new { op = "add", item = new { name = "helmet", shape = "sphere", radius = 0.16, position = new[] { 0, 0, 1.66 },
+                            bones = new[] { "mixamorig:Head" } } },
+                        new { op = "bone", action = "move", id = "mixamorig:Head", by = new[] { 0, 0, 0.01 } },
+                    } }));
+                Check(rigged.IsError != true, "models_edit rigs a model and binds a part: " + Text(rigged));
+                Check(Text(complete(client.CallToolAsync("models_get_schema", new Dictionary<string, object?> { ["topic"] = "rigging" }))).Contains("Mixamo"),
+                    "the rigging topic is served");
                 service.ReadOnly = true;
                 Check(Text(complete(client.CallToolAsync("documents_undo", new Dictionary<string, object?> { ["requestId"] = "undo-1", ["docId"] = docId }))).Contains("READ_ONLY"),
                     "model document writes are refused while read-only");

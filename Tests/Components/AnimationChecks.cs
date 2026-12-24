@@ -54,8 +54,9 @@ internal static class AnimationChecks
         editor.Speed = 0.5;
         editor.InPlace = true;
         editor.Loop = false;
+        editor.FrameRate = 8;
         Publish();
-        Check(animator is { ClipSource: WalkingPath, Speed: 0.5f, InPlace: true, Loop: false },
+        Check(animator is { ClipSource: WalkingPath, Speed: 0.5f, InPlace: true, Loop: false, FrameRate: 8 },
             "inspector edits reach the engine component (source path trimmed)");
         editor.Speed = double.NaN;
         Publish();
@@ -423,6 +424,26 @@ internal static class AnimationChecks
         animator.OnStart(entity);
         Check(animator.IsPlaying && Outer(Render()) < bindOuter / 4,
             "starting Play uploads the first pose before any update, so the first frame is never stale");
+        animator.OnStop();
+
+        // A low frame rate holds each pose while time runs on; a lost limb still shows at once.
+        animator.Loop = true;
+        animator.FrameRate = 10;
+        animator.OnStart(entity);
+        int poses = 0;
+        Matrix[] shown = (Matrix[])animator.Player.BoneTransforms.Clone();
+        for (int i = 0; i < 60; i++)
+        {
+            animator.OnUpdate(entity, new GameTime(TimeSpan.Zero, TimeSpan.FromSeconds(1 / 60.0)));
+            if (Diff(animator.Player.BoneTransforms, shown) > 1e-6f) poses++;
+            shown = (Matrix[])animator.Player.BoneTransforms.Clone();
+        }
+        Check(poses is >= 9 and <= 11 && Math.Abs(animator.Time - 1f % walk.Duration) < 1e-3f,
+            $"Frame Rate 10 shows ten poses in a second and keeps the clip's time ({poses})");
+        entity.CollapsedBonesVersion++;
+        animator.OnUpdate(entity, new GameTime(TimeSpan.Zero, TimeSpan.FromSeconds(0.01)));
+        Check(Diff(animator.Player.BoneTransforms, shown) > 1e-6f, "a collapsed bone does not wait for the frame rate");
+        animator.FrameRate = 0;
         animator.OnStop();
 
         // Actions on the real character: Idle is Y Bot's own T-pose clip, the rest share the walk.

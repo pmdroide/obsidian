@@ -43,13 +43,13 @@ public partial class ModelEditorViewModel : ViewModelBase
 
     public static readonly (string Key, string Label)[] Templates =
     {
-        ("", "Empty"), ("crate", "Crate"), ("table", "Table"), ("barrel", "Barrel"),
+        ("", "New"), ("crate", "Crate"), ("table", "Table"), ("barrel", "Barrel"),
         ("lamp_post", "Lamp post"), ("stairs", "Stairs"), ("window_frame", "Window frame"),
-        ("chest_default", "Painted chest"), ("chest_pixel", "Pixel chest"),
+        ("chest_default", "Painted chest"), ("chest_pixel", "Pixel chest"), ("figure", "Rigged figure"),
     };
 
     private IEditorBridge? _bridge;
-    private Action<string>? _placeKey;
+    private Action<string, bool>? _placeKey;
     private bool _subscribed;
 
     public SpecDocument? Document { get; private set; }
@@ -116,7 +116,7 @@ public partial class ModelEditorViewModel : ViewModelBase
 
     public IEditorBridge? Bridge => _bridge;
 
-    public void AttachBridge(IEditorBridge bridge, Action<string> placeKey)
+    public void AttachBridge(IEditorBridge bridge, Action<string, bool> placeKey)
     {
         _bridge = bridge;
         _placeKey = placeKey;
@@ -149,7 +149,8 @@ public partial class ModelEditorViewModel : ViewModelBase
     {
         if (string.IsNullOrEmpty(key))
             return "{\n  \"version\": 1,\n  \"name\": \"New Model\",\n  \"materials\": {\n" +
-                   "    \"clay\": { \"color\": \"#B07A55\", \"roughness\": 0.7 }\n  },\n  \"parts\": []\n}";
+                   "    \"clay\": { \"color\": \"#B07A55\", \"roughness\": 0.7 }\n  },\n  \"parts\": [\n" +
+                   "    { \"shape\": \"box\", \"name\": \"cube\", \"size\": [1, 1, 1], \"position\": [0, 0, 0.5], \"material\": \"clay\" }\n  ]\n}";
         return File.ReadAllText(Path.Combine(bridge.ContentSourceRoot, "ModelSpecs", key + ModelSpec.Extension));
     }
 
@@ -167,9 +168,12 @@ public partial class ModelEditorViewModel : ViewModelBase
         HasDocument = true;
         IsViewOnly = false;
         Selection.Clear();
+        SelectedBone = null;
+        ResetPose();
         LastChange = "";
         Status = "";
         Frame(all: true);
+        ShowKind(document);
         Rebuild();
     }
 
@@ -184,7 +188,15 @@ public partial class ModelEditorViewModel : ViewModelBase
             return;
         }
 
+        OpenImported(key, () => ViewOnly(key));
+    }
+
+    private void ViewOnly(string key)
+    {
+        RigMode = false;
         Document = null;
+        ShowUnsaved();
+        SetImported(null);
         HasDocument = false;
         IsViewOnly = true;
         Selection.Clear();
@@ -194,7 +206,7 @@ public partial class ModelEditorViewModel : ViewModelBase
         Title = key;
         Status = "Imported model: not generated from a spec (view only).";
         Frame(all: true);
-        _bridge.EnqueuePreviewExistingModel(key, report => Dispatcher.UIThread.Post(() =>
+        _bridge!.EnqueuePreviewExistingModel(key, report => Dispatcher.UIThread.Post(() =>
         {
             Report = report;
             Stats = Describe(report);
@@ -209,9 +221,21 @@ public partial class ModelEditorViewModel : ViewModelBase
         foreach (string file in SpecDocumentStore.RecoveryFiles().Take(1))
         {
             string text = File.ReadAllText(file);
-            File.Delete(file);
-            Open(SpecDocumentStore.OpenModel(text, Author));
-            Status = "Recovered unsaved work.";
+            if (RigFile.IsRigFile(text) && SpecDocument.Str(SpecDocument.Parse(text), "model") is { } key)
+                _bridge?.EnqueueReadImportedModel(key, source => Dispatcher.UIThread.Post(() =>
+                {
+                    // Kept when the model is gone: nothing can be checked against it.
+                    if (source == null) return;
+                    File.Delete(file);
+                    Open(SpecDocumentStore.OpenRig(source, text, Author));
+                    Status = "Recovered unsaved work.";
+                }));
+            else
+            {
+                File.Delete(file);
+                Open(SpecDocumentStore.OpenModel(text, Author));
+                Status = "Recovered unsaved work.";
+            }
         }
         HasRecovery = SpecDocumentStore.RecoveryFiles().Count > 0;
     }
@@ -256,9 +280,12 @@ public partial class ModelEditorViewModel : ViewModelBase
                 _changedByOthers);
         var names = root == null ? new HashSet<string>() :
             Document.Items(root).Select(i => SpecDocument.Str(i.item, "name") ?? "").ToHashSet();
+        names.UnionWith(MeshNames);
         Selection.RemoveAll(n => !names.Contains(n));
+        if (SelectedBone != null && FindBone(SelectedBone) == null) SelectedBone = null;
         History.Clear();
         foreach (var revision in Document.History.Reverse()) History.Add(revision);
+        ShowUnsaved();
         if (!ShowJson || JsonError.Length == 0) JsonText = Document.Text;
         Preview(Document.Text);
         PushOptions();
@@ -338,6 +365,7 @@ public partial class ModelEditorViewModel : ViewModelBase
     public void Select(string? name, bool add)
     {
         if (!add) Selection.Clear();
+        SelectedBone = null;
         if (name != null)
         {
             if (add && Selection.Contains(name)) Selection.Remove(name);
@@ -550,6 +578,8 @@ public partial class ModelEditorViewModel : ViewModelBase
         Wireframe = Wireframe, Normals = Normals, Bounds = Bounds, Grid = Grid, Pivot = Pivot, ScaleFigure = ScaleFigure,
         Highlight = PaintMode ? Array.Empty<string>() : Selection.ToList(), Width = PreviewWidth, Height = PreviewHeight,
         FlatTexture = PaintMode && FlatTexture,
+        WeightBone = RigMode && ShowWeights ? SelectedBone ?? "" : null,
+        Brightness = RigMode ? 0.75f : 1,
     });
 
     partial void OnWireframeChanged(bool value) => PushOptions();
@@ -588,20 +618,21 @@ public partial class ModelEditorViewModel : ViewModelBase
     private void Import() => ImportThen(_ => { });
 
     [RelayCommand]
-    private void PlaceInScene() => ImportThen(key => _placeKey?.Invoke(key));
+    private void PlaceInScene() => ImportThen(key => _placeKey?.Invoke(key, Report?.Bones.Count > 0));
 
     private void ImportThen(Action<string> then)
     {
-        if (_bridge == null || Document == null) return;
+        if (_bridge == null || Document == null || AskAboutSize(() => ImportThen(then))) return;
         var document = Document;
-        Status = "Importing (the content build takes a few seconds)...";
+        Status = IsImported ? "Saving the rig..." : "Importing (the content build takes a few seconds)...";
         _bridge.EnqueueImportGeneratedModel(document.Text, result => Dispatcher.UIThread.Post(() =>
         {
             Status = result.Ok
-                ? (result.Reimported ? "Re-imported as " : "Imported as ") + result.ModelKey
+                ? (IsImported ? "Saved the rig of " : result.Reimported ? "Re-imported as " : "Imported as ") + result.ModelKey +
+                  (Report?.Bones.Count > 0 ? $" with a skeleton ({Report.Bones.Count} bones)" : "")
                 : "Import failed: " + result.Error;
             if (!result.Ok) return;
-            SpecDocumentStore.MarkStored(document);
+            Stored(document);
             then(result.ModelKey);
         }), SpecDocumentStore.PaintFolders(document, _bridge.ContentSourceRoot));
     }

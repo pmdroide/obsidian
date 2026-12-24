@@ -802,7 +802,7 @@
   {
    "Id": 18,
    "Name": "Roof Enemy 2",
-   "ModelKey": "PlayerYBot",
+   "ModelKey": "skeleton",
    "Position": [
     15.0,
     16.5,
@@ -832,21 +832,6 @@
      }
     },
     {
-     "Type": "material",
-     "InstanceId": "03caf2d4-9bdf-5bfb-a142-dabffbe76219",
-     "Data": {
-      "MaterialType": 0,
-      "Red": 0.78,
-      "Green": 0.55,
-      "Blue": 0.48,
-      "Roughness": 0.7,
-      "Metallic": 0.0,
-      "EmissiveStrength": 0.0,
-      "CastShadows": true,
-      "Enabled": true
-     }
-    },
-    {
      "Type": "animator",
      "InstanceId": "c9f25bb7-aca9-5034-868f-b22a5a1b858e",
      "Data": {
@@ -855,7 +840,8 @@
       "Speed": 0.25,
       "Loop": true,
       "InPlace": true,
-      "Enabled": true
+      "Enabled": true,
+      "FrameRate": 8.0
      }
     },
     {
@@ -911,16 +897,16 @@
       "FallBurstSpeed": 11.0,
       "ChainTime": 0.25,
       "InteriorColor": [
-       110,
-       10,
-       12,
+       52,
+       18,
+       122,
        255
       ],
-      "Effect": "Blood",
+      "Effect": "Dust",
       "EffectColor": [
-       120,
-       8,
-       10,
+       150,
+       110,
+       235,
        255
       ],
       "EffectAmount": 1.0,
@@ -1179,7 +1165,8 @@
       "Enabled": true,
       "Fields": {
        "MaxAlive": 5,
-       "CollapseScore": 500
+       "CollapseScore": 500,
+       "EnemyPrefab": "PunchEnemy, PunchSkeleton"
       }
      }
     },

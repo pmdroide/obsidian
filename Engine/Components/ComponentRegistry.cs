@@ -33,6 +33,7 @@ public static class ComponentRegistry
         Register<ScriptBehaviourComponent>(ScriptBehaviourComponent.TypeId, "Script Behaviour", allowMultiple: true);
         Register<AnimatorComponent>(AnimatorComponent.TypeId, "Animator");
         Register<RagdollComponent>(RagdollComponent.TypeId, "Ragdoll");
+        Register<IkComponent>(IkComponent.TypeId, "Inverse Kinematics");
         Register<InteractableComponent>(InteractableComponent.TypeId, "Interactable");
         Register<ClothComponent>(ClothComponent.TypeId, "Cloth");
         Register<NpcComponent>(NpcComponent.TypeId, "NPC");

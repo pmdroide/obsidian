@@ -427,10 +427,18 @@ public partial class MainWindowViewModel : ViewModelBase
             }
             if (!ReferenceEquals(tab, SelectedWorkspaceTab)) tab.HasActivity = true;
         };
-        ModelEditor.AttachBridge(bridge, key =>
+        ModelEditor.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ModelEditor.Unsaved))
+                foreach (var tab in WorkspaceTabs.Concat(AvailableWorkspacePanels).Where(t => t.Kind == "ModelEditor"))
+                    tab.Unsaved = ModelEditor.Unsaved;
+        };
+        ModelEditor.AttachBridge(bridge, (key, rigged) =>
         {
             OpenWorkspaceTab("Engine");
-            AddEntityFromAsset(key);
+            // A rigged model is selected, so its Animator can be added right away.
+            if (rigged) bridge.EnqueueAddBasicEntity(key, bridge.SpawnPoint, select: true);
+            else AddEntityFromAsset(key);
         });
         RenderPipeline.LogRequested += (level, message) => AddConsoleEntry(level, message, "Anvil:RenderPipeline");
         RenderPipeline.AttachBridge(bridge, MoveToRecycleBin);
@@ -1566,6 +1574,8 @@ public partial class MainWindowViewModel : ViewModelBase
     /// Forward a disk-path .fbx (or .obj) to the engine importer. The registry-changed
     /// event handler will refresh the Assets panel + model picker once import completes.
     /// </summary>
+    public void ReimportWithSkeleton(string modelKey) => _bridge?.EnqueueReimportWithSkeleton(modelKey);
+
     public void ImportFbxFromDisk(string path)
     {
         if (_bridge == null || string.IsNullOrEmpty(path)) return;

@@ -33,7 +33,7 @@ if (args.Contains("--destruction"))
 if (args.Contains("--modelgen"))
 {
     ModelGenChecks.Run();
-    PaintChecks.Run();
+    PaintChecks.Run(); RigChecks.Run(); IkChecks.Run();
     SpecDocumentChecks.Run(); MapChecks.Run();
     if (args.Contains("--graphics")) MaterialGraphicsChecks.Run(modelGenOnly: true);
     Console.WriteLine("ModelGen checks passed.");
@@ -640,7 +640,7 @@ if (args.Contains("--audio"))
 }
 
 ModelGenChecks.Run();
-PaintChecks.Run();
+PaintChecks.Run(); RigChecks.Run(); IkChecks.Run();
 SpecDocumentChecks.Run(); MapChecks.Run();
 ScriptBehaviourChecks.Run();
 ScriptTimingChecks.Run();

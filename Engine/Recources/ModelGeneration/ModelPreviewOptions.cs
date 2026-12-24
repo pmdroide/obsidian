@@ -13,6 +13,10 @@ namespace Engine.Recources.ModelGeneration
         public bool FlatTexture { get; init; }
         /// <summary>Parts that keep their colour while the rest are dimmed; empty dims nothing.</summary>
         public IReadOnlyList<string> Highlight { get; init; } = Array.Empty<string>();
+        /// <summary>Colour the vertices by this bone's weight; "" colours each by its strongest bone; null = off.</summary>
+        public string WeightBone { get; init; }
+        /// <summary>Multiplies the model's colours (the bone pictures dim it).</summary>
+        public float Brightness { get; init; } = 1;
         public int Width { get; init; } = 768;
         public int Height { get; init; } = 768;
     }

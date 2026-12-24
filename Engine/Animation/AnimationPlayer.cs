@@ -152,6 +152,37 @@ namespace Engine.Animation
             Finish();
         }
 
+        /// <summary>
+        /// Turns a bone of the last pose about its own joint, in model space, with everything below it (IK). Goes
+        /// after <see cref="Evaluate"/> and <see cref="BlendFrom"/>: the next of either starts over.
+        /// </summary>
+        public void RotateBone(int bone, Quaternion modelChange)
+        {
+            if (bone < 0 || bone >= BoneTransforms.Length) return;
+            Vector3 joint = BoneTransforms[bone].Translation;
+            Matrix change = Matrix.CreateTranslation(-joint) * Matrix.CreateFromQuaternion(modelChange) * Matrix.CreateTranslation(joint);
+            Span<bool> below = BoneTransforms.Length <= 512 ? stackalloc bool[BoneTransforms.Length] : new bool[BoneTransforms.Length];
+            // Parents come before their children.
+            for (int i = bone; i < BoneTransforms.Length; i++)
+            {
+                int parent = Skeleton.ParentIndices[i];
+                below[i] = i == bone || parent >= 0 && below[parent];
+                if (!below[i]) continue;
+                BoneTransforms[i] *= change;
+                SkinTransforms[i] = Skeleton.InverseBindPose[i] * BoneTransforms[i];
+            }
+        }
+
+        /// <summary>Moves the whole last pose, in model space. Like <see cref="RotateBone"/>, after the pose is made.</summary>
+        public void MoveRoot(Vector3 modelOffset)
+        {
+            for (int i = 0; i < BoneTransforms.Length; i++)
+            {
+                BoneTransforms[i].Translation += modelOffset;
+                SkinTransforms[i] = Skeleton.InverseBindPose[i] * BoneTransforms[i];
+            }
+        }
+
         // Model-space bone and skin matrices from the local pose.
         private void Finish()
         {

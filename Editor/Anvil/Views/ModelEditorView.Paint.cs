@@ -94,17 +94,16 @@ public partial class ModelEditorView
             });
             Button Small(string text, string tip, Action click)
             {
-                var button = new Button { Content = text, FontSize = 10, Padding = new Thickness(5, 2) };
-                ToolTip.SetTip(button, tip);
+                var button = Iconed(new Button(), text, tip);
                 button.Click += (_, _) => Later(click);
                 return button;
             }
             Control[] cells =
             {
                 visible, name,
-                Small("▲", "Up", () => model.LayerOp("move", id, index: index + 1)),
-                Small("▼", "Down", () => model.LayerOp("move", id, index: index - 1)),
-                Small("✕", "Delete layer", () => model.LayerOp("remove", id)),
+                Small("ArrowUp", "Up", () => model.LayerOp("move", id, index: index + 1)),
+                Small("ArrowDown", "Down", () => model.LayerOp("move", id, index: index - 1)),
+                Small("X", "Delete layer", () => model.LayerOp("remove", id)),
             };
             for (int c = 0; c < cells.Length; c++)
             {
@@ -131,14 +130,14 @@ public partial class ModelEditorView
 
         Header("Brush");
         var tools = new WrapPanel();
-        foreach (var (tool, label, key) in new[]
+        foreach (var (tool, label, key, icon) in new[]
                  {
-                     (PaintTool.Brush, "Brush", "B"), (PaintTool.Eraser, "Eraser", "E"), (PaintTool.Fill, "Fill face", "G"),
-                     (PaintTool.Line, "Line", "L"), (PaintTool.Pick, "Pick", "I, or hold Alt"),
+                     (PaintTool.Brush, "Brush", "B", "Brush"), (PaintTool.Eraser, "Eraser", "E", "Eraser"), (PaintTool.Fill, "Fill face", "G", "PaintBucket"),
+                     (PaintTool.Line, "Line", "L", "Slash"), (PaintTool.Pick, "Pick", "I, or hold Alt", "Pipette"),
                  })
         {
-            var button = new ToggleButton { Content = label, IsChecked = model.PaintTool == tool, FontSize = 11, Margin = new Thickness(0, 0, 3, 3) };
-            ToolTip.SetTip(button, key);
+            var button = Iconed(new ToggleButton { IsChecked = model.PaintTool == tool, Margin = new Thickness(0, 0, 3, 3) },
+                icon, label + " (" + key + ")");
             button.Click += (_, _) => Later(() =>
             {
                 model.PaintTool = tool;

@@ -15,6 +15,12 @@ place like any other. An assistant connected over [MCP](Editor_MCP.md) edits the
 
 To reopen a generated model later: Assets right-click > **Open in Model Editor**. Importing again updates it in place.
 
+## Saving and loading
+
+**New** in the picker starts a model with one cube. **Save** (Ctrl+S) writes the model to a `.omodel` file (it asks
+where the first time) and **Load** opens one. A `*` after the name and on the tab means there is unsaved work. Importing
+also keeps the work of a model that has no file yet. For an imported model, Save is **Save rig**.
+
 ## Mouse and keys
 
 | Input | Does |
@@ -70,6 +76,83 @@ brush, the chosen layer and the texture settings. Try the **Painted chest** and 
 
 The preview shows colour only: how rough or metallic a layer is shows once the model is in the scene.
 
+## Rigging
+
+**Rig** adds a skeleton, so the model can be animated, posed and used as a ragdoll. Start from the **Rigged figure**
+template, or open your own model, press **Rig** and pick **Humanoid** (stand the figure in a T-pose, facing the front
+view), **Four legs**, **Single chain** or **Single bone**.
+
+- **Edit bones:** click a joint and drag it (or one of its arrows); what hangs below moves with it, **Shift** moves only
+  the joint. With **Symmetry** on, the other side does the same. Add child, mirror, delete and rename are on the right.
+- **Test pose:** drag a ring to turn a bone and see how the model bends. The pose is never saved. **Play walk** plays
+  the engine's walk on a humanoid.
+- **Show weights:** colours for the selected bone (red follows it fully).
+- Click a part to say what it **Follows** (a helmet follows one bone: the head) and to add **Loops**, the extra rings a
+  part needs to bend smoothly. With nothing selected: joint softness and Remove rig.
+- **Place in Scene** selects the placed model: add an **Animator** (Source `GameObjects/Player/Walking`) or a
+  **Ragdoll** in the Inspector. The sample scene is `Scenes/RigTest.obsc`.
+
+## Animating
+
+In Rig mode the clapperboard button (**Animate**, or **T** again) opens a timeline under the preview. Toolbar buttons
+are icons: hover one to see its name.
+
+- **+** makes a clip; for the humanoid rig there are also ready-made **Idle**, **Wave** and **Jump** clips, which are
+  ordinary clips you can change. Name and length are the two boxes; **Loop** is the arrows button.
+- Put the playhead somewhere (click or drag the ruler) and drag a ring on a bone. With **Auto key** on, that writes a
+  key there (one drag is one undo step). With it off the change is only shown until **Key**. To move the whole body,
+  select the root bone and drag its Move handles.
+- Drag diamonds to retime (snaps to 0.05 s, 0.1 s with Shift), drag over empty rows to box select, drag the grey handle
+  at the end to change the length. **ease** sets how the selected keys go to the next ones.
+- Copy, paste at the playhead, and **paste mirrored** (to the other side). **Onion skin** shows the previous and next
+  key as faint bones.
+- Import the model and add an Animator: its clips play by name (`Animator.Play("Wave")` with an action of that name).
+  An action with an empty source uses the Animator's source, so keep the Animator's source empty (the model itself)
+  and give a shared clip such as Walking to the action that needs it, as `Scenes/RigTest.obsc` does.
+
+### Posing with IK
+
+In **Test pose** and **Animate**, a hand, a foot or the last bone of a chain (a tail) has Move handles: drag it and the
+bones above follow. The purple knob points the elbow or knee. **E** turns the bone instead, **W** goes back to moving.
+
+**P** (or the pin button) pins a hand or foot where it is: it stays there while you move the hips or turn the spine.
+For a squat, pin both feet and drag the hips down. Pins are not saved. IK only sets ordinary bone rotations, so between
+two keys a pinned foot can slide a little; put a key in the middle if it shows.
+
+| Key in Animate | Does |
+|---|---|
+| **Space** / **K** | Play / key |
+| **,** **.** | Previous / next key |
+| Ctrl+C / Ctrl+V / Ctrl+Shift+V | Copy / paste / paste mirrored |
+| **Delete** | Delete the selected keys |
+
+| Key in Rig mode | Does |
+|---|---|
+| **T** | Edit bones / Test pose / Animate |
+| **E** / **Delete** / **F2** | Add child bone / delete / rename |
+| Arrows, Shift+Up/Down | Nudge the joint |
+| **F**, Esc | Frame the bone, deselect |
+
+## Rig a model from Blender or the web
+
+Models brought in as `.fbx` or `.obj` can be rigged too. Right-click the model in **Assets** and pick **Open in Model
+Editor**: it opens in Rig mode, with no parts and no painting.
+
+1. Look at **Size and direction**. Pick which way is **Up** and type the **Height** in metres. **1.75 m figure** in the
+   toolbar shows a person to compare with.
+2. Pick a skeleton. It is fitted to the model's box, so check the shoulders, elbows, hips and knees and drag the joints
+   that are off.
+3. Try it in **Test pose** or with **Play walk**. A mesh in the list on the left can be told which bones it follows.
+4. Press **Save rig** (where Import as Asset is). Placed gameobjects get the skeleton right away. If the size or
+   direction changed and the model is placed, the editor says how many will change; press again to go ahead.
+
+The rig is a `.rig` text file beside the imported model. It stays when a newer file of the same name is imported, and
+is deleted with the model. If it no longer fits the meshes, the model loads without it (the Console says why).
+
+An FBX that **brings its own skeleton** keeps it, and its clips. The bones are locked: you can pose them, add clips and
+use IK. A model imported before this existed has lost its skeleton: right-click it and pick
+**Re-import with Skeleton**.
+
 ## Limits
 
-No sculpting, UV editing or animation. For characters, organic forms or baked detail use Blender.
+No sculpting or UV editing, no weight painting. For organic forms or baked detail use Blender.

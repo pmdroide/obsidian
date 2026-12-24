@@ -1,5 +1,87 @@
 # Changelog
 
+## Added: guide and scripts for characters from pictures (2026-12-24)
+
+- `Docs/Agent/Character_From_Reference.md`: from reference pictures to a rigged, painted enemy, step by step, with a starter character, checks and known traps.
+- `Tools/Scripts/omodel_sculpt.py`: the sculpting and pixel painting of the skeleton as a library. `generate_skeleton_model.py` uses it and makes the same model.
+- `Tools/Scripts/model_look.py`: enlarges reference pictures with a ruler, and photographs an imported model from all sides, standing or walking.
+- `CLAUDE.md` points to the guide and to `Model_Authoring.md`.
+- Versions: Obsidian 1.36.1.
+
+- Claude
+
+## Added: skeleton enemy, low frame rate animation (2026-12-24)
+
+- New rigged model `skeleton`, recreated from `Docs/Research/ModelRecreation` in a T-pose with pixel-art textures. One mesh, 26 216 triangles, humanoid bones. Its shapes come from `Tools/Scripts/generate_skeleton_model.py`; it opens in the Model Editor like any other model.
+- `PunchDemolition`: waves alternate between the Y Bot and the skeleton (prefab `PunchSkeleton`), and one roof enemy is a skeleton. Same rules as the Y Bot; it breaks into purple pieces and dust.
+- `punch-game`: **Enemy Prefab** takes several names with commas between them; they take turns.
+- Animator: **Frame Rate** holds each pose for a choppy, low frame rate look; 0 (default) is smooth. The skeletons use 8.
+- Versions: Obsidian 1.36.0, Editor 1.26.0.
+
+- Claude
+
+## Added: Save and Load in the Model Editor (2026-12-24)
+
+- **Save** (Ctrl+S) and **Load** buttons for `.omodel` files. Brush paint pictures move with a saved file. For an imported model, Save saves its rig.
+- **New** replaces **Empty** in the model picker and starts with a 1 m cube.
+- A `*` after the model's name and on the Model Editor tab shows unsaved work.
+- Versions: Obsidian 1.35.0, Editor 1.25.0.
+
+- Claude
+
+## Added: rigging imported models (2026-12-24)
+
+Part D of `Docs/Research/RigEditor/PLAN.md`; the weight brush (Phase 8) is not built.
+
+- Imported `.fbx` files keep their skeleton and clips. **Re-import with Skeleton** in Assets brings back a model imported before this.
+- **Open in Model Editor** on an imported model now opens Rig mode: size and direction, skeleton presets, bones per mesh, test pose, clips, IK and **Save rig**. The rig is a `{key}.rig` file beside the model; placed gameobjects get it right away and it survives restarts and a newer file.
+- MCP: `models_open` with an imported `modelKey` opens its rig; `models_list` shows imported models.
+- Versions: Obsidian 1.34.0, Editor 1.24.0.
+
+- Claude
+
+## Added: inverse kinematics (2026-12-24)
+
+Part C of `Docs/Research/RigEditor/PLAN.md`; imported models (Part D) are not built.
+
+- Model Editor **Test pose** and **Animate**: drag a hand, foot or chain tip and the limb follows; a knob aims the elbow or knee; **P** or the pin button holds a hand or foot while you move the hips.
+- New **Inverse Kinematics** component (`ik`): Feet on the ground, Reach, Look At; scripts set targets and weights. See `Docs/markdown/Inverse_Kinematics.md`.
+- `RigTest` has stairs, a slope and characters using each goal (new `ik-test` script).
+- Feet no longer sink into steps: the toe and the way ahead are probed, feet rise faster, the smoothing no longer lags a climbing character, and a clip's sunken soles are lifted (measured in `RigTest`: from up to 25 cm to 1 cm).
+- The key button in Animate is the timeline's green diamond.
+- Versions: Obsidian 1.33.0, Editor 1.23.0.
+
+- Claude
+
+## Added: keyframe clips in the Model Editor, icon buttons (2026-12-24)
+
+Part B of `Docs/Research/RigEditor/PLAN.md`; IK and imported models are not built.
+
+- A rigged `.omodel` can have `clips`; the `clip` operation adds, edits and removes them and their keys. They are baked into the skeleton, so the Animator plays them by name. Renaming or removing a bone updates the clips.
+- Model Editor **Rig > Animate**: timeline with auto key, retiming, box select, copy/paste/mirror, ease, onion skin, preview playback; ready-made Idle, Wave and Jump for the humanoid rig.
+- MCP: `clip` in `models_edit`, views `clip:<name>` and `clip:<name>@<seconds>`, schema topic `animation`.
+- The sample figure has Idle and Wave; `RigTest` has a fourth figure (arrows walk, Space waves).
+- Model Editor buttons are icons with the name on hover; the bone list draws tree lines to show which bone is a child of which.
+- Versions: Obsidian 1.32.0, Editor 1.22.0.
+- Claude
+
+## Added: rigging generated models (2026-12-24)
+
+Part A of `Docs/Research/RigEditor/PLAN.md`; clips, IK and imported models are not built.
+
+- A `.omodel` can have a `rig` (bones, computed weights) and parts can have `bones` and `loops`; operations `rig` (presets humanoid, quadruped, chain, single) and `bone`. A rigged model is skinned: Animator (the Mixamo character clips play on the humanoid), Armature posing and ragdoll work on it.
+- Model Editor **Rig** mode: edit bones with symmetry, test poses, weight colours, part binding, Play walk. Template **Rigged figure**.
+- MCP: `rig`/`bone` in `models_edit`, views `rig` and `bend`, schema topic `rigging`.
+- Scene `RigTest`: the figure walking, posed and as a ragdoll. Placing a rigged model from the Model Editor selects it.
+- Versions: Obsidian 1.31.0, Editor 1.21.0.
+- Claude
+
+## Planned: rigging in the Model Editor (2026-12-24)
+
+- `Docs/Research/RigEditor/PLAN.md`: implementation plan for a Rig mode in four parts: rigging generated models, keyframe clips, IK (posing and an in-game component), and imported FBX/OBJ models. No code yet.
+- Versions: Obsidian 1.30.3.
+- Claude
+
 ## Docs: editors, painting and new diagrams (2026-12-23)
 
 - Website: every engine guide is filed under a topic, with a new Physics & Destruction topic; Model Editor & Texture Painting and Map Editor are under Editor.

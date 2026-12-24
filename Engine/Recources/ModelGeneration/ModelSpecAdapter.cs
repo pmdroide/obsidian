@@ -23,6 +23,22 @@ namespace Engine.Recources.ModelGeneration
             return new SpecCheck(result.Errors, result.Warnings, result);
         }
 
+        public override IEnumerable<string> ExtraOps => RigOperations.Ops;
+
+        public override bool TryRun(string op, JsonObject fields, JsonObject root, ISet<string> touched) =>
+            RigOperations.TryRun(op, fields, root, touched, Measure);
+
+        public override IEnumerable<(string id, JsonObject item)> ExtraItems(JsonObject root) => RigOperations.ExtraItems(root);
+
+        private static (BoundingBox, Vector3) Measure(JsonObject root)
+        {
+            ModelBuildResult build = ModelBuilder.Build(SpecDocument.Write(root));
+            if (!build.Ok) throw new ArgumentException("fix the model's errors first: " + build.Errors[0]);
+            if (build.Meshes.Count == 0) throw new ArgumentException("add parts first: a preset is fitted to the model");
+            BoundingBox box = build.Bounds();
+            return (new BoundingBox(box.Min - build.PivotOffset, box.Max - build.PivotOffset), build.PivotOffset);
+        }
+
         public override IEnumerable<string> References(JsonObject item)
         {
             string on = SpecDocument.Str(item, "on");
@@ -62,7 +78,7 @@ namespace Engine.Recources.ModelGeneration
         }
 
         // Adds to a vector field; a formula stays a formula with the offset appended.
-        private static void AddTo(JsonObject item, string field, double[] add)
+        internal static void AddTo(JsonObject item, string field, double[] add)
         {
             string key = SpecDocument.Key(item, field);
             var old = key == null ? null : item[key] as JsonArray;

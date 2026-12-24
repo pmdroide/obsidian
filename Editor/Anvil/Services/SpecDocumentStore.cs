@@ -40,6 +40,15 @@ public static class SpecDocumentStore
         return document;
     }
 
+    public static SpecDocument OpenRig(ImportedModel model, string text, string author)
+    {
+        var document = new SpecDocument(new RigFileAdapter(model), text, author: author) { RecoveryDirectory = RecoveryDirectory };
+        document.Changed += (d, revision, ids) => Changed?.Invoke(d, revision, ids);
+        Add(document);
+        Opened?.Invoke(document);
+        return document;
+    }
+
     public static SpecDocument OpenMap(string text, string author)
     {
         // A map is kept by saving its scene; like the scene it has no recovery copy.
@@ -75,7 +84,8 @@ public static class SpecDocumentStore
     {
         var folders = new List<string> { PaintSaveFolder(document) };
         if (document.FilePath != null) folders.Add(PaintFiles.FolderOf(document.FilePath));
-        if (contentRoot != null)
+        // An imported model's rig paints nothing.
+        if (contentRoot != null && document.Kind == "model")
         {
             string key = ModelSpecParser.Parse(document.Text, out _).Key;
             folders.Add(Path.Combine(contentRoot, "GameObjects", "Models", key, key + PaintFiles.FolderExtension));
@@ -90,6 +100,7 @@ public static class SpecDocumentStore
     public static IReadOnlyList<string> RecoveryFiles() => !Directory.Exists(RecoveryDirectory)
         ? Array.Empty<string>()
         : Directory.GetFiles(RecoveryDirectory, "*.modelrecovery")
+            .Concat(Directory.GetFiles(RecoveryDirectory, "*.rigrecovery"))
             .Where(f => Find(Path.GetFileNameWithoutExtension(f)) == null)
             .OrderByDescending(File.GetLastWriteTimeUtc).ToList();
 

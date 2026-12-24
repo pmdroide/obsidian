@@ -4,6 +4,7 @@
     "Scenes/GodRayTest.obsc",
     "Scenes/AutoExposureTest.obsc",
     "Scenes/AnimationTest.obsc",
+    "Scenes/RigTest.obsc",
     "Scenes/MultiplayerTest.obsc",
     "Scenes/CollisionTest.obsc",
     "Scenes/BreakableTest.obsc",

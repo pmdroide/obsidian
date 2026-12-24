@@ -19,12 +19,12 @@ namespace Engine.Recources.ModelGeneration
         public static readonly string[] Faces = { "top", "bottom", "left", "right", "front", "back", "center" };
 
         private static readonly string[] RootFields =
-            { "version", "name", "key", "pivot", "smoothAngle", "params", "texture", "materials", "parts" };
+            { "version", "name", "key", "pivot", "smoothAngle", "params", "texture", "materials", "parts", "rig", "clips" };
 
         private static readonly string[] CommonFields =
         {
             "name", "shape", "position", "rotation", "scale", "material", "smoothAngle", "uvScale", "array",
-            "radialArray", "mirror", "children", "on", "paint",
+            "radialArray", "mirror", "children", "on", "paint", "bones", "loops",
         };
 
         /// <summary>The parameters each shape reads; the editor builds its property fields from this too.</summary>
@@ -112,6 +112,9 @@ namespace Engine.Recources.ModelGeneration
 
             // Params first: everything after may use them.
             ReadParams(root, spec, reader);
+            var boneNames = new HashSet<string>(StringComparer.Ordinal);
+            spec.Rig = RigSpecParser.Read(reader, root, boneNames);
+            spec.Clips = RigSpecParser.ReadClips(reader, root, boneNames);
             spec.SmoothAngle = reader.Number(root, "smoothAngle", "", 30, 0, 180);
             ReadTexture(root, spec, reader);
             ReadMaterials(root, spec, reader);
@@ -120,6 +123,23 @@ namespace Engine.Recources.ModelGeneration
             var names = new HashSet<string>(StringComparer.Ordinal);
             int count = 0;
             ReadParts(parts, "parts", spec.Parts, spec, reader, names, ref count, 0);
+            CheckPartBones(spec.Parts, spec.Rig != null, boneNames, reader);
+        }
+
+        private static void CheckPartBones(List<PartSpec> parts, bool rigged, HashSet<string> bones, SpecReader reader)
+        {
+            foreach (PartSpec part in parts)
+            {
+                reader.Id = part.Name;
+                if (part.Bones != null && !rigged) reader.Error(part.Path + ".bones", "the model has no rig; add bones first");
+                else if (part.Bones != null)
+                    for (int i = 0; i < part.Bones.Count; i++)
+                        if (!bones.Contains(part.Bones[i]))
+                            reader.Error(part.Path + ".bones[" + i + "]", "no bone named '" + part.Bones[i] + "'" +
+                                SpecReader.DidYouMean(part.Bones[i], bones));
+                CheckPartBones(part.Children, rigged, bones, reader);
+            }
+            reader.Id = null;
         }
 
         private static void ReadParams(JsonElement root, ModelSpec spec, SpecReader reader)
@@ -288,12 +308,26 @@ namespace Engine.Recources.ModelGeneration
             if (SpecReader.TryGet(item, "smoothAngle", out _))
                 part.SmoothAngle = reader.Number(item, "smoothAngle", path, spec.SmoothAngle, 0, 180);
             part.UvScale = reader.Number(item, "uvScale", path, 1, 0.001f, 1000);
+            part.Loops = reader.Integer(item, "loops", path, 0, 0, 32);
+            ReadBoneList(item, part, reader);
 
             ReadOn(item, part, reader);
             ReadCopies(item, part, reader);
             if (shape != null) ReadShape(item, part, reader);
             ReadLayers(item, path, part.Paint, spec, reader);
             WarnMirrored(part, spec, reader);
+        }
+
+        private static void ReadBoneList(JsonElement item, PartSpec part, SpecReader reader)
+        {
+            if (!SpecReader.TryGet(item, "bones", out JsonElement bones)) return;
+            if (bones.ValueKind != JsonValueKind.Array || bones.GetArrayLength() == 0 ||
+                bones.EnumerateArray().Any(b => b.ValueKind != JsonValueKind.String))
+            {
+                reader.Error(part.Path + ".bones", "must be a list of bone names");
+                return;
+            }
+            part.Bones = bones.EnumerateArray().Select(b => b.GetString()).ToList();
         }
 
         private static void ReadOn(JsonElement item, PartSpec part, SpecReader reader)

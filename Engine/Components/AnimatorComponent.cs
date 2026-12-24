@@ -55,6 +55,11 @@ public sealed class AnimatorComponent : GameComponent
     public bool Loop { get; set; } = true;
     /// <summary>Removes the clips' horizontal root motion so the character animates on the spot.</summary>
     public bool InPlace { get; set; }
+    /// <summary>
+    /// New poses per second, each held until the next, for a choppy low-frame-rate look; 0 = smooth. In real time, so
+    /// it looks the same at any <see cref="Speed"/>. Time and events are not affected.
+    /// </summary>
+    public float FrameRate { get; set; }
     /// <summary>Named animations scripts switch between.</summary>
     public List<AnimationAction> Actions { get; set; } = new();
     /// <summary>Action playing when Play starts; empty = the default clip.</summary>
@@ -107,6 +112,10 @@ public sealed class AnimatorComponent : GameComponent
     private bool _resolved;
     private float _time;
     private float _posedTime = float.NaN;
+    private float _frameSeconds;
+    // FrameRate: seconds the pose on screen has been held, and whether it is out of date.
+    private float _heldSeconds;
+    private bool _stale;
     // BasicEntity.BonePose version of the last upload: posed bones (Anvil Armature) sit on top of the clip.
     private int _posedBones = -1;
     private int _posedCollapse = -1;
@@ -281,18 +290,32 @@ public sealed class AnimatorComponent : GameComponent
         }
 
         float dt = _paused ? 0f : (float)time.ElapsedGameTime.TotalSeconds;
+        float seconds = (float)time.ElapsedGameTime.TotalSeconds;
+        _frameSeconds = _stale ? _frameSeconds + seconds : seconds;
+        // The ground or a target may move while the clip stands still.
+        if (owner.GetComponent<IkComponent>() is { IsActive: true }) _stale = true;
         bool reachedEnd = Advance(ref _time, dt * EffectiveSpeed(ClipSpeed), _player.Clip.Duration, ClipLoop && !_once);
         if (_fading && dt > 0)
         {
             Advance(ref _fadeTime, dt * EffectiveSpeed(_fadeSpeed), _fadePlayer.Clip.Duration, _fadeLoop);
             _fadeElapsed += dt;
             if (_fadeElapsed >= _fadeDuration) _fading = false;
-            _posedTime = float.NaN;
+            _stale = true;
         }
 
         // A finished one-shot (or Speed 0) keeps its last pose without re-skinning.
-        if (_time != _posedTime || _player.InPlace != InPlace || _posedBones != owner.BonePose.Version
-            || _posedCollapse != owner.CollapsedBonesVersion) Pose();
+        _stale |= _time != _posedTime;
+        // A new clip, a seek, a posed bone or a lost limb shows at once; the clip's own motion waits for the frame rate.
+        bool now = float.IsNaN(_posedTime) || _player.InPlace != InPlace || _posedBones != owner.BonePose.Version
+            || _posedCollapse != owner.CollapsedBonesVersion;
+        _heldSeconds += seconds;
+        float hold = float.IsFinite(FrameRate) && FrameRate > 0 ? 1f / FrameRate : 0f;
+        if (now || (_stale && _heldSeconds >= hold - 1e-4f))
+        {
+            // Keep the remainder, so the rate is right on average.
+            _heldSeconds = now || hold <= 0 ? 0 : Math.Max(0, _heldSeconds - hold) % hold;
+            Pose();
+        }
 
         if (reachedEnd && !_finished) Finish();
     }
@@ -300,6 +323,7 @@ public sealed class AnimatorComponent : GameComponent
     private void Pose()
     {
         _posedTime = _time;
+        _stale = false;
         _posedBones = _owner.BonePose.Version;
         _posedCollapse = _owner.CollapsedBonesVersion;
         _player.InPlace = InPlace;
@@ -311,6 +335,9 @@ public sealed class AnimatorComponent : GameComponent
             float t = MathHelper.Clamp(_fadeElapsed / _fadeDuration, 0, 1);
             _player.BlendFrom(_fadePlayer, t * t * (3 - 2 * t));
         }
+        // IK changes the blended pose, before it is uploaded.
+        _owner.GetComponent<IkComponent>()?.Apply(_player, _owner, _frameSeconds);
+        _frameSeconds = 0;
         _skin.Update(BoneCollapse.Apply(_owner, _player.Skeleton, _player.SkinTransforms));
         // Skinned vertices moved: redo culling and redraw shadow maps this frame.
         _owner.WorldTransform.HasChanged = true;
@@ -581,7 +608,9 @@ public sealed class AnimatorComponent : GameComponent
         string path = Path.ChangeExtension(contentPath.Trim().Replace('\\', '/'), null);
         try
         {
-            SkinningData data = SkinningData.From(Globals.content?.Load<Model>(path));
+            // A rigged generated model's skeleton is in the model built in memory, not in its content file.
+            SkinningData data = SkinningData.From(Recources.ModelGeneration.GeneratedModelFactory.FindSkeleton(path)
+                                                  ?? Globals.content?.Load<Model>(path));
             if (data == null) Report("source:" + path, $"Animator: clip source '{contentPath}' has no skeleton.");
             return data;
         }

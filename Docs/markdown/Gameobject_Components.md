@@ -20,6 +20,10 @@ content directory on first playback, so assigning a new asset needs no rebuild.
 **Animator** plays a skeletal clip on a skinned model in Play mode (Source, Clip, Speed, Loop,
 In Place). See `Skeletal_Animation.md` and the `AnimationTest` sample scene.
 
+**Inverse Kinematics** adjusts an animated skinned model in Play: feet on the ground, a hand reaching
+for a gameobject, a head looking at it. It needs a playing Animator. See
+[Inverse_Kinematics.md](Inverse_Kinematics.md).
+
 **Ragdoll** gives a skinned model a rigid body per main bone. In Play they follow the animation until
 the ragdoll goes limp: on start, when a body hits it faster than **Impact** m/s, or when a script calls
 `Activate()`. It has **Mass** (the whole body, kg), **Friction** (joint stiffness) and **Active on Start**.

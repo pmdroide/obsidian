@@ -49,6 +49,8 @@ Read these only when the task needs them:
 - `Docs/Agent/Recipes.md` - step-by-step "how do I add/change X" recipes.
 - `Docs/Agent/Architecture.md` - runtime flow (standalone + Anvil), renderer phases, asset pipeline.
 - `Docs/Agent/Adding_Components.md` - adding a gameobject component end to end.
+- `Docs/Agent/Model_Authoring.md` - writing `.omodel` models: shapes, painting, pixel art, rigging, clips.
+- `Docs/Agent/Character_From_Reference.md` - making a rigged character from reference pictures and putting it in a game, with the scripts for it.
 - `Docs/Agent/Blender.md` - Blender MCP rules and game-asset checklist.
 - `Docs/markdown/` - user docs per feature; `Docs/markdown/Engine_Wiring.md` - how systems connect.
 - Reverse engineering: Ghidra is at `C:\Dev\Tools\ghidra_12.1.4_PUBLIC`.
@@ -73,3 +75,8 @@ Make sure to always update the [Engine_Wiring.md](Docs/markdown/Engine_Wiring.md
 # Making 3D models, textures and maps
 
 Use the tools in the editor for modelling and textures.
+For characters and other organic shapes, follow `Docs/Agent/Character_From_Reference.md`.
+
+Rules for 3D models
+- All in one mesh if possible
+- When making characters make them rigged

@@ -2,7 +2,7 @@
 
     python Tools/Scripts/generate_punch_demolition_scene.py
 
-Writes Engine/Content/Scenes/PunchDemolition.obsc (the PunchEnemy prefab comes from generate_punch_scene.py). Z is up.
+Writes Engine/Content/Scenes/PunchDemolition.obsc (the PunchEnemy and PunchSkeleton prefabs come from generate_punch_scene.py). Z is up.
 A house to punch holes in, a three-storey building on four pillars with enemies on its roof (knock out a pillar and it comes
 down, and they burst when they land), and a water tower on wooden legs. The Part A waves run with at most 5 enemies at once;
 a building brought down scores 500. The player also has a
@@ -47,7 +47,9 @@ def build():
     # Enemies on the pillar building's roof (they count for wave 1; their NPC cannot reach the player up there).
     cx, cy = BUILDING_POS[0] + 5.0, BUILDING_POS[1] + 5.0
     for i, (dx, dy) in enumerate([(-2.0, -1.0), (2.0, 1.5), (0.0, 2.5)]):
-        ents.append(g.entity(f"Roof Enemy {i + 1}", "PlayerYBot", (cx + dx, cy + dy, 8.5), components=g.enemy_components(f"roof{i}")))
+        skeleton = i == 1
+        ents.append(g.entity(f"Roof Enemy {i + 1}", "skeleton" if skeleton else "PlayerYBot", (cx + dx, cy + dy, 8.5),
+                             components=(g.skeleton_components if skeleton else g.enemy_components)(f"roof{i}")))
 
     start = (0.0, -20.0, 1.0)
     ents.append(g.entity("Player", "Capsule", start, components=[
@@ -60,7 +62,8 @@ def build():
     ]))
     ents.append(g.entity("Game Manager", "Cube", (0, 0, 6.0), (0.05, 0.05, 0.05), components=[
         g.comp("script-behaviour", {"ScriptId": "punch-game", "Enabled": True,
-                                    "Fields": {"MaxAlive": 5, "CollapseScore": 500}}, "manager"),
+                                    "Fields": {"MaxAlive": 5, "CollapseScore": 500,
+                                               "EnemyPrefab": "PunchEnemy, PunchSkeleton"}}, "manager"),
         g.comp("script-behaviour", {"ScriptId": "demolition-test", "Enabled": True, "Fields": {}}, "manager-blast"),
     ]))
 

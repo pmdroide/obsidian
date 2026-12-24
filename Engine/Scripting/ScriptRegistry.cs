@@ -51,6 +51,7 @@ public static class ScriptRegistry
         Register<PunchGameScript>(PunchGameScript.ScriptId, "Punch Game");
         Register<PunchIntroScript>(PunchIntroScript.ScriptId, "Punch Intro");
         Register<PunchGunScript>(PunchGunScript.ScriptId, "Punch Gun");
+        Register<IkTestScript>(IkTestScript.ScriptId, "IK Test");
     }
 
     public static IReadOnlyCollection<ScriptDefinition> All => Definitions.Values;

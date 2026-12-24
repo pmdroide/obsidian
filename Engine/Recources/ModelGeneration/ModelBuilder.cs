@@ -10,7 +10,14 @@ namespace Engine.Recources.ModelGeneration
     /// <summary>What a build says about a model, for the editor and MCP.</summary>
     public sealed record ModelBuildReport(bool Ok, string Key, int Triangles, int Vertices, ModelBounds Bounds,
         IReadOnlyList<ModelPartReport> Parts, IReadOnlyList<string> Materials, int OpenEdges,
-        IReadOnlyList<SpecIssue> Errors, IReadOnlyList<string> Warnings);
+        IReadOnlyList<SpecIssue> Errors, IReadOnlyList<string> Warnings)
+    {
+        /// <summary>Empty for a model without a rig.</summary>
+        public IReadOnlyList<ModelBoneReport> Bones { get; init; } = System.Array.Empty<ModelBoneReport>();
+    }
+
+    /// <summary>A bone in built space, and how many vertices it moves more than any other bone does.</summary>
+    public sealed record ModelBoneReport(string Name, string Parent, float[] Head, float[] Tail, int Vertices);
 
     public sealed class ModelBuildResult
     {
@@ -25,6 +32,10 @@ namespace Engine.Recources.ModelGeneration
         public PaintLayout Paint;
         /// <summary>The offset the pivot added to every part.</summary>
         public Vector3 PivotOffset;
+        /// <summary>For a .rig: how the imported meshes were turned, so their tangents can follow.</summary>
+        public Matrix Turn = Matrix.Identity;
+        /// <summary>The rig in built space (parents first); empty without one.</summary>
+        public readonly List<RigBone> Bones = new List<RigBone>();
 
         private PaintImages _textures;
         private string _texturesFrom;
@@ -65,7 +76,27 @@ namespace Engine.Recources.ModelGeneration
             }).ToList();
             return new ModelBuildReport(Ok, Spec?.Key, TriangleCount, VertexCount,
                 new ModelBounds(Array(box.Min), Array(box.Max), Array(box.Max - box.Min)), parts,
-                Meshes.Select(m => m.Material).Distinct().ToList(), OpenEdges, Errors, Warnings);
+                Meshes.Select(m => m.Material).Distinct().ToList(), OpenEdges, Errors, Warnings)
+            {
+                Bones = BoneReports(),
+            };
+        }
+
+        private List<ModelBoneReport> BoneReports()
+        {
+            int[] moved = VerticesPerBone();
+            return Bones.Select((b, i) => new ModelBoneReport(b.Name, b.Parent < 0 ? null : Bones[b.Parent].Name,
+                Array(b.Head), Array(b.Tail), moved[i])).ToList();
+        }
+
+        /// <summary>Per bone, the vertices it has the largest weight on.</summary>
+        public int[] VerticesPerBone()
+        {
+            var moved = new int[Bones.Count];
+            foreach (GenMesh mesh in Meshes)
+                if (mesh.BoneIndices != null)
+                    for (int v = 0; v < mesh.Positions.Length; v++) moved[RigWeights.Dominant(mesh, v)]++;
+            return moved;
         }
 
         private static float[] Array(Vector3 v) =>
@@ -97,7 +128,7 @@ namespace Engine.Recources.ModelGeneration
             var result = new ModelBuildResult { Spec = spec };
             var state = new State { Result = result };
             result.Paint = PaintLayout.Build(spec, result.Warnings, paintAll);
-            state.Group(spec.Parts, Matrix.Identity, "", spec.SmoothAngle);
+            state.Group(spec.Parts, Matrix.Identity, "", spec.SmoothAngle, null, false);
 
             var names = new HashSet<string>();
             foreach (GenMesh mesh in result.Meshes)
@@ -108,6 +139,7 @@ namespace Engine.Recources.ModelGeneration
             if (result.Meshes.Count == 0)
             {
                 if (result.Errors.Count == 0) result.Warnings.Add("the model has no parts yet");
+                Rig(result);
                 return result;
             }
 
@@ -120,9 +152,21 @@ namespace Engine.Recources.ModelGeneration
                 _ => Vector3.Zero,
             };
             foreach (GenMesh mesh in result.Meshes) mesh.Translate(result.PivotOffset);
+            Rig(result);
 
             Warn(result);
             return result;
+        }
+
+        // Bones move with the pivot, then weigh the vertices.
+        private static void Rig(ModelBuildResult result)
+        {
+            RigSpec rig = result.Spec.Rig;
+            if (rig == null) return;
+            foreach (BoneSpec bone in rig.Bones)
+                result.Bones.Add(new RigBone(bone.Name, bone.Parent, bone.Position + result.PivotOffset,
+                    bone.Tail + result.PivotOffset));
+            RigWeights.Bind(result.Meshes, result.Bones, rig.Falloff);
         }
 
         private sealed class State
@@ -136,7 +180,8 @@ namespace Engine.Recources.ModelGeneration
                 Result.Errors.Add(new SpecIssue(part.Path + "." + field, message, part.Name));
 
             // Siblings are built in "on" order: a part after the one it sits against.
-            public void Group(List<PartSpec> parts, Matrix parent, string suffix, float smoothAngle)
+            public void Group(List<PartSpec> parts, Matrix parent, string suffix, float smoothAngle,
+                List<string> bones, bool otherSide)
             {
                 var byName = new Dictionary<string, PartSpec>(StringComparer.Ordinal);
                 foreach (PartSpec part in parts) byName.TryAdd(part.Name, part);
@@ -177,11 +222,21 @@ namespace Engine.Recources.ModelGeneration
                     positions[i] = Place(parts[i])?.position ?? parts[i].Position;
                 }
                 for (int i = 0; i < parts.Count; i++)
-                    Emit(parts[i], positions[i], parent, suffix, smoothAngle);
+                    Emit(parts[i], positions[i], parent, suffix, smoothAngle, bones, otherSide);
             }
 
-            private void Emit(PartSpec part, Vector3 position, Matrix parent, string suffix, float smoothAngle)
+            // A mirrored copy of "LeftArm" belongs to "RightArm", where there is one.
+            private IReadOnlyList<string> Sided(List<string> bones, bool otherSide)
             {
+                if (bones == null || !otherSide || Result.Spec.Rig == null) return bones;
+                return bones.Select(b => RigNames.Swap(b) is { } other && Result.Spec.Rig.Bones.Any(x => x.Name == other)
+                    ? other : b).ToList();
+            }
+
+            private void Emit(PartSpec part, Vector3 position, Matrix parent, string suffix, float smoothAngle,
+                List<string> bones, bool otherSide)
+            {
+                bones = part.Bones ?? bones;
                 Result.ResolvedPositions[part.Name] = position;
                 int copy = 0;
                 int mirrors = 1 << part.Mirror.Count;
@@ -238,6 +293,8 @@ namespace Engine.Recources.ModelGeneration
                         else flip.Z = -1;
                     }
                     place = place * Matrix.CreateScale(flip) * parent;
+                    // An odd number of X mirrors above a mesh puts it on the other side.
+                    bool swapped = otherSide ^ (flip.X < 0);
 
                     string copySuffix = copy == 0 ? suffix : suffix + "_" + copy;
                     copy++;
@@ -254,6 +311,7 @@ namespace Engine.Recources.ModelGeneration
                         mesh.Painted = painted;
                         mesh.Part = part.Name + copySuffix;
                         mesh.Material = part.Material;
+                        mesh.Bones = Sided(bones, swapped);
                         _triangles += mesh.TriangleCount;
                         if (_triangles > MaxTriangles)
                         {
@@ -264,7 +322,7 @@ namespace Engine.Recources.ModelGeneration
                     }
 
                     if (part.Children.Count > 0)
-                        Group(part.Children, Matrix.CreateScale(part.Scale) * place, copySuffix, smooth);
+                        Group(part.Children, Matrix.CreateScale(part.Scale) * place, copySuffix, smooth, bones, swapped);
                 }
             }
 
@@ -317,8 +375,56 @@ namespace Engine.Recources.ModelGeneration
             return position;
         }
 
+        private static void WarnRig(ModelBuildResult result)
+        {
+            if (result.Bones.Count == 0) return;
+            BoundingBox box = result.Bounds();
+            Vector3 size = box.Max - box.Min;
+            float allowed = Math.Max(size.X, Math.Max(size.Y, size.Z)) * 0.1f;
+            int[] moved = result.VerticesPerBone();
+            for (int i = 0; i < result.Bones.Count; i++)
+            {
+                RigBone bone = result.Bones[i];
+                if (moved[i] == 0 && !result.Bones.Any(b => b.Parent == i))
+                    result.Warnings.Add("bone '" + bone.Name + "' moves no vertices");
+                float outside = Vector3.Distance(bone.Head, Vector3.Clamp(bone.Head, box.Min, box.Max));
+                if (outside > allowed)
+                    result.Warnings.Add("bone '" + bone.Name + "' is " + (outside * 100).ToString("0.#") + " cm outside the model");
+            }
+
+            foreach (GenMesh mesh in result.Meshes)
+            {
+                var dominant = new int[result.Bones.Count];
+                for (int v = 0; v < mesh.Positions.Length; v++) dominant[RigWeights.Dominant(mesh, v)]++;
+                int enough = Math.Max(1, mesh.Positions.Length / 10);
+                for (int child = 0; child < result.Bones.Count; child++)
+                {
+                    int parent = result.Bones[child].Parent;
+                    if (parent < 0 || dominant[child] < enough || dominant[parent] < enough) continue;
+                    // Bent at this joint: something has to sit where the two share.
+                    bool shared = Enumerable.Range(0, mesh.Positions.Length).Any(v =>
+                        RigWeights.WeightOf(mesh, v, child) >= 0.2f && RigWeights.WeightOf(mesh, v, parent) >= 0.2f);
+                    if (shared) continue;
+                    result.Warnings.Add("'" + mesh.Part + "' is bent at '" + result.Bones[child].Name +
+                        "' but has no vertices near that joint: add loops");
+                    break;
+                }
+            }
+
+            foreach (string side in new[] { "Left", "Right" })
+            {
+                RigBone arm = result.Bones.FirstOrDefault(b => b.Name == "mixamorig:" + side + "Arm");
+                RigBone lower = result.Bones.FirstOrDefault(b => b.Name == "mixamorig:" + side + "ForeArm");
+                if (arm == null || lower == null) continue;
+                Vector3 along = lower.Head - arm.Head;
+                if (along.LengthSquared() > 1e-8f && MathF.Abs(along.Z) / along.Length() > MathF.Sin(MathHelper.ToRadians(20)))
+                    result.Warnings.Add("'" + arm.Name + "' is not level: not a T-pose, shared Mixamo clips will bend the arms wrongly");
+            }
+        }
+
         private static void Warn(ModelBuildResult result)
         {
+            WarnRig(result);
             if (result.Paint != null)
                 foreach (string name in result.Paint.Parts.Where(p => !string.IsNullOrEmpty(p.Material.Mat))
                              .Select(p => p.Part.Material).Distinct())

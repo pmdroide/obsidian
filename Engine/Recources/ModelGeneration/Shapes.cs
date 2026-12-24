@@ -8,6 +8,14 @@ namespace Engine.Recources.ModelGeneration
         /// <summary>Null with a message when the parameters cannot make a mesh.</summary>
         public static PolyMesh Build(PartSpec part, out string field, out string error)
         {
+            PolyMesh mesh = BuildShape(part, out field, out error);
+            // Here so that painting cuts the same way.
+            if (part.Loops > 0) mesh?.CutAlongZ(part.Loops);
+            return mesh;
+        }
+
+        private static PolyMesh BuildShape(PartSpec part, out string field, out string error)
+        {
             field = null;
             error = null;
             switch (part.Shape)

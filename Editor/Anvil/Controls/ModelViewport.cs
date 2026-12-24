@@ -24,7 +24,7 @@ namespace Anvil.Controls;
 /// The Model Editor's picture: the engine's preview frame, with drag handles drawn on top (possible because it is a
 /// picture, not a native window). Right-drag orbits, middle-drag pans, the wheel zooms.
 /// </summary>
-public sealed class ModelViewport : Control
+public sealed partial class ModelViewport : Control
 {
     private enum Tool { Move, Rotate, Size }
 
@@ -169,7 +169,8 @@ public sealed class ModelViewport : Control
         if (model?.Bridge == null) return;
         Matrix viewProjection = model.Bridge.GetModelPreviewViewProjection();
 
-        if (!model.PaintMode && Selected(out Vector3 centre, out Vector3 min, out Vector3 max))
+        if (model.RigMode) RenderRig(context, model, viewProjection);
+        if (model.IsPartMode && Selected(out Vector3 centre, out Vector3 min, out Vector3 max))
         {
             if (_dragging != null) (centre, min, max) = (_dragCentre, _dragMin, _dragMax);
             if (_dragging != null && _tool == Tool.Move)
@@ -189,7 +190,11 @@ public sealed class ModelViewport : Control
             context.DrawLine(new Pen(Brushes.Gold, 1, new DashStyle(new double[] { 4, 3 }, 0)), a, b);
 
         if (_readout.Length > 0) Label(context, _readout, _last + new Point(16, 16));
-        Label(context, model.PaintMode
+        Label(context, model.RigMode
+            ? model.Animate ? "Animate: drag a ring to turn a bone  (Space play, K key, , . step, T edit bones)  Alt: no snapping"
+            : model.TestPose ? "Test pose: drag a ring to turn a bone  (T animate)  Alt: no snapping"
+                : "Edit bones: drag a joint, Shift: only this one  (E add child, Delete, F2 rename, T test pose)"
+            : model.PaintMode
             ? model.PaintTool + " (B brush, E eraser, G fill, L line, I pick, [ ] size, X mirror)  right-drag turns"
             : _tool + " (W move, E rotate, R size)  Alt: no snapping", new Point(8, Bounds.Height - 20));
     }
@@ -215,6 +220,7 @@ public sealed class ModelViewport : Control
 
         if (point.Properties.IsRightButtonPressed) _orbiting = true;
         else if (point.Properties.IsMiddleButtonPressed) _panning = true;
+        else if (point.Properties.IsLeftButtonPressed && model.RigMode) RigPressed(model, point.Position, e.ClickCount);
         else if (point.Properties.IsLeftButtonPressed && model.PaintMode)
         {
             var (x, y) = PreviewPixel(model, point.Position);
@@ -340,6 +346,7 @@ public sealed class ModelViewport : Control
             model.Pan += (-right * (float)delta.X + up * (float)delta.Y) * metresPerPixel;
             model.PushCamera();
         }
+        else if (_bone != null) RigDrag(model, at, e.KeyModifiers.HasFlag(KeyModifiers.Alt), e.KeyModifiers.HasFlag(KeyModifiers.Shift));
         else if (_dragging != null) Drag(at, e.KeyModifiers.HasFlag(KeyModifiers.Alt));
         else if (_painting)
         {
@@ -362,6 +369,7 @@ public sealed class ModelViewport : Control
         base.OnPointerReleased(e);
         _orbiting = _panning = false;
         e.Pointer.Capture(null);
+        if (Model is { } rigged) RigReleased(rigged);
         if (_painting && Model is { } model)
         {
             var (x, y) = PreviewPixel(model, e.GetPosition(this));
@@ -612,6 +620,13 @@ public sealed class ModelViewport : Control
         if (model.PaintMode && !control && PaintKey(model, e.Key))
         {
             UpdateCursor();
+            return;
+        }
+        if (model.Animate && control && ClipTimeline.Handle(model, e.Key, e.KeyModifiers) ||
+            model.RigMode && !control && RigKey(model, e.Key, e.KeyModifiers.HasFlag(KeyModifiers.Shift)) ||
+            model.RigMode && control && e.Key is Key.D or Key.C or Key.V)
+        {
+            InvalidateVisual();
             return;
         }
         switch (e.Key)

@@ -102,7 +102,7 @@ namespace Engine.Recources.ModelGeneration
                     return new ModelImportReport(false, registered, reimport, report, "The content build failed; see the log.");
 
                 CopySpecBesideBuild(assets, folder, key);
-                GeneratedModelFactory.ApplyMaterials(assets, definition, build, key);
+                GeneratedModelFactory.Complete(assets, definition, build, key);
                 assets.MarkOwnMaterials(key);
                 return new ModelImportReport(true, key, reimport, report with { Key = key }, null);
             }

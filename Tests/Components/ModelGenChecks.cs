@@ -171,7 +171,7 @@ internal static partial class ModelGenChecks
 
     private static void RunSamples()
     {
-        foreach (string name in new[] { "crate", "table", "barrel", "lamp_post", "stairs", "window_frame" })
+        foreach (string name in new[] { "crate", "table", "barrel", "lamp_post", "stairs", "window_frame", "figure" })
         {
             ModelBuildResult result = ModelBuilder.Build(File.ReadAllText(SamplePath(name)));
             Check(result.Ok && result.Warnings.Count == 0 && result.TriangleCount > 0, "sample " + name + " is clean: " +

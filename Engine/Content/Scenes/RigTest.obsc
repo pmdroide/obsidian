@@ -1,0 +1,849 @@
+{
+  "Version": 2,
+  "Name": "RigTest",
+  "Entities": [
+    {
+      "Id": 1,
+      "Name": "Ground",
+      "ModelKey": "Cube",
+      "Position": [
+        1.2,
+        1.5,
+        -0.25
+      ],
+      "Scale": [
+        7,
+        5,
+        0.25
+      ],
+      "Material": {
+        "DiffuseColor": [
+          0.2,
+          0.21,
+          0.23
+        ],
+        "Roughness": 0.85
+      },
+      "IsEnabled": true,
+      "Components": [
+        {
+          "Type": "physics",
+          "InstanceId": "37562bdf-01a7-474b-b8dd-bc4072c56654",
+          "Data": {
+            "BodyType": "Static",
+            "Mass": 1,
+            "Buoyancy": false,
+            "BuoyancyStrength": 2,
+            "WaterDrag": 3,
+            "IsTrigger": false,
+            "FreezeRotation": false,
+            "Enabled": true
+          }
+        }
+      ]
+    },
+    {
+      "Id": 2,
+      "Name": "Figure - walking",
+      "ModelKey": "figure",
+      "Position": [
+        -1.8,
+        0,
+        0
+      ],
+      "Components": [
+        {
+          "Type": "animator",
+          "InstanceId": "7c17b8b4-22eb-4233-bb41-46528eb76e43",
+          "Data": {
+            "ClipSource": "GameObjects/Player/Walking",
+            "ClipName": "",
+            "Speed": 1,
+            "Loop": true,
+            "InPlace": true,
+            "Enabled": true
+          }
+        }
+      ],
+      "IsEnabled": true
+    },
+    {
+      "Id": 3,
+      "Name": "Figure - posed",
+      "ModelKey": "figure",
+      "Position": [
+        0,
+        0,
+        0
+      ],
+      "Components": [],
+      "IsEnabled": true,
+      "BonePose": {
+        "mixamorig:LeftArm": [
+          0,
+          -0.5,
+          0,
+          0.86603
+        ],
+        "mixamorig:LeftForeArm": [
+          0,
+          -0.5,
+          0,
+          0.86603
+        ],
+        "mixamorig:RightArm": [
+          0,
+          -0.57358,
+          0,
+          0.81915
+        ]
+      }
+    },
+    {
+      "Id": 4,
+      "Name": "Figure - ragdoll",
+      "ModelKey": "figure",
+      "Position": [
+        1.8,
+        0,
+        0.6
+      ],
+      "Components": [
+        {
+          "Type": "ragdoll",
+          "InstanceId": "74c59028-d886-4be9-b27d-e8ed0796bf94",
+          "Data": {
+            "Mass": 70,
+            "ActiveOnStart": true,
+            "ImpactThreshold": 0,
+            "JointFriction": 0.2,
+            "Enabled": true
+          }
+        }
+      ],
+      "IsEnabled": true
+    },
+    {
+      "Id": 5,
+      "Name": "Figure - clips (arrows walk, Space waves)",
+      "ModelKey": "figure",
+      "Position": [
+        0,
+        -1.6,
+        0
+      ],
+      "Components": [
+        {
+          "Type": "animator",
+          "InstanceId": "b1f0c6d2-5a3e-4c8b-9d17-2e6a7f4c9a10",
+          "Data": {
+            "ClipSource": "",
+            "ClipName": "Idle",
+            "Speed": 1,
+            "Loop": true,
+            "InPlace": true,
+            "Actions": [
+              {
+                "Name": "Idle",
+                "ClipSource": "",
+                "ClipName": "Idle",
+                "Speed": 1,
+                "Loop": true
+              },
+              {
+                "Name": "Walk",
+                "ClipSource": "GameObjects/Player/Walking",
+                "ClipName": "",
+                "Speed": 1,
+                "Loop": true
+              },
+              {
+                "Name": "Run",
+                "ClipSource": "GameObjects/Player/Walking",
+                "ClipName": "",
+                "Speed": 1.8,
+                "Loop": true
+              },
+              {
+                "Name": "Walk Back",
+                "ClipSource": "GameObjects/Player/Walking",
+                "ClipName": "",
+                "Speed": -1,
+                "Loop": true
+              },
+              {
+                "Name": "Wave",
+                "ClipSource": "",
+                "ClipName": "Wave",
+                "Speed": 1,
+                "Loop": false
+              }
+            ],
+            "StartAction": "Idle",
+            "FadeTime": 0.25,
+            "Enabled": true
+          }
+        },
+        {
+          "Type": "script-behaviour",
+          "InstanceId": "c2a1d7e3-6b4f-4d9c-8e28-3f7b8a5d0b21",
+          "Data": {
+            "ScriptId": "animator-actions",
+            "Enabled": true,
+            "Fields": {
+              "DashAction": "Wave",
+              "DashSpeed": 0.1
+            }
+          }
+        }
+      ],
+      "IsEnabled": true
+    },
+    {
+      "Id": 6,
+      "Name": "Step 1",
+      "ModelKey": "Cube",
+      "Position": [
+        3.675,
+        1.7,
+        0.075
+      ],
+      "Components": [
+        {
+          "Type": "physics",
+          "InstanceId": "5a1c0e00-6b3d-4c11-9f00-000000000001",
+          "Data": {
+            "BodyType": "Static",
+            "Mass": 1,
+            "Enabled": true
+          }
+        }
+      ],
+      "IsEnabled": true,
+      "Scale": [
+        0.175,
+        1.4,
+        0.075
+      ],
+      "Material": {
+        "DiffuseColor": [
+          0.35,
+          0.3,
+          0.24
+        ],
+        "Roughness": 0.8
+      }
+    },
+    {
+      "Id": 7,
+      "Name": "Step 2",
+      "ModelKey": "Cube",
+      "Position": [
+        4.0249999999999995,
+        1.7,
+        0.15
+      ],
+      "Components": [
+        {
+          "Type": "physics",
+          "InstanceId": "5a1c0e00-6b3d-4c11-9f00-000000000002",
+          "Data": {
+            "BodyType": "Static",
+            "Mass": 1,
+            "Enabled": true
+          }
+        }
+      ],
+      "IsEnabled": true,
+      "Scale": [
+        0.175,
+        1.4,
+        0.15
+      ],
+      "Material": {
+        "DiffuseColor": [
+          0.35,
+          0.3,
+          0.24
+        ],
+        "Roughness": 0.8
+      }
+    },
+    {
+      "Id": 8,
+      "Name": "Step 3",
+      "ModelKey": "Cube",
+      "Position": [
+        4.375,
+        1.7,
+        0.22499999999999998
+      ],
+      "Components": [
+        {
+          "Type": "physics",
+          "InstanceId": "5a1c0e00-6b3d-4c11-9f00-000000000003",
+          "Data": {
+            "BodyType": "Static",
+            "Mass": 1,
+            "Enabled": true
+          }
+        }
+      ],
+      "IsEnabled": true,
+      "Scale": [
+        0.175,
+        1.4,
+        0.22499999999999998
+      ],
+      "Material": {
+        "DiffuseColor": [
+          0.35,
+          0.3,
+          0.24
+        ],
+        "Roughness": 0.8
+      }
+    },
+    {
+      "Id": 9,
+      "Name": "Step 4",
+      "ModelKey": "Cube",
+      "Position": [
+        4.725,
+        1.7,
+        0.3
+      ],
+      "Components": [
+        {
+          "Type": "physics",
+          "InstanceId": "5a1c0e00-6b3d-4c11-9f00-000000000004",
+          "Data": {
+            "BodyType": "Static",
+            "Mass": 1,
+            "Enabled": true
+          }
+        }
+      ],
+      "IsEnabled": true,
+      "Scale": [
+        0.175,
+        1.4,
+        0.3
+      ],
+      "Material": {
+        "DiffuseColor": [
+          0.35,
+          0.3,
+          0.24
+        ],
+        "Roughness": 0.8
+      }
+    },
+    {
+      "Id": 10,
+      "Name": "Step top",
+      "ModelKey": "Cube",
+      "Position": [
+        5.3,
+        1.7,
+        0.3
+      ],
+      "Components": [
+        {
+          "Type": "physics",
+          "InstanceId": "5a1c0e00-6b3d-4c11-9f00-000000000005",
+          "Data": {
+            "BodyType": "Static",
+            "Mass": 1,
+            "Enabled": true
+          }
+        }
+      ],
+      "IsEnabled": true,
+      "Scale": [
+        0.4,
+        1.4,
+        0.3
+      ],
+      "Material": {
+        "DiffuseColor": [
+          0.35,
+          0.3,
+          0.24
+        ],
+        "Roughness": 0.8
+      }
+    },
+    {
+      "Id": 11,
+      "Name": "Slope",
+      "ModelKey": "Cube",
+      "Position": [
+        6.584188611699158,
+        1.7,
+        0.2525658350974743
+      ],
+      "Components": [
+        {
+          "Type": "physics",
+          "InstanceId": "5a1c0e00-6b3d-4c11-9f00-000000000006",
+          "Data": {
+            "BodyType": "Static",
+            "Mass": 1,
+            "Enabled": true
+          }
+        }
+      ],
+      "IsEnabled": true,
+      "Scale": [
+        0.9486832980505139,
+        1.4,
+        0.05
+      ],
+      "Material": {
+        "DiffuseColor": [
+          0.35,
+          0.3,
+          0.24
+        ],
+        "Roughness": 0.8
+      },
+      "Rotation": [
+        0,
+        0.16018224300696723,
+        0,
+        0.9870874576374967
+      ]
+    },
+    {
+      "Id": 12,
+      "Name": "Figure - walks the stairs (IK feet)",
+      "ModelKey": "figure",
+      "Position": [
+        2.7,
+        1,
+        0
+      ],
+      "Components": [
+        {
+          "Type": "animator",
+          "InstanceId": "5a1c0e00-6b3d-4c11-9f00-000000000007",
+          "Data": {
+            "ClipSource": "GameObjects/Player/Walking",
+            "ClipName": "",
+            "Speed": 1,
+            "Loop": true,
+            "InPlace": true,
+            "Enabled": true
+          }
+        },
+        {
+          "Type": "ik",
+          "InstanceId": "5a1c0e00-6b3d-4c11-9f00-000000000008",
+          "Data": {
+            "Goals": [
+              {
+                "Kind": "Feet"
+              }
+            ],
+            "BlendTime": 0.2,
+            "Enabled": true
+          }
+        },
+        {
+          "Type": "script-behaviour",
+          "InstanceId": "5a1c0e00-6b3d-4c11-9f00-000000000009",
+          "Data": {
+            "ScriptId": "ik-test",
+            "Enabled": true,
+            "Fields": {
+              "_walk": 4.8,
+              "_speed": 0.9
+            }
+          }
+        }
+      ],
+      "IsEnabled": true
+    },
+    {
+      "Id": 13,
+      "Name": "Y Bot - walks the stairs (IK feet)",
+      "ModelKey": "PlayerYBot",
+      "Position": [
+        3.1,
+        2.4,
+        0
+      ],
+      "Components": [
+        {
+          "Type": "animator",
+          "InstanceId": "5a1c0e00-6b3d-4c11-9f00-000000000010",
+          "Data": {
+            "ClipSource": "GameObjects/Player/Walking",
+            "ClipName": "",
+            "Speed": 1,
+            "Loop": true,
+            "InPlace": true,
+            "Enabled": true
+          }
+        },
+        {
+          "Type": "ik",
+          "InstanceId": "5a1c0e00-6b3d-4c11-9f00-000000000011",
+          "Data": {
+            "Goals": [
+              {
+                "Kind": "Feet"
+              }
+            ],
+            "BlendTime": 0.2,
+            "Enabled": true
+          }
+        },
+        {
+          "Type": "script-behaviour",
+          "InstanceId": "5a1c0e00-6b3d-4c11-9f00-000000000012",
+          "Data": {
+            "ScriptId": "ik-test",
+            "Enabled": true,
+            "Fields": {
+              "_walk": 4.8,
+              "_speed": 0.9
+            }
+          }
+        }
+      ],
+      "IsEnabled": true
+    },
+    {
+      "Id": 14,
+      "Name": "Figure - ball",
+      "ModelKey": "IsoSphere",
+      "Position": [
+        3,
+        -1.6,
+        1.15
+      ],
+      "Components": [
+        {
+          "Type": "script-behaviour",
+          "InstanceId": "5a1c0e00-6b3d-4c11-9f00-000000000013",
+          "Data": {
+            "ScriptId": "ik-test",
+            "Enabled": true,
+            "Fields": {
+              "_radius": 0.22
+            }
+          }
+        }
+      ],
+      "IsEnabled": true,
+      "Scale": [
+        0.07,
+        0.07,
+        0.07
+      ],
+      "Material": {
+        "DiffuseColor": [
+          0.9,
+          0.25,
+          0.1
+        ],
+        "Roughness": 0.4
+      }
+    },
+    {
+      "Id": 15,
+      "Name": "Figure - reaches the ball (IK)",
+      "ModelKey": "figure",
+      "Position": [
+        3.3,
+        -1.2,
+        0
+      ],
+      "Components": [
+        {
+          "Type": "animator",
+          "InstanceId": "5a1c0e00-6b3d-4c11-9f00-000000000014",
+          "Data": {
+            "ClipSource": "",
+            "ClipName": "Idle",
+            "Speed": 1,
+            "Loop": true,
+            "InPlace": true,
+            "Enabled": true
+          }
+        },
+        {
+          "Type": "ik",
+          "InstanceId": "5a1c0e00-6b3d-4c11-9f00-000000000015",
+          "Data": {
+            "Goals": [
+              {
+                "Kind": "Reach",
+                "Bone": "RightHand",
+                "Target": "Figure - ball"
+              },
+              {
+                "Kind": "LookAt",
+                "Target": "Figure - ball",
+                "SpineShare": 0.2
+              }
+            ],
+            "BlendTime": 0.2,
+            "Enabled": true
+          }
+        }
+      ],
+      "IsEnabled": true
+    },
+    {
+      "Id": 16,
+      "Name": "Figure - looks at you (IK)",
+      "ModelKey": "figure",
+      "Position": [
+        4.3,
+        -1.2,
+        0
+      ],
+      "Components": [
+        {
+          "Type": "animator",
+          "InstanceId": "5a1c0e00-6b3d-4c11-9f00-000000000016",
+          "Data": {
+            "ClipSource": "",
+            "ClipName": "Idle",
+            "Speed": 1,
+            "Loop": true,
+            "InPlace": true,
+            "Enabled": true
+          }
+        },
+        {
+          "Type": "ik",
+          "InstanceId": "5a1c0e00-6b3d-4c11-9f00-000000000017",
+          "Data": {
+            "Goals": [
+              {
+                "Kind": "LookAt",
+                "Target": "Camera"
+              }
+            ],
+            "BlendTime": 0.2,
+            "Enabled": true
+          }
+        }
+      ],
+      "IsEnabled": true,
+      "Rotation": [
+        0,
+        0,
+        0.38268,
+        0.92388
+      ]
+    },
+    {
+      "Id": 17,
+      "Name": "Y Bot - ball",
+      "ModelKey": "IsoSphere",
+      "Position": [
+        5.1000000000000005,
+        -1.6,
+        1.15
+      ],
+      "Components": [
+        {
+          "Type": "script-behaviour",
+          "InstanceId": "5a1c0e00-6b3d-4c11-9f00-000000000018",
+          "Data": {
+            "ScriptId": "ik-test",
+            "Enabled": true,
+            "Fields": {
+              "_radius": 0.22
+            }
+          }
+        }
+      ],
+      "IsEnabled": true,
+      "Scale": [
+        0.07,
+        0.07,
+        0.07
+      ],
+      "Material": {
+        "DiffuseColor": [
+          0.9,
+          0.25,
+          0.1
+        ],
+        "Roughness": 0.4
+      }
+    },
+    {
+      "Id": 18,
+      "Name": "Y Bot - reaches the ball (IK)",
+      "ModelKey": "PlayerYBot",
+      "Position": [
+        5.4,
+        -1.2,
+        0
+      ],
+      "Components": [
+        {
+          "Type": "animator",
+          "InstanceId": "5a1c0e00-6b3d-4c11-9f00-000000000019",
+          "Data": {
+            "ClipSource": "GameObjects/Player/Walking",
+            "ClipName": "",
+            "Speed": 1,
+            "Loop": true,
+            "InPlace": true,
+            "Enabled": true
+          }
+        },
+        {
+          "Type": "ik",
+          "InstanceId": "5a1c0e00-6b3d-4c11-9f00-000000000020",
+          "Data": {
+            "Goals": [
+              {
+                "Kind": "Reach",
+                "Bone": "RightHand",
+                "Target": "Y Bot - ball"
+              },
+              {
+                "Kind": "LookAt",
+                "Target": "Y Bot - ball",
+                "SpineShare": 0.2
+              }
+            ],
+            "BlendTime": 0.2,
+            "Enabled": true
+          }
+        }
+      ],
+      "IsEnabled": true
+    },
+    {
+      "Id": 19,
+      "Name": "Y Bot - looks at you (IK)",
+      "ModelKey": "PlayerYBot",
+      "Position": [
+        6.4,
+        -1.2,
+        0
+      ],
+      "Components": [
+        {
+          "Type": "animator",
+          "InstanceId": "5a1c0e00-6b3d-4c11-9f00-000000000021",
+          "Data": {
+            "ClipSource": "GameObjects/Player/Walking",
+            "ClipName": "",
+            "Speed": 1,
+            "Loop": true,
+            "InPlace": true,
+            "Enabled": true
+          }
+        },
+        {
+          "Type": "ik",
+          "InstanceId": "5a1c0e00-6b3d-4c11-9f00-000000000022",
+          "Data": {
+            "Goals": [
+              {
+                "Kind": "LookAt",
+                "Target": "Camera"
+              }
+            ],
+            "BlendTime": 0.2,
+            "Enabled": true
+          }
+        }
+      ],
+      "IsEnabled": true,
+      "Rotation": [
+        0,
+        0,
+        0.38268,
+        0.92388
+      ]
+    }
+  ],
+  "PointLights": [],
+  "DirectionalLights": [
+    {
+      "Id": 20,
+      "Name": "Sun",
+      "Direction": [
+        0.6,
+        0.45,
+        -0.66
+      ],
+      "Position": [
+        1,
+        1,
+        2
+      ],
+      "Color": [
+        255,
+        250,
+        240,
+        255
+      ],
+      "Intensity": 100,
+      "CastShadows": true,
+      "ShadowSize": 20,
+      "ShadowDepth": 60,
+      "ShadowResolution": 2048,
+      "ShadowFiltering": 1
+    }
+  ],
+  "Decals": [],
+  "EnvironmentSample": {
+    "Position": [
+      1,
+      -3,
+      1.5
+    ],
+    "SpecularStrength": 1,
+    "DiffuseStrength": 0.3,
+    "AutoUpdate": true
+  },
+  "Environment": {
+    "DayNightCycle": false,
+    "TimeOfDay": 14
+  },
+  "MainCamera": {
+    "Position": [
+      2.6,
+      -8,
+      4.6
+    ],
+    "Forward": [
+      0,
+      0.91,
+      -0.41
+    ],
+    "FieldOfView": 0.7853982,
+    "Components": [
+      {
+        "Type": "script-behaviour",
+        "InstanceId": "bab5f9e0-d77f-48c5-8913-832536e82769",
+        "Data": {
+          "ScriptId": "freecam",
+          "Enabled": true
+        }
+      },
+      {
+        "Type": "script-behaviour",
+        "InstanceId": "b0472241-65b5-4556-9d7b-254dd698ed83",
+        "Data": {
+          "ScriptId": "ragdoll-test",
+          "Enabled": true
+        }
+      }
+    ]
+  },
+  "Actions": []
+}

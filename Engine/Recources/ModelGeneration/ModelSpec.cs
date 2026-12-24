@@ -18,6 +18,9 @@ namespace Engine.Recources.ModelGeneration
         public readonly List<PartSpec> Parts = new List<PartSpec>();
         /// <summary>The "texture" block, or null.</summary>
         public TextureSpec Texture;
+        /// <summary>The "rig" block, or null.</summary>
+        public RigSpec Rig;
+        public List<ClipSpec> Clips = new List<ClipSpec>();
     }
 
     public enum ModelPivot { Base, Center, Origin }
@@ -47,6 +50,10 @@ namespace Engine.Recources.ModelGeneration
         public string Material = ModelSpec.DefaultMaterial;
         public float? SmoothAngle;
         public float UvScale = 1;
+        /// <summary>The bones that may move this part; null = automatic (a group's list counts for its children).</summary>
+        public List<string> Bones;
+        /// <summary>Extra edge loops along the shape's Z, so it can bend.</summary>
+        public int Loops;
 
         public string On;
         public string OnFace;
