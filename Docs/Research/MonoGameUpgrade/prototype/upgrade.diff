@@ -1,0 +1,119 @@
+diff --git a/ContentPipeline/ContentPipeline.csproj b/ContentPipeline/ContentPipeline.csproj
+index ba47976..51bd247 100644
+--- a/ContentPipeline/ContentPipeline.csproj
++++ b/ContentPipeline/ContentPipeline.csproj
+@@ -1,7 +1,7 @@
+ <Project Sdk="Microsoft.NET.Sdk">
+ 
+   <!-- MonoGame content pipeline extension, loaded by mgcb through the /reference line in
+-       Engine/Content/Content.mgcb. mgcb (dotnet-mgcb 3.8.4.1) runs on .NET 8, so this must stay
++       Engine/Content/Content.mgcb. mgcb (dotnet-mgcb 3.8.6.1) runs on .NET 8, so this must stay
+        net8.0. Engine.csproj builds it before its content build (ProjectReference without an
+        assembly reference); the DLL lands at a fixed path the .mgcb can point to. -->
+   <PropertyGroup>
+@@ -17,11 +17,11 @@
+ 
+   <ItemGroup>
+     <!-- mgcb already ships these assemblies; reference them without copying. -->
+-    <PackageReference Include="MonoGame.Framework.Content.Pipeline" Version="3.8.4.1" PrivateAssets="All" ExcludeAssets="runtime" />
++    <PackageReference Include="MonoGame.Framework.Content.Pipeline" Version="3.8.6.1" PrivateAssets="All" ExcludeAssets="runtime" />
+     <!-- Compile-time only: FBX animations are re-read with the Assimp build mgcb already loads. -->
+-    <PackageReference Include="AssimpNetter" Version="5.4.3.3" PrivateAssets="All" ExcludeAssets="runtime;native;build;buildTransitive" />
++    <PackageReference Include="AssimpNetter" Version="6.0.5" PrivateAssets="All" ExcludeAssets="runtime;native;build;buildTransitive" />
+     <!-- Compile-time only: Matrix/Vector3/Quaternion. mgcb loads its own MonoGame.Framework. -->
+-    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.4.1" PrivateAssets="All" ExcludeAssets="runtime;native;build;buildTransitive" />
++    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.6.1" PrivateAssets="All" ExcludeAssets="runtime;native;build;buildTransitive" />
+   </ItemGroup>
+ 
+ </Project>
+diff --git a/ContentPipeline/ObsidianFbxImporter.cs b/ContentPipeline/ObsidianFbxImporter.cs
+new file mode 100644
+index 0000000..12c79a0
+--- /dev/null
++++ b/ContentPipeline/ObsidianFbxImporter.cs
+@@ -0,0 +1,11 @@
++using Microsoft.Xna.Framework.Content.Pipeline;
++using Microsoft.Xna.Framework.Content.Pipeline.Graphics;
++namespace Obsidian.ContentPipeline
++{
++    [ContentImporter(".fbx", DisplayName = "Fbx Importer - Obsidian", DefaultProcessor = "ModelProcessor")]
++    public class ObsidianFbxImporter : ContentImporter<NodeContent>
++    {
++        public override NodeContent Import(string filename, ContentImporterContext context) =>
++            new FbxImporter { IgnoreFbxUpDirection = false }.Import(filename, context);
++    }
++}
+diff --git a/ContentPipeline/SkinnedModelProcessor.cs b/ContentPipeline/SkinnedModelProcessor.cs
+index 865d120..3b0398c 100644
+--- a/ContentPipeline/SkinnedModelProcessor.cs
++++ b/ContentPipeline/SkinnedModelProcessor.cs
+@@ -36,6 +36,7 @@ namespace Obsidian.ContentPipeline
+             BoneContent skeleton = MeshHelper.FindSkeleton(input);
+             string source = input.Identity?.SourceFilename;
+             bool engineSpace = EngineSpace && IsFbx(source);
++            if (skeleton != null && IsFbx(source)) BindToScene(input, skeleton);
+             if (engineSpace)
+             {
+                 BakeMeshes(input, skeleton);
+@@ -140,6 +141,20 @@ namespace Obsidian.ContentPipeline
+             Scale = (float)(unit * 0.01);
+         }
+ 
++        // Assimp 6 gives bone offsets relative to the mesh (Assimp 5: to the scene), so the imported bind
++        // pose lacks the mesh node's transform.
++        private static void BindToScene(NodeContent input, BoneContent skeleton)
++        {
++            MeshContent mesh = FirstSkinnedMesh(input);
++            if (mesh != null) skeleton.Transform *= mesh.AbsoluteTransform;
++        }
++
++        private static MeshContent FirstSkinnedMesh(NodeContent node)
++        {
++            if (node is MeshContent mesh && mesh.Geometry.Any(g => g.Vertices.Channels.Contains(VertexChannelNames.Weights()))) return mesh;
++            return node.Children.Select(FirstSkinnedMesh).FirstOrDefault(found => found != null);
++        }
++
+         // Whatever stands above the root bone goes into the bone and its keys. Without this a shared clip would
+         // move the hips along the wrong axis.
+         private static void FoldIntoRootBone(NodeContent input, BoneContent skeleton)
+diff --git a/Engine/Engine.csproj b/Engine/Engine.csproj
+index b8b3e6f..d669051 100644
+--- a/Engine/Engine.csproj
++++ b/Engine/Engine.csproj
+@@ -15,8 +15,8 @@
+     <PackageReference Include="FmodForFoxes" Version="3.2.0" />
+     <PackageReference Include="FmodForFoxes.Desktop" Version="3.2.0" />
+     <PackageReference Include="LibVLCSharp" Version="3.8.5" />
+-    <PackageReference Include="MonoGame.Framework.WindowsDX" Version="3.8.4.1" />
+-    <PackageReference Include="MonoGame.Content.Builder.Task" Version="3.8.4.1" />
++    <PackageReference Include="MonoGame.Framework.WindowsDX" Version="3.8.6.1" />
++    <PackageReference Include="MonoGame.Content.Builder.Task" Version="3.8.6.1" />
+     <PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.18" />
+   </ItemGroup>
+ 
+diff --git a/Engine/dotnet-tools.json b/Engine/dotnet-tools.json
+index 7826077..8ca8cff 100644
+--- a/Engine/dotnet-tools.json
++++ b/Engine/dotnet-tools.json
+@@ -3,7 +3,7 @@
+   "isRoot": true,
+   "tools": {
+     "dotnet-mgcb": {
+-      "version": "3.8.4.1",
++      "version": "3.8.6.1",
+       "commands": [
+         "mgcb"
+       ],
+diff --git a/Vista/Vista.csproj b/Vista/Vista.csproj
+index 28fa39f..7ea4864 100644
+--- a/Vista/Vista.csproj
++++ b/Vista/Vista.csproj
+@@ -12,7 +12,7 @@
+   <ItemGroup>
+     <PackageReference Include="AngleSharp" Version="1.4.0" />
+     <PackageReference Include="AngleSharp.Css" Version="1.0.0-beta.154" />
+-    <PackageReference Include="MonoGame.Framework.WindowsDX" Version="3.8.4.1">
++    <PackageReference Include="MonoGame.Framework.WindowsDX" Version="3.8.6.1">
+       <PrivateAssets>All</PrivateAssets>
+     </PackageReference>
+   </ItemGroup>

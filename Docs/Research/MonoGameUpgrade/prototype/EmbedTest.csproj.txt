@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0-windows</TargetFramework><ImplicitUsings>enable</ImplicitUsings><UseWindowsForms>true</UseWindowsForms><B>dx11</B><AssemblyName>emb_$(B)</AssemblyName><BaseIntermediateOutputPath>obj_$(B)\</BaseIntermediateOutputPath><OutputPath>bin_$(B)\</OutputPath><EnableDefaultCompileItems>false</EnableDefaultCompileItems></PropertyGroup>
+<ItemGroup><Compile Include="p.cs"/>
+<PackageReference Condition="'$(B)'=='dx11'" Include="MonoGame.Framework.WindowsDX" Version="3.8.6.1"/>
+<PackageReference Condition="'$(B)'!='dx11'" Include="MonoGame.Framework.Native" Version="3.8.6.1"/>
+<PackageReference Condition="'$(B)'=='dx12'" Include="MonoGame.Runtime.Windows.DX12" Version="3.8.6.1"/>
+<PackageReference Condition="'$(B)'=='vk'" Include="MonoGame.Runtime.Windows.Vulkan" Version="3.8.6.1"/></ItemGroup></Project>

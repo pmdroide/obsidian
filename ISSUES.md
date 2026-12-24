@@ -1,5 +1,8 @@
 # Current Issues
 
+- `Tests/Components --graphics` stops at the pause menu check ("the document is filled in: settings rows...") and `--destruction --graphics` at "three heavy punches in a row", on an unchanged copy of the project. Checks after them do not run.
+- `AssetImporter.FindMgcbDll` uses the newest `mgcb` in the NuGet cache, not the project's version, so installing another MonoGame version can change how this project builds content.
+
 - FBX exchange: files have only been checked in Blender, not Unity, Unreal or Autodesk programs. Load drops normal maps, blend shapes and bone length changes. Importing over a placed model keeps the old, unconverted entry of models imported before `EngineSpace`. The load-from-file convention picks up pictures of another model that lie in the same folder.
 
 - Cutscenes panel: Aim at Selection has not been tried by hand in Anvil. With the panel open in a small window the Hierarchy shows only a few rows (resize the panel by the line above it).

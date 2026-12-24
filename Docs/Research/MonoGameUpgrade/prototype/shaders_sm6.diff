@@ -1,0 +1,1906 @@
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/BloomFilter/Bloom.fx sm6b/Shaders/BloomFilter/Bloom.fx
+--- mgup/Engine/Content/Shaders/BloomFilter/Bloom.fx	2026-12-24 19:48:28.693098400 +0000
++++ sm6b/Shaders/BloomFilter/Bloom.fx	2026-12-24 19:55:14.381903800 +0000
+@@ -146,8 +146,8 @@
+ {
+ 	pass Pass1
+ 	{
+-		VertexShader = compile vs_4_0 VertexShaderFunction();
+-		PixelShader = compile ps_4_0 ExtractPS();
++		VertexShader = compile vs_6_0 VertexShaderFunction();
++		PixelShader = compile ps_6_0 ExtractPS();
+ 	}
+ }
+ 
+@@ -155,8 +155,8 @@
+ {
+ 	pass Pass1
+ 	{
+-		VertexShader = compile vs_4_0 VertexShaderFunction();
+-		PixelShader = compile ps_4_0 ExtractLuminancePS();
++		VertexShader = compile vs_6_0 VertexShaderFunction();
++		PixelShader = compile ps_6_0 ExtractLuminancePS();
+ 	}
+ }
+ 
+@@ -164,8 +164,8 @@
+ {
+     pass Pass1
+     {
+-		VertexShader = compile vs_4_0 VertexShaderFunction();
+-        PixelShader = compile ps_4_0 DownsamplePS();
++		VertexShader = compile vs_6_0 VertexShaderFunction();
++        PixelShader = compile ps_6_0 DownsamplePS();
+     }
+ }
+ 
+@@ -173,7 +173,7 @@
+ {
+     pass Pass1
+     {
+-		VertexShader = compile vs_4_0 VertexShaderFunction();
+-        PixelShader = compile ps_4_0 UpsamplePS();
++		VertexShader = compile vs_6_0 VertexShaderFunction();
++        PixelShader = compile ps_6_0 UpsamplePS();
+     }
+ }
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/Common/ProbeVolume.fx sm6b/Shaders/Common/ProbeVolume.fx
+--- mgup/Engine/Content/Shaders/Common/ProbeVolume.fx	2026-12-24 19:48:28.695100100 +0000
++++ sm6b/Shaders/Common/ProbeVolume.fx	2026-12-24 19:55:15.072341500 +0000
+@@ -52,7 +52,7 @@
+ 	if (d < 0.0001f) return 1;
+ 	float3 dir = toPoint / d;
+ 	//Harmonic blend of the three axis distances facing dir, so the nearest blocker dominates
+-	float3 axisDistance = max(dir >= 0 ? distPos : distNeg, 0.0001f);
++	float3 axisDistance = max(select(dir >= 0, distPos, distNeg), 0.0001f);
+ 	float free = 1.0f / max(dot(dir * dir, 1.0f / axisDistance), 0.000001f);
+ 	if (d <= free) return 1;
+ 	float ratio = free / d;
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/Common/Reflections.fx sm6b/Shaders/Common/Reflections.fx
+--- mgup/Engine/Content/Shaders/Common/Reflections.fx	2026-12-24 19:48:28.696099600 +0000
++++ sm6b/Shaders/Common/Reflections.fx	2026-12-24 19:55:15.166565200 +0000
+@@ -119,7 +119,7 @@
+             //Box projection: where the reflection ray leaves the box, seen from the capture point
+             float3 d = mul(float4(r, 0), ProbeWorldToBox[i]).xyz;
+             bool3 moving = abs(d) > 1e-5f;
+-            float3 planes = moving ? (sign(d) - p) / (moving ? d : 1) : 1e10;
++            float3 planes = select(moving, (sign(d) - p) / select(moving, d, 1), 1e10);
+             float t = min(planes.x, min(planes.y, planes.z));
+             float3 hit = p + d * max(t, 0);
+             float3 local = hit - ProbeCaptureBox[i].xyz;
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/Deferred/DeferredClear.fx sm6b/Shaders/Deferred/DeferredClear.fx
+--- mgup/Engine/Content/Shaders/Deferred/DeferredClear.fx	2026-12-24 19:48:28.698098900 +0000
++++ sm6b/Shaders/Deferred/DeferredClear.fx	2026-12-24 19:55:14.411417400 +0000
+@@ -38,7 +38,7 @@
+ 	pass Pass1
+ 	{
+ 
+-		VertexShader = compile vs_4_0 VertexShaderFunction();
+-		PixelShader = compile ps_5_0 BasePixelShaderFunction();
++		VertexShader = compile vs_6_0 VertexShaderFunction();
++		PixelShader = compile ps_6_0 BasePixelShaderFunction();
+ 	}
+ }
+\ No newline at end of file
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/Deferred/DeferredCompose.fx sm6b/Shaders/Deferred/DeferredCompose.fx
+--- mgup/Engine/Content/Shaders/Deferred/DeferredCompose.fx	2026-12-24 19:48:28.699099400 +0000
++++ sm6b/Shaders/Deferred/DeferredCompose.fx	2026-12-24 19:55:14.419690700 +0000
+@@ -1,4 +1,4 @@
+-﻿////////////////////////////////////////////////////////////////////////////////////////////////////////////
++////////////////////////////////////////////////////////////////////////////////////////////////////////////
+ // Deferred Compose
+ // HDR Deferred Composition + True Froxel Volumetric Fog
+ ////////////////////////////////////////////////////////////////////////////////////////////////////////////
+@@ -138,7 +138,7 @@
+ // PIXEL SHADER
+ ////////////////////////////////////////////////////////////////////////////////////////////////////////////
+ 
+-float4 PixelShaderFunction(VertexShaderOutput input) : COLOR0
++float4 PixelShaderFunction(VertexShaderOutput input) : SV_Target0
+ {
+     int3 texCoordInt =
+         int3(input.Position.xy, 0);
+@@ -262,10 +262,10 @@
+     pass Pass1
+     {
+         VertexShader =
+-            compile vs_4_0 VertexShaderFunction();
++            compile vs_6_0 VertexShaderFunction();
+ 
+         PixelShader =
+-            compile ps_4_0 PixelShaderFunction();
++            compile ps_6_0 PixelShaderFunction();
+     }
+ }
+ 
+@@ -274,9 +274,9 @@
+     pass Pass1
+     {
+         VertexShader =
+-            compile vs_4_0 VertexShaderFunction();
++            compile vs_6_0 VertexShaderFunction();
+ 
+         PixelShader =
+-            compile ps_4_0 PixelShaderFunction();
++            compile ps_6_0 PixelShaderFunction();
+     }
+ }
+\ No newline at end of file
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/Deferred/DeferredDecal.fx sm6b/Shaders/Deferred/DeferredDecal.fx
+--- mgup/Engine/Content/Shaders/Deferred/DeferredDecal.fx	2026-12-24 19:48:28.699099400 +0000
++++ sm6b/Shaders/Deferred/DeferredDecal.fx	2026-12-24 19:55:14.427687400 +0000
+@@ -139,8 +139,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_5_0 VertexShaderFunction();
+-        PixelShader = compile ps_5_0 DecalPixelShader();
++        VertexShader = compile vs_6_0 VertexShaderFunction();
++        PixelShader = compile ps_6_0 DecalPixelShader();
+     }
+ }
+ 
+@@ -148,7 +148,7 @@
+ {
+ 	pass Pass1
+ 	{
+-		VertexShader = compile vs_5_0 LineVertexShaderFunction();
+-		PixelShader = compile ps_5_0 LinePixelShaderFunction();
++		VertexShader = compile vs_6_0 LineVertexShaderFunction();
++		PixelShader = compile ps_6_0 LinePixelShaderFunction();
+ 	}
+ }
+\ No newline at end of file
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/Deferred/DeferredDirectionalLight.fx sm6b/Shaders/Deferred/DeferredDirectionalLight.fx
+--- mgup/Engine/Content/Shaders/Deferred/DeferredDirectionalLight.fx	2026-12-24 19:48:28.700097500 +0000
++++ sm6b/Shaders/Deferred/DeferredDirectionalLight.fx	2026-12-24 19:55:14.435831800 +0000
+@@ -111,8 +111,8 @@
+ 
+ struct PixelShaderOutput
+ {
+-    float4 Diffuse : COLOR0;
+-    float4 Specular : COLOR1;
++    float4 Diffuse : SV_Target0;
++    float4 Specular : SV_Target1;
+ };
+ 
+ ////////////////////////////////////////////////////////////////////////////////////////////////////////////
+@@ -348,8 +348,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_5_0 VertexShaderFunction();
+-        PixelShader = compile ps_5_0 PixelShaderUnshadowedFunction();
++        VertexShader = compile vs_6_0 VertexShaderFunction();
++        PixelShader = compile ps_6_0 PixelShaderUnshadowedFunction();
+     }
+ }
+ 
+@@ -357,7 +357,7 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_5_0 VertexShaderFunction();
+-        PixelShader = compile ps_5_0 PixelShaderShadowedFunction();
++        VertexShader = compile vs_6_0 VertexShaderFunction();
++        PixelShader = compile ps_6_0 PixelShaderShadowedFunction();
+     }
+ }
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/Deferred/DeferredEnvironmentMap.fx sm6b/Shaders/Deferred/DeferredEnvironmentMap.fx
+--- mgup/Engine/Content/Shaders/Deferred/DeferredEnvironmentMap.fx	2026-12-24 19:48:28.700097500 +0000
++++ sm6b/Shaders/Deferred/DeferredEnvironmentMap.fx	2026-12-24 19:55:14.451873200 +0000
+@@ -1,4 +1,4 @@
+-﻿//Environment cube maps, TheKosmonaut 2016
++//Environment cube maps, TheKosmonaut 2016
+ 
+ ////////////////////////////////////////////////////////////////////////////////////////////////////////////
+ //  VARIABLES
+@@ -115,16 +115,16 @@
+ 
+ struct PixelShaderOutput
+ {
+-    float4 Diffuse : COLOR0;
+-    float4 Specular : COLOR1;
++    float4 Diffuse : SV_Target0;
++    float4 Specular : SV_Target1;
+ };
+ 
+ //The main view's environment pass also keeps its indirect diffuse (rgb) and ambient occlusion (a) for the debug views
+ struct PixelShaderOutputIndirect
+ {
+-    float4 Diffuse : COLOR0;
+-    float4 Specular : COLOR1;
+-    float4 Indirect : COLOR2;
++    float4 Diffuse : SV_Target0;
++    float4 Specular : SV_Target1;
++    float4 Indirect : SV_Target2;
+ };
+ 
+ 
+@@ -487,8 +487,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_5_0 VertexShaderFunction();
+-        PixelShader = compile ps_5_0 PixelShaderFunctionBasic();
++        VertexShader = compile vs_6_0 VertexShaderFunction();
++        PixelShader = compile ps_6_0 PixelShaderFunctionBasic();
+     }
+ }
+ 
+@@ -496,8 +496,8 @@
+ {
+ 	pass Pass1
+ 	{
+-		VertexShader = compile vs_5_0 VertexShaderFunction();
+-		PixelShader = compile ps_5_0 PixelShaderFunctionSky();
++		VertexShader = compile vs_6_0 VertexShaderFunction();
++		PixelShader = compile ps_6_0 PixelShaderFunctionSky();
+ 	}
+ }
+ 
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/Deferred/DeferredPointLight.fx sm6b/Shaders/Deferred/DeferredPointLight.fx
+--- mgup/Engine/Content/Shaders/Deferred/DeferredPointLight.fx	2026-12-24 19:48:28.701099400 +0000
++++ sm6b/Shaders/Deferred/DeferredPointLight.fx	2026-12-24 19:55:14.466284300 +0000
+@@ -1,4 +1,4 @@
+-﻿
++
+ //Lightshader TheKosmonaut 2016
+ 
+ ////////////////////////////////////////////////////////////////////////////////////////////////////////////
+@@ -138,9 +138,9 @@
+ 
+ struct PixelShaderOutput
+ {
+-    float4 Diffuse : COLOR0;
+-    float4 Specular : COLOR1;
+-	float4 Volume : COLOR2;
++    float4 Diffuse : SV_Target0;
++    float4 Specular : SV_Target1;
++	float4 Volume : SV_Target2;
+ };
+ 
+ struct PixelShaderInput
+@@ -544,7 +544,7 @@
+ }
+ 
+ //Stencil masking
+-float4 PixelShaderBasic(float4 position : POSITION) : COLOR
++float4 PixelShaderBasic(float4 position : POSITION) : SV_Target
+ {
+ 	return float4(0,0,0,0);
+ }
+@@ -885,8 +885,8 @@
+ {
+ 	pass Pass1
+ 	{
+-		VertexShader = compile vs_4_0 VertexShaderBasic();
+-		PixelShader = compile ps_4_0 PixelShaderBasic();
++		VertexShader = compile vs_6_0 VertexShaderBasic();
++		PixelShader = compile ps_6_0 PixelShaderBasic();
+ 	}
+ }
+ 
+@@ -894,8 +894,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 VertexShaderFunction();
+-		PixelShader = compile ps_4_0 PixelShaderFunction();
++        VertexShader = compile vs_6_0 VertexShaderFunction();
++		PixelShader = compile ps_6_0 PixelShaderFunction();
+     }
+ }
+ 
+@@ -903,8 +903,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 VertexShaderFunction();
+-        PixelShader = compile ps_4_0 PixelShaderFunctionSDF();
++        VertexShader = compile vs_6_0 VertexShaderFunction();
++        PixelShader = compile ps_6_0 PixelShaderFunctionSDF();
+     }
+ }
+ 
+@@ -912,8 +912,8 @@
+ {
+ 	pass Pass1
+ 	{
+-		VertexShader = compile vs_4_0 VertexShaderFunction();
+-		PixelShader = compile ps_4_0 VolumetricPixelShaderFunction();
++		VertexShader = compile vs_6_0 VertexShaderFunction();
++		PixelShader = compile ps_6_0 VolumetricPixelShaderFunction();
+ 	}
+ }
+ 
+@@ -921,8 +921,8 @@
+ {
+ 	pass Pass1
+ 	{
+-		VertexShader = compile vs_4_0 VertexShaderFunction();
+-		PixelShader = compile ps_4_0 PixelShaderFunctionShadowed();
++		VertexShader = compile vs_6_0 VertexShaderFunction();
++		PixelShader = compile ps_6_0 PixelShaderFunctionShadowed();
+ 	}
+ }
+ 
+@@ -930,7 +930,7 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_5_0 VertexShaderFunction();
+-        PixelShader = compile ps_5_0 VolumetricPixelShaderFunctionShadowed();
++        VertexShader = compile vs_6_0 VertexShaderFunction();
++        PixelShader = compile ps_6_0 VolumetricPixelShaderFunctionShadowed();
+     }
+ }
+\ No newline at end of file
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/Deferred/EnvironmentPrefilter.fx sm6b/Shaders/Deferred/EnvironmentPrefilter.fx
+--- mgup/Engine/Content/Shaders/Deferred/EnvironmentPrefilter.fx	2026-12-24 19:48:28.702099100 +0000
++++ sm6b/Shaders/Deferred/EnvironmentPrefilter.fx	2026-12-24 19:55:14.475282600 +0000
+@@ -115,7 +115,7 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 VertexShaderFunction();
+-        PixelShader = compile ps_5_0 PrefilterPS();
++        VertexShader = compile vs_6_0 VertexShaderFunction();
++        PixelShader = compile ps_6_0 PrefilterPS();
+     }
+ }
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/Deferred/Froxel.fx sm6b/Shaders/Deferred/Froxel.fx
+--- mgup/Engine/Content/Shaders/Deferred/Froxel.fx	2026-12-24 19:48:28.702099100 +0000
++++ sm6b/Shaders/Deferred/Froxel.fx	2026-12-24 19:55:50.781672300 +0000
+@@ -376,7 +376,7 @@
+     float d = length(toPoint);
+     if (d < 0.0001f) return 1;
+     float3 dir = toPoint / d;
+-    float3 axisDistance = max(dir >= 0 ? distPos : distNeg, 0.0001f);
++    float3 axisDistance = max(select(dir >= 0, distPos, distNeg), 0.0001f);
+     float free = 1.0f / max(dot(dir * dir, 1.0f / axisDistance), 0.000001f);
+     if (d <= free) return 1;
+     float ratio = free / d;
+@@ -455,7 +455,7 @@
+ // ----------------------------------------------------------------------------------
+ // PASS 1 — medium per froxel, evaluated at a jittered point inside the cell
+ // ----------------------------------------------------------------------------------
+-float4 PixelShaderBuildFroxels(VertexShaderOutput input) : COLOR0
++float4 PixelShaderBuildFroxels(VertexShaderOutput input) : SV_Target0
+ {
+     int3 froxel = AtlasCoordinate(input.Position.xy);
+     int fz = froxel.z;
+@@ -562,7 +562,7 @@
+     return true;
+ }
+ 
+-float4 PixelShaderResolveFroxels(VertexShaderOutput input) : COLOR0
++float4 PixelShaderResolveFroxels(VertexShaderOutput input) : SV_Target0
+ {
+     int3 froxel = AtlasCoordinate(input.Position.xy);
+     int2 pixel = AtlasPixel(froxel);
+@@ -609,7 +609,7 @@
+ // ----------------------------------------------------------------------------------
+ // PASS 3 — one segment per froxel: its slice's view-Z range along this column's ray, in metres.
+ // ----------------------------------------------------------------------------------
+-float4 PixelShaderSeedTransport(VertexShaderOutput input) : COLOR0
++float4 PixelShaderSeedTransport(VertexShaderOutput input) : SV_Target0
+ {
+     int3 froxel = AtlasCoordinate(input.Position.xy);
+     float2 screenUV = (float2(froxel.xy) + 0.5) / GridDimensions.xy;
+@@ -622,7 +622,7 @@
+ // PASS 4 — prefix scan step (Hillis-Steele): combine with the prefix ScanStride slices nearer.
+ // After strides 1, 2, 4 .. Nz/2, texel k holds the transport from the camera to SliceDepth(k + 1).
+ // ----------------------------------------------------------------------------------
+-float4 PixelShaderScanTransport(VertexShaderOutput input) : COLOR0
++float4 PixelShaderScanTransport(VertexShaderOutput input) : SV_Target0
+ {
+     int3 froxel = AtlasCoordinate(input.Position.xy);
+     int2 pixel = AtlasPixel(froxel);
+@@ -637,8 +637,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 FullscreenVS();
+-        PixelShader = compile ps_4_0 PixelShaderBuildFroxels();
++        VertexShader = compile vs_6_0 FullscreenVS();
++        PixelShader = compile ps_6_0 PixelShaderBuildFroxels();
+     }
+ }
+ 
+@@ -646,8 +646,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 FullscreenVS();
+-        PixelShader = compile ps_4_0 PixelShaderResolveFroxels();
++        VertexShader = compile vs_6_0 FullscreenVS();
++        PixelShader = compile ps_6_0 PixelShaderResolveFroxels();
+     }
+ }
+ 
+@@ -655,8 +655,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 FullscreenVS();
+-        PixelShader = compile ps_4_0 PixelShaderSeedTransport();
++        VertexShader = compile vs_6_0 FullscreenVS();
++        PixelShader = compile ps_6_0 PixelShaderSeedTransport();
+     }
+ }
+ 
+@@ -664,7 +664,7 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 FullscreenVS();
+-        PixelShader = compile ps_4_0 PixelShaderScanTransport();
++        VertexShader = compile vs_6_0 FullscreenVS();
++        PixelShader = compile ps_6_0 PixelShaderScanTransport();
+     }
+ }
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/Deferred/Lightmap.fx sm6b/Shaders/Deferred/Lightmap.fx
+--- mgup/Engine/Content/Shaders/Deferred/Lightmap.fx	2026-12-24 19:48:28.703097100 +0000
++++ sm6b/Shaders/Deferred/Lightmap.fx	2026-12-24 19:55:14.496217800 +0000
+@@ -44,8 +44,8 @@
+ 
+ struct PixelShaderOutput
+ {
+-    float4 Indirect : COLOR0;
+-    float4 Mask : COLOR1;
++    float4 Indirect : SV_Target0;
++    float4 Mask : SV_Target1;
+ };
+ 
+ VertexShaderOutput VertexShaderFunction(VertexShaderInput input)
+@@ -86,7 +86,7 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_5_0 VertexShaderFunction();
+-        PixelShader = compile ps_5_0 PixelShaderFunction();
++        VertexShader = compile vs_6_0 VertexShaderFunction();
++        PixelShader = compile ps_6_0 PixelShaderFunction();
+     }
+ }
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/Editor/BillboardEffect.fx sm6b/Shaders/Editor/BillboardEffect.fx
+--- mgup/Engine/Content/Shaders/Editor/BillboardEffect.fx	2026-12-24 19:48:28.704099500 +0000
++++ sm6b/Shaders/Editor/BillboardEffect.fx	2026-12-24 19:55:14.503221200 +0000
+@@ -122,8 +122,8 @@
+ {
+     pass P0
+     {
+-        VertexShader = compile vs_5_0 BillboardVertexShader();
+-        PixelShader = compile ps_5_0 BillboardPixelShader();
++        VertexShader = compile vs_6_0 BillboardVertexShader();
++        PixelShader = compile ps_6_0 BillboardPixelShader();
+     }
+ }
+ 
+@@ -131,7 +131,7 @@
+ {
+     pass P0
+     {
+-        VertexShader = compile vs_5_0 BillboardVertexShader();
+-        PixelShader = compile ps_5_0 IdPixelShader();
++        VertexShader = compile vs_6_0 BillboardVertexShader();
++        PixelShader = compile ps_6_0 IdPixelShader();
+     }
+ }
+\ No newline at end of file
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/Editor/DebugView.fx sm6b/Shaders/Editor/DebugView.fx
+--- mgup/Engine/Content/Shaders/Editor/DebugView.fx	2026-12-24 19:48:28.704099500 +0000
++++ sm6b/Shaders/Editor/DebugView.fx	2026-12-24 19:55:14.505221300 +0000
+@@ -69,8 +69,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 VertexShaderFunction();
+-        PixelShader = compile ps_4_0 ColorPS();
++        VertexShader = compile vs_6_0 VertexShaderFunction();
++        PixelShader = compile ps_6_0 ColorPS();
+     }
+ }
+ 
+@@ -78,8 +78,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 VertexShaderFunction();
+-        PixelShader = compile ps_4_0 AlphaPS();
++        VertexShader = compile vs_6_0 VertexShaderFunction();
++        PixelShader = compile ps_6_0 AlphaPS();
+     }
+ }
+ 
+@@ -87,7 +87,7 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 VertexShaderFunction();
+-        PixelShader = compile ps_4_0 CascadePS();
++        VertexShader = compile vs_6_0 VertexShaderFunction();
++        PixelShader = compile ps_6_0 CascadePS();
+     }
+ }
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/Editor/Grid.fx sm6b/Shaders/Editor/Grid.fx
+--- mgup/Engine/Content/Shaders/Editor/Grid.fx	2026-12-24 19:48:28.704099500 +0000
++++ sm6b/Shaders/Editor/Grid.fx	2026-12-24 19:55:14.507220200 +0000
+@@ -117,7 +117,7 @@
+ {
+     pass Pass0
+     {
+-        VertexShader = compile vs_5_0 GridVS();
+-        PixelShader = compile ps_5_0 GridPS();
++        VertexShader = compile vs_6_0 GridVS();
++        PixelShader = compile ps_6_0 GridPS();
+     }
+ }
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/Editor/IdRender.fx sm6b/Shaders/Editor/IdRender.fx
+--- mgup/Engine/Content/Shaders/Editor/IdRender.fx	2026-12-24 19:48:28.705606200 +0000
++++ sm6b/Shaders/Editor/IdRender.fx	2026-12-24 19:55:14.509221100 +0000
+@@ -110,8 +110,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 DrawBasic_VertexShader();
+-        PixelShader = compile ps_4_0 Id_PixelShader();
++        VertexShader = compile vs_6_0 DrawBasic_VertexShader();
++        PixelShader = compile ps_6_0 Id_PixelShader();
+     }
+ }
+ 
+@@ -119,7 +119,7 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 DrawOutline_VertexShader();
+-        PixelShader = compile ps_4_0 Outline_PixelShader();
++        VertexShader = compile vs_6_0 DrawOutline_VertexShader();
++        PixelShader = compile ps_6_0 Outline_PixelShader();
+     }
+ }
+\ No newline at end of file
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/Editor/LineEffect.fx sm6b/Shaders/Editor/LineEffect.fx
+--- mgup/Engine/Content/Shaders/Editor/LineEffect.fx	2026-12-24 19:48:28.705606200 +0000
++++ sm6b/Shaders/Editor/LineEffect.fx	2026-12-24 19:55:14.511243400 +0000
+@@ -63,8 +63,8 @@
+ {
+ 	pass Pass1
+ 	{
+-		VertexShader = compile vs_5_0 VertexShaderFunction();
+-		PixelShader = compile ps_5_0  PixelShaderFunction();
++		VertexShader = compile vs_6_0 VertexShaderFunction();
++		PixelShader = compile ps_6_0  PixelShaderFunction();
+ 	}
+ }
+ 
+@@ -72,7 +72,7 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_5_0 VertexShaderFunctionColor();
+-        PixelShader = compile ps_5_0 PixelShaderFunctionColor();
++        VertexShader = compile vs_6_0 VertexShaderFunctionColor();
++        PixelShader = compile ps_6_0 PixelShaderFunctionColor();
+     }
+ }
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/Emissive/EmissiveDraw.fx sm6b/Shaders/Emissive/EmissiveDraw.fx
+--- mgup/Engine/Content/Shaders/Emissive/EmissiveDraw.fx	2026-12-24 19:48:28.706615800 +0000
++++ sm6b/Shaders/Emissive/EmissiveDraw.fx	2026-12-24 19:55:14.513251900 +0000
+@@ -413,8 +413,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 DrawBuffer_VertexShader();
+-        PixelShader = compile ps_5_0 DrawBuffer_PixelShader();
++        VertexShader = compile vs_6_0 DrawBuffer_VertexShader();
++        PixelShader = compile ps_6_0 DrawBuffer_PixelShader();
+     }
+ }
+ 
+@@ -422,8 +422,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 DrawEffectSpecular_VertexShader();
+-        PixelShader = compile ps_5_0 DrawEffectSpecular_PixelShader();
++        VertexShader = compile vs_6_0 DrawEffectSpecular_VertexShader();
++        PixelShader = compile ps_6_0 DrawEffectSpecular_PixelShader();
+     }
+ }
+ 
+@@ -431,7 +431,7 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 DrawEffectDiffuse_VertexShader();
+-        PixelShader = compile ps_5_0 DrawEffectDiffuse_PixelShader();
++        VertexShader = compile vs_6_0 DrawEffectDiffuse_VertexShader();
++        PixelShader = compile ps_6_0 DrawEffectDiffuse_PixelShader();
+     }
+ }
+\ No newline at end of file
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/Forward/Forward.fx sm6b/Shaders/Forward/Forward.fx
+--- mgup/Engine/Content/Shaders/Forward/Forward.fx	2026-12-24 19:48:28.707623500 +0000
++++ sm6b/Shaders/Forward/Forward.fx	2026-12-24 19:55:14.530436500 +0000
+@@ -301,7 +301,7 @@
+     return 1;
+ }
+ 
+-float4 PixelShaderFunction(VertexShaderOutput input) : COLOR
++float4 PixelShaderFunction(VertexShaderOutput input) : SV_Target
+ {
+     [branch]
+     if (ReflectionPass) clip(dot(ClipPlane.xyz, input.PositionWS) + ClipPlane.w);
+@@ -483,8 +483,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_5_0 VertexShaderFunction();
+-        PixelShader = compile ps_5_0 PixelShaderFunction();
++        VertexShader = compile vs_6_0 VertexShaderFunction();
++        PixelShader = compile ps_6_0 PixelShaderFunction();
+     }
+ }
+ 
+@@ -525,7 +525,7 @@
+     return output;
+ }
+ 
+-float4 SkyPixelShader(SkyVertexOutput input) : COLOR
++float4 SkyPixelShader(SkyVertexOutput input) : SV_Target
+ {
+     float4 far = mul(float4(input.Ndc, 1, 1), InverseViewProjection);
+     float3 direction = normalize(far.xyz / far.w - CameraPositionWS);
+@@ -547,7 +547,7 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_5_0 SkyVertexShader();
+-        PixelShader = compile ps_5_0 SkyPixelShader();
++        VertexShader = compile vs_6_0 SkyVertexShader();
++        PixelShader = compile ps_6_0 SkyPixelShader();
+     }
+ }
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/Forward/Particles.fx sm6b/Shaders/Forward/Particles.fx
+--- mgup/Engine/Content/Shaders/Forward/Particles.fx	2026-12-24 19:48:28.707623500 +0000
++++ sm6b/Shaders/Forward/Particles.fx	2026-12-24 19:55:14.537656100 +0000
+@@ -382,8 +382,8 @@
+ {
+     pass Pass0
+     {
+-        VertexShader = compile vs_5_0 ParticleVS();
+-        PixelShader = compile ps_5_0 ParticlePS();
++        VertexShader = compile vs_6_0 ParticleVS();
++        PixelShader = compile ps_6_0 ParticlePS();
+     }
+ }
+ 
+@@ -391,7 +391,7 @@
+ {
+     pass Pass0
+     {
+-        VertexShader = compile vs_5_0 VolumeVS();
+-        PixelShader = compile ps_5_0 VolumePS();
++        VertexShader = compile vs_6_0 VolumeVS();
++        PixelShader = compile ps_6_0 VolumePS();
+     }
+ }
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/Forward/Water.fx sm6b/Shaders/Forward/Water.fx
+--- mgup/Engine/Content/Shaders/Forward/Water.fx	2026-12-24 19:48:28.708624400 +0000
++++ sm6b/Shaders/Forward/Water.fx	2026-12-24 19:55:14.544872300 +0000
+@@ -365,7 +365,7 @@
+ {
+     pass Pass0
+     {
+-        VertexShader = compile vs_5_0 WaterVS();
+-        PixelShader = compile ps_5_0 WaterPS();
++        VertexShader = compile vs_6_0 WaterVS();
++        PixelShader = compile ps_6_0 WaterPS();
+     }
+ }
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/Forward/Weather.fx sm6b/Shaders/Forward/Weather.fx
+--- mgup/Engine/Content/Shaders/Forward/Weather.fx	2026-12-24 19:48:28.708624400 +0000
++++ sm6b/Shaders/Forward/Weather.fx	2026-12-24 19:55:14.553161500 +0000
+@@ -320,8 +320,8 @@
+ {
+     pass Pass0
+     {
+-        VertexShader = compile vs_5_0 HazeVS();
+-        PixelShader = compile ps_5_0 GroundFogPS();
++        VertexShader = compile vs_6_0 HazeVS();
++        PixelShader = compile ps_6_0 GroundFogPS();
+     }
+ }
+ 
+@@ -329,8 +329,8 @@
+ {
+     pass Pass0
+     {
+-        VertexShader = compile vs_5_0 ParticleVS();
+-        PixelShader = compile ps_5_0 ParticlePS();
++        VertexShader = compile vs_6_0 ParticleVS();
++        PixelShader = compile ps_6_0 ParticlePS();
+     }
+ }
+ 
+@@ -338,7 +338,7 @@
+ {
+     pass Pass0
+     {
+-        VertexShader = compile vs_5_0 HazeVS();
+-        PixelShader = compile ps_5_0 HazePS();
++        VertexShader = compile vs_6_0 HazeVS();
++        PixelShader = compile ps_6_0 HazePS();
+     }
+ }
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/GBufferSetup/ClearGBuffer.fx sm6b/Shaders/GBufferSetup/ClearGBuffer.fx
+--- mgup/Engine/Content/Shaders/GBufferSetup/ClearGBuffer.fx	2026-12-24 19:48:28.709623700 +0000
++++ sm6b/Shaders/GBufferSetup/ClearGBuffer.fx	2026-12-24 19:55:14.571215500 +0000
+@@ -1,13 +1,13 @@
+-﻿////////////////////////////////////////////////////////////////////////////////////////////////////////////
++////////////////////////////////////////////////////////////////////////////////////////////////////////////
+ //  STRUCTS
+ ////////////////////////////////////////////////////////////////////////////////////////////////////////////
+ 
+ struct PixelShaderOutput
+ {
+-	float4 Color : COLOR0;
+-	float4 Normal : COLOR1;
+-	float4 Depth : COLOR2;
+-	float4 Velocity : COLOR3;
++	float4 Color : SV_Target0;
++	float4 Normal : SV_Target1;
++	float4 Depth : SV_Target2;
++	float4 Velocity : SV_Target3;
+ };
+ 
+ ////////////////////////////////////////////////////////////////////////////////////////////////////////////
+@@ -19,7 +19,7 @@
+     return float4(Position,1, 1);
+ }
+ 
+-PixelShaderOutput PixelShaderFunction() : COLOR
++PixelShaderOutput PixelShaderFunction() : SV_Target
+ {
+     PixelShaderOutput output;
+     //black color
+@@ -41,7 +41,7 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 VertexShaderFunction();
+-        PixelShader = compile ps_4_0 PixelShaderFunction();
++        VertexShader = compile vs_6_0 VertexShaderFunction();
++        PixelShader = compile ps_6_0 PixelShaderFunction();
+     }
+ }
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/GBufferSetup/Gbuffer.fx sm6b/Shaders/GBufferSetup/Gbuffer.fx
+--- mgup/Engine/Content/Shaders/GBufferSetup/Gbuffer.fx	2026-12-24 19:48:28.710624900 +0000
++++ sm6b/Shaders/GBufferSetup/Gbuffer.fx	2026-12-24 19:55:14.587724400 +0000
+@@ -149,10 +149,10 @@
+ 
+ struct PixelShaderOutput
+ {
+-    float4 Color : COLOR0;
+-    float4 Normal : COLOR1;
+-    float4 Depth : COLOR2;
+-    float4 Velocity : COLOR3;
++    float4 Color : SV_Target0;
++    float4 Normal : SV_Target1;
++    float4 Depth : SV_Target2;
++    float4 Velocity : SV_Target3;
+ };
+ 
+ float2 ScreenVelocity(float4 currentClip, float4 previousClip)
+@@ -863,8 +863,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 DrawBasic_VertexShader();
+-        PixelShader = compile ps_5_0 DrawBasic_PixelShader();
++        VertexShader = compile vs_6_0 DrawBasic_VertexShader();
++        PixelShader = compile ps_6_0 DrawBasic_PixelShader();
+     }
+ }
+ 
+@@ -872,8 +872,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 DrawBasic_VertexShader();
+-        PixelShader = compile ps_5_0 DrawTexture_PixelShader();
++        VertexShader = compile vs_6_0 DrawBasic_VertexShader();
++        PixelShader = compile ps_6_0 DrawTexture_PixelShader();
+     }
+ }
+ 
+@@ -881,8 +881,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 DrawBasic_VertexShader();
+-        PixelShader = compile ps_5_0 DrawTextureSpecular_PixelShader();
++        VertexShader = compile vs_6_0 DrawBasic_VertexShader();
++        PixelShader = compile ps_6_0 DrawTextureSpecular_PixelShader();
+     }
+ }
+ 
+@@ -890,8 +890,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 DrawBasic_VertexShader();
+-        PixelShader = compile ps_5_0 DrawTextureSpecularMetallic_PixelShader();
++        VertexShader = compile vs_6_0 DrawBasic_VertexShader();
++        PixelShader = compile ps_6_0 DrawTextureSpecularMetallic_PixelShader();
+     }
+ }
+ 
+@@ -899,8 +899,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 DrawNormals_VertexShader();
+-        PixelShader = compile ps_5_0 DrawTextureSpecularNormal_PixelShader();
++        VertexShader = compile vs_6_0 DrawNormals_VertexShader();
++        PixelShader = compile ps_6_0 DrawTextureSpecularNormal_PixelShader();
+     }
+ }
+ 
+@@ -908,8 +908,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 DrawNormals_VertexShader();
+-        PixelShader = compile ps_5_0 DrawTextureSpecularNormalMetallic_PixelShader();
++        VertexShader = compile vs_6_0 DrawNormals_VertexShader();
++        PixelShader = compile ps_6_0 DrawTextureSpecularNormalMetallic_PixelShader();
+     }
+ }
+ 
+@@ -918,8 +918,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 DrawNormals_VertexShader();
+-        PixelShader = compile ps_5_0 DrawTextureNormal_PixelShader();
++        VertexShader = compile vs_6_0 DrawNormals_VertexShader();
++        PixelShader = compile ps_6_0 DrawTextureNormal_PixelShader();
+     }
+ }
+ 
+@@ -927,8 +927,8 @@
+ {
+ 	pass Pass1
+ 	{
+-		VertexShader = compile vs_4_0 DrawNormals_VertexShader();
+-		PixelShader = compile ps_5_0 DrawNormal_PixelShader();
++		VertexShader = compile vs_6_0 DrawNormals_VertexShader();
++		PixelShader = compile ps_6_0 DrawNormal_PixelShader();
+ 	}
+ }
+ 
+@@ -936,8 +936,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 DrawBasic_VertexShader();
+-        PixelShader = compile ps_4_0 DrawTextureMask_PixelShader();
++        VertexShader = compile vs_6_0 DrawBasic_VertexShader();
++        PixelShader = compile ps_6_0 DrawTextureMask_PixelShader();
+     }
+ }
+ 
+@@ -945,8 +945,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 DrawBasic_VertexShader();
+-        PixelShader = compile ps_4_0 DrawTextureSpecularMask_PixelShader();
++        VertexShader = compile vs_6_0 DrawBasic_VertexShader();
++        PixelShader = compile ps_6_0 DrawTextureSpecularMask_PixelShader();
+     }
+ }
+ 
+@@ -954,8 +954,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 DrawNormals_VertexShader();
+-        PixelShader = compile ps_4_0 DrawTextureSpecularNormalMask_PixelShader();
++        VertexShader = compile vs_6_0 DrawNormals_VertexShader();
++        PixelShader = compile ps_6_0 DrawTextureSpecularNormalMask_PixelShader();
+     }
+ }
+ 
+@@ -963,8 +963,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 DrawNormals_VertexShader();
+-        PixelShader = compile ps_4_0 DrawTextureNormalMask_PixelShader();
++        VertexShader = compile vs_6_0 DrawNormals_VertexShader();
++        PixelShader = compile ps_6_0 DrawTextureNormalMask_PixelShader();
+     }
+ }
+ 
+@@ -972,7 +972,7 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 DrawNormals_VertexShader();
+-        PixelShader = compile ps_4_0 DrawTextureDisplacement_PixelShader();
++        VertexShader = compile vs_6_0 DrawNormals_VertexShader();
++        PixelShader = compile ps_6_0 DrawTextureDisplacement_PixelShader();
+     }
+ }
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/Hologram/HologramEffect.fx sm6b/Shaders/Hologram/HologramEffect.fx
+--- mgup/Engine/Content/Shaders/Hologram/HologramEffect.fx	2026-12-24 19:48:28.711624600 +0000
++++ sm6b/Shaders/Hologram/HologramEffect.fx	2026-12-24 19:55:14.596243900 +0000
+@@ -58,7 +58,7 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 DrawBasic_VertexShader();
+-        PixelShader = compile ps_5_0 DrawBasic_PixelShader();
++        VertexShader = compile vs_6_0 DrawBasic_VertexShader();
++        PixelShader = compile ps_6_0 DrawBasic_PixelShader();
+     }
+ }
+\ No newline at end of file
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/PostProcessing/AutoExposure.fx sm6b/Shaders/PostProcessing/AutoExposure.fx
+--- mgup/Engine/Content/Shaders/PostProcessing/AutoExposure.fx	2026-12-24 19:48:28.712622300 +0000
++++ sm6b/Shaders/PostProcessing/AutoExposure.fx	2026-12-24 19:55:14.598250400 +0000
+@@ -226,8 +226,8 @@
+ {
+ 	pass Pass1
+ 	{
+-		VertexShader = compile vs_4_0 VertexShaderFunction();
+-		PixelShader = compile ps_5_0 MeterLuminancePixelShader();
++		VertexShader = compile vs_6_0 VertexShaderFunction();
++		PixelShader = compile ps_6_0 MeterLuminancePixelShader();
+ 	}
+ }
+ 
+@@ -235,8 +235,8 @@
+ {
+ 	pass Pass1
+ 	{
+-		VertexShader = compile vs_4_0 VertexShaderFunction();
+-		PixelShader = compile ps_5_0 DownsamplePixelShader();
++		VertexShader = compile vs_6_0 VertexShaderFunction();
++		PixelShader = compile ps_6_0 DownsamplePixelShader();
+ 	}
+ }
+ 
+@@ -244,8 +244,8 @@
+ {
+ 	pass Pass1
+ 	{
+-		VertexShader = compile vs_4_0 VertexShaderFunction();
+-		PixelShader = compile ps_5_0 HistogramPixelShader();
++		VertexShader = compile vs_6_0 VertexShaderFunction();
++		PixelShader = compile ps_6_0 HistogramPixelShader();
+ 	}
+ }
+ 
+@@ -253,7 +253,7 @@
+ {
+ 	pass Pass1
+ 	{
+-		VertexShader = compile vs_4_0 VertexShaderFunction();
+-		PixelShader = compile ps_5_0 AdaptPixelShader();
++		VertexShader = compile vs_6_0 VertexShaderFunction();
++		PixelShader = compile ps_6_0 AdaptPixelShader();
+ 	}
+ }
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/PostProcessing/ColorGrading.fx sm6b/Shaders/PostProcessing/ColorGrading.fx
+--- mgup/Engine/Content/Shaders/PostProcessing/ColorGrading.fx	2026-12-24 19:48:28.712622300 +0000
++++ sm6b/Shaders/PostProcessing/ColorGrading.fx	2026-12-24 19:55:14.613765600 +0000
+@@ -1,4 +1,4 @@
+-﻿//Color Grading Shader with LUTs, TheKosmonaut 2017 ( kosmonaut3d@googlemail.com )
++//Color Grading Shader with LUTs, TheKosmonaut 2017 ( kosmonaut3d@googlemail.com )
+ 
+ ////////////////////////////////////////////////////////////////////////////////////////////////////////////
+ //  VARIABLES
+@@ -61,7 +61,7 @@
+ ////////////////////////////////////////////////////////////////////////////////////////////////////////////
+ 
+ //Creating a LookUpTable texture with default values
+-float4 PixelShaderCreateLUT(VertexShaderFSQOutput input) : COLOR0
++float4 PixelShaderCreateLUT(VertexShaderFSQOutput input) : SV_Target0
+ {
+ 	//Size can be 16 or 32 for example
+ 	//16 will yield in 4x4 fields
+@@ -82,7 +82,7 @@
+ 	return float4(red, green, blue, 1);
+ }
+ 
+-float4 PixelShaderApplyLUT(VertexShaderFSQOutput input) : COLOR0
++float4 PixelShaderApplyLUT(VertexShaderFSQOutput input) : SV_Target0
+ {
+ 
+ 	//Our input
+@@ -220,7 +220,7 @@
+ Texture2D LUT2;
+ float LutBlend = 0;
+ 
+-float4 PixelShaderCombineLUT(VertexShaderFSQOutput input) : COLOR0
++float4 PixelShaderCombineLUT(VertexShaderFSQOutput input) : SV_Target0
+ {
+ 	int3 texel = int3(input.Position.xy, 0);
+ 	return lerp(LUT.Load(texel), LUT2.Load(texel), LutBlend);
+@@ -230,8 +230,8 @@
+ {
+ 	pass Pass1
+ 	{
+-		VertexShader = compile vs_4_0 VertexShaderFSQFunction();
+-		PixelShader = compile ps_4_0 PixelShaderCombineLUT();
++		VertexShader = compile vs_6_0 VertexShaderFSQFunction();
++		PixelShader = compile ps_6_0 PixelShaderCombineLUT();
+ 	}
+ }
+ 
+@@ -239,8 +239,8 @@
+ {
+ 	pass Pass1
+ 	{
+-		VertexShader = compile vs_4_0 VertexShaderFSQFunction();
+-		PixelShader = compile ps_4_0 PixelShaderApplyLUT();
++		VertexShader = compile vs_6_0 VertexShaderFSQFunction();
++		PixelShader = compile ps_6_0 PixelShaderApplyLUT();
+ 	}
+ }
+ 
+@@ -248,7 +248,7 @@
+ {
+     pass Pass1
+     {
+-		VertexShader = compile vs_4_0 VertexShaderFSQFunction();
+-        PixelShader = compile ps_4_0 PixelShaderCreateLUT();
++		VertexShader = compile vs_6_0 VertexShaderFSQFunction();
++        PixelShader = compile ps_6_0 PixelShaderCreateLUT();
+     }
+ }
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/PostProcessing/Fxaa.fx sm6b/Shaders/PostProcessing/Fxaa.fx
+--- mgup/Engine/Content/Shaders/PostProcessing/Fxaa.fx	2026-12-24 19:48:28.713623800 +0000
++++ sm6b/Shaders/PostProcessing/Fxaa.fx	2026-12-24 19:55:14.624764800 +0000
+@@ -159,7 +159,7 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 VertexShaderFunction();
+-        PixelShader = compile ps_5_0 FxaaPS();
++        VertexShader = compile vs_6_0 VertexShaderFunction();
++        PixelShader = compile ps_6_0 FxaaPS();
+     }
+ }
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/PostProcessing/PostProcessing.fx sm6b/Shaders/PostProcessing/PostProcessing.fx
+--- mgup/Engine/Content/Shaders/PostProcessing/PostProcessing.fx	2026-12-24 19:48:28.714624600 +0000
++++ sm6b/Shaders/PostProcessing/PostProcessing.fx	2026-12-24 19:55:15.102385100 +0000
+@@ -236,7 +236,7 @@
+ 	c = saturate(c);
+ 	[branch]
+ 	if (ExactSrgb > 0.5f)
+-		return c <= 0.0031308f ? c * 12.92f : 1.055f * pow(c, 1 / 2.4f) - 0.055f;
++		return select(c <= 0.0031308f, c * 12.92f, 1.055f * pow(c, 1 / 2.4f) - 0.055f);
+ 	return pow(c, 1 / 2.2f);
+ }
+ 
+@@ -327,8 +327,8 @@
+ 	pass Pass1
+ 	{
+ 
+-		VertexShader = compile vs_4_0 VertexShaderFunction();
+-		PixelShader = compile ps_5_0 BasePixelShaderFunction();
++		VertexShader = compile vs_6_0 VertexShaderFunction();
++		PixelShader = compile ps_6_0 BasePixelShaderFunction();
+ 	}
+ }
+ 
+@@ -337,7 +337,7 @@
+     pass Pass1
+     {
+ 
+-		VertexShader = compile vs_4_0 VertexShaderFunction();
+-        PixelShader = compile ps_5_0 VignetteChromaShiftPixelShaderFunction();
++		VertexShader = compile vs_6_0 VertexShaderFunction();
++        PixelShader = compile ps_6_0 VignetteChromaShiftPixelShaderFunction();
+     }
+ }
+\ No newline at end of file
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/PostProcessing/RetinaBurn.fx sm6b/Shaders/PostProcessing/RetinaBurn.fx
+--- mgup/Engine/Content/Shaders/PostProcessing/RetinaBurn.fx	2026-12-24 19:48:28.714624600 +0000
++++ sm6b/Shaders/PostProcessing/RetinaBurn.fx	2026-12-24 19:55:14.638786800 +0000
+@@ -54,7 +54,7 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 VertexShaderFunction();
+-        PixelShader = compile ps_4_0 BurnPS();
++        VertexShader = compile vs_6_0 VertexShaderFunction();
++        PixelShader = compile ps_6_0 BurnPS();
+     }
+ }
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/ScreenSpace/GaussianBlur.fx sm6b/Shaders/ScreenSpace/GaussianBlur.fx
+--- mgup/Engine/Content/Shaders/ScreenSpace/GaussianBlur.fx	2026-12-24 19:48:28.715620900 +0000
++++ sm6b/Shaders/ScreenSpace/GaussianBlur.fx	2026-12-24 19:55:14.648302200 +0000
+@@ -55,7 +55,7 @@
+     return output;
+ }
+ 
+-float4 HorizontalPS(VO input) : COLOR0
++float4 HorizontalPS(VO input) : SV_Target0
+ {
+     float4 outputColor = float4(0, 0, 0, 0);
+     
+@@ -73,7 +73,7 @@
+     return outputColor;
+ }
+ 
+-float4 VerticalPS(VO input) : COLOR0
++float4 VerticalPS(VO input) : SV_Target0
+ {
+     float4 outputColor = float4(0, 0, 0, 0);
+     
+@@ -95,13 +95,13 @@
+ {
+     pass Horizontal
+     {
+-        VertexShader = compile vs_4_0 VS();
+-        PixelShader = compile ps_4_0 HorizontalPS();
++        VertexShader = compile vs_6_0 VS();
++        PixelShader = compile ps_6_0 HorizontalPS();
+     }
+ 
+     pass Vertical
+     {
+-        VertexShader = compile vs_4_0 VS();
+-        PixelShader = compile ps_4_0 VerticalPS();
++        VertexShader = compile vs_6_0 VS();
++        PixelShader = compile ps_6_0 VerticalPS();
+     }
+ }
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/ScreenSpace/ReconstructDepth.fx sm6b/Shaders/ScreenSpace/ReconstructDepth.fx
+--- mgup/Engine/Content/Shaders/ScreenSpace/ReconstructDepth.fx	2026-12-24 19:48:28.716624900 +0000
++++ sm6b/Shaders/ScreenSpace/ReconstructDepth.fx	2026-12-24 19:55:14.666813200 +0000
+@@ -1,4 +1,4 @@
+-﻿
++
+ //Depth Reconstruction from linear depth buffer, TheKosmonaut 2016
+ 
+ ////////////////////////////////////////////////////////////////////////////////////////////////////////////
+@@ -73,7 +73,7 @@
+ 		//  Main function
+ 		////////////////////////////////////////////////////////////////////////////////////////////////////////////
+ 
+-float PixelShaderFunction(VertexShaderOutput input) : DEPTH
++float PixelShaderFunction(VertexShaderOutput input) : SV_Depth
+ {
+ 	float2 texCoord = float2(input.TexCoord);
+ 
+@@ -90,8 +90,8 @@
+ {
+ 	pass Pass1
+ 	{
+-		VertexShader = compile vs_5_0 VertexShaderFunction();
+-		PixelShader = compile ps_5_0 PixelShaderFunction();
++		VertexShader = compile vs_6_0 VertexShaderFunction();
++		PixelShader = compile ps_6_0 PixelShaderFunction();
+ 	}
+ }
+ 
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/ScreenSpace/ScreenSpaceAO.fx sm6b/Shaders/ScreenSpace/ScreenSpaceAO.fx
+--- mgup/Engine/Content/Shaders/ScreenSpace/ScreenSpaceAO.fx	2026-12-24 19:48:28.716624900 +0000
++++ sm6b/Shaders/ScreenSpace/ScreenSpaceAO.fx	2026-12-24 19:55:14.675813200 +0000
+@@ -368,8 +368,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 VertexShaderFunction();
+-        PixelShader = compile ps_4_0 PixelShaderFunction();
++        VertexShader = compile vs_6_0 VertexShaderFunction();
++        PixelShader = compile ps_6_0 PixelShaderFunction();
+     }
+ }
+ 
+@@ -377,8 +377,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 VertexShaderBlurFunction();
+-        PixelShader = compile ps_4_0 BilateralBlurVertical();
++        VertexShader = compile vs_6_0 VertexShaderBlurFunction();
++        PixelShader = compile ps_6_0 BilateralBlurVertical();
+     }
+ }
+ 
+@@ -386,7 +386,7 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 VertexShaderBlurFunction();
+-        PixelShader = compile ps_4_0 BilateralBlurHorizontal();
++        VertexShader = compile vs_6_0 VertexShaderBlurFunction();
++        PixelShader = compile ps_6_0 BilateralBlurHorizontal();
+     }
+ }
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/ScreenSpace/ScreenSpaceReflections.fx sm6b/Shaders/ScreenSpace/ScreenSpaceReflections.fx
+--- mgup/Engine/Content/Shaders/ScreenSpace/ScreenSpaceReflections.fx	2026-12-24 19:48:28.717623600 +0000
++++ sm6b/Shaders/ScreenSpace/ScreenSpaceReflections.fx	2026-12-24 19:55:15.136421600 +0000
+@@ -1,4 +1,4 @@
+-﻿
++
+ //Screen Space Reflection shader TheKosmonaut 2016
+ 
+ ////////////////////////////////////////////////////////////////////////////////////////////////////////////
+@@ -129,7 +129,7 @@
+ 	float3 p0 = float3(h0.xy / h0.w * float2(0.5f, -0.5f) + 0.5f, 1 / h0.w);
+ 	float3 p1 = float3(h1.xy / h1.w * float2(0.5f, -0.5f) + 0.5f, 1 / h1.w);
+ 	float3 d = p1 - p0;
+-	float2 lim = (d.xy > 0 ? (1 - p0.xy) : -p0.xy) / (abs(d.xy) < 1e-6f ? 1e-6f : d.xy);
++	float2 lim = select(d.xy > 0, 1 - p0.xy, -p0.xy) / select(abs(d.xy) < 1e-6f, 1e-6f, d.xy);
+ 	d *= saturate(min(lim.x, lim.y));
+ 
+ 	int steps = max(Samples, 1);
+@@ -214,12 +214,12 @@
+ 	return output;
+ }
+ 
+-float4 PixelShaderFunction(VertexShaderOutput input) : COLOR0
++float4 PixelShaderFunction(VertexShaderOutput input) : SV_Target0
+ {
+ 	return Reflect(input, false);
+ }
+ 
+-float4 PixelShaderFunctionTAA(VertexShaderOutput input) : COLOR0
++float4 PixelShaderFunctionTAA(VertexShaderOutput input) : SV_Target0
+ {
+ 	return Reflect(input, true);
+ }
+@@ -234,8 +234,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_5_0 VertexShaderFunction();
+-        PixelShader = compile ps_5_0 PixelShaderFunctionTAA();
++        VertexShader = compile vs_6_0 VertexShaderFunction();
++        PixelShader = compile ps_6_0 PixelShaderFunctionTAA();
+     }
+ }
+ 
+@@ -243,7 +243,7 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_5_0 VertexShaderFunction();
+-        PixelShader = compile ps_5_0 PixelShaderFunction();
++        VertexShader = compile vs_6_0 VertexShaderFunction();
++        PixelShader = compile ps_6_0 PixelShaderFunction();
+     }
+ }
+\ No newline at end of file
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/Shadow/ShadowMap.fx sm6b/Shaders/Shadow/ShadowMap.fx
+--- mgup/Engine/Content/Shaders/Shadow/ShadowMap.fx	2026-12-24 19:48:28.718624300 +0000
++++ sm6b/Shaders/Shadow/ShadowMap.fx	2026-12-24 19:55:14.702841600 +0000
+@@ -204,8 +204,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_5_0 DrawLinear_VertexShader();
+-        PixelShader = compile ps_5_0 DrawLinear_PixelShader();
++        VertexShader = compile vs_6_0 DrawLinear_VertexShader();
++        PixelShader = compile ps_6_0 DrawLinear_PixelShader();
+     }
+ }
+ 
+@@ -213,8 +213,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_5_0 DrawLinear_VertexShaderAlpha();
+-        PixelShader = compile ps_5_0 DrawLinear_PixelShaderAlpha();
++        VertexShader = compile vs_6_0 DrawLinear_VertexShaderAlpha();
++        PixelShader = compile ps_6_0 DrawLinear_PixelShaderAlpha();
+     }
+ }
+ 
+@@ -222,8 +222,8 @@
+ {
+ 	pass Pass1
+ 	{
+-		VertexShader = compile vs_5_0 DrawDistance_VertexShader();
+-		PixelShader = compile ps_5_0 DrawDistance_PixelShader();
++		VertexShader = compile vs_6_0 DrawDistance_VertexShader();
++		PixelShader = compile ps_6_0 DrawDistance_PixelShader();
+ 	}
+ }
+ 
+@@ -231,8 +231,8 @@
+ {
+ 	pass Pass1
+ 	{
+-		VertexShader = compile vs_5_0 DrawDistance_VertexShaderAlpha();
+-		PixelShader = compile ps_5_0 DrawDistance_PixelShaderAlpha();
++		VertexShader = compile vs_6_0 DrawDistance_VertexShaderAlpha();
++		PixelShader = compile ps_6_0 DrawDistance_PixelShaderAlpha();
+ 	}
+ }
+ 
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/Shadow/testShadow.fx sm6b/Shaders/Shadow/testShadow.fx
+--- mgup/Engine/Content/Shaders/Shadow/testShadow.fx	2026-12-24 19:48:28.718624300 +0000
++++ sm6b/Shaders/Shadow/testShadow.fx	2026-12-24 19:55:14.704841500 +0000
+@@ -97,7 +97,7 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 VertexShaderFunction();
+-        PixelShader = compile ps_5_0 PixelShaderFunction();
++        VertexShader = compile vs_6_0 VertexShaderFunction();
++        PixelShader = compile ps_6_0 PixelShaderFunction();
+     }
+ }
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/SignedDistanceFields/volumeProjection.fx sm6b/Shaders/SignedDistanceFields/volumeProjection.fx
+--- mgup/Engine/Content/Shaders/SignedDistanceFields/volumeProjection.fx	2026-12-24 19:48:28.719622000 +0000
++++ sm6b/Shaders/SignedDistanceFields/volumeProjection.fx	2026-12-24 19:55:14.714356900 +0000
+@@ -1,4 +1,4 @@
+-﻿//Environment cube maps, TheKosmonaut 2016
++//Environment cube maps, TheKosmonaut 2016
+ 
+ ////////////////////////////////////////////////////////////////////////////////////////////////////////////
+ //  VARIABLES
+@@ -77,7 +77,7 @@
+ 		//  BASE FUNCTIONS
+ 		////////////////////////////////////////////////////////////////////////////////////////////////////////////
+ 
+-float4 PixelShaderFunctionVisualizeVolume(VertexShaderOutput input) : COLOR0
++float4 PixelShaderFunctionVisualizeVolume(VertexShaderOutput input) : SV_Target0
+ {
+ 	float3 startPoint = CameraPosition;
+ 	float3 endPoint = CameraPosition + input.ViewDir;
+@@ -115,7 +115,7 @@
+ 	return float4(0,0,0, 1);
+ }
+ 
+-float4 PixelShaderFunctionVisualizeVolume2(VertexShaderOutput input) : COLOR0
++float4 PixelShaderFunctionVisualizeVolume2(VertexShaderOutput input) : SV_Target0
+ {
+ 	float3 startPoint = CameraPosition;
+ 	float3 endPoint = CameraPosition + input.ViewDir;
+@@ -148,7 +148,7 @@
+ 	return float4(0,0,0, 1);
+ }
+ 
+-float4 PixelShaderFunctionDrawShadow(VertexShaderOutput input) : COLOR0
++float4 PixelShaderFunctionDrawShadow(VertexShaderOutput input) : SV_Target0
+ {
+ 	int3 texCoordInt = int3(input.Position.xy, 0);
+ 
+@@ -230,7 +230,7 @@
+ 	return 0.0f;
+ }
+ 
+-float4 PixelShaderFunctionGenerateSDF(VertexShaderOutput input) : COLOR0
++float4 PixelShaderFunctionGenerateSDF(VertexShaderOutput input) : SV_Target0
+ {
+ 	//Generate SDFs
+ 	float2 pixel = input.Position.xy;
+@@ -333,8 +333,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_5_0 VertexShaderFunction();
+-        PixelShader = compile ps_5_0 PixelShaderFunctionVisualizeVolume();
++        VertexShader = compile vs_6_0 VertexShaderFunction();
++        PixelShader = compile ps_6_0 PixelShaderFunctionVisualizeVolume();
+     }
+ }
+ 
+@@ -342,8 +342,8 @@
+ {
+ 	pass Pass1
+ 	{
+-		VertexShader = compile vs_5_0 VertexShaderFunction();
+-		PixelShader = compile ps_5_0 PixelShaderFunctionDrawShadow();
++		VertexShader = compile vs_6_0 VertexShaderFunction();
++		PixelShader = compile ps_6_0 PixelShaderFunctionDrawShadow();
+ 	}
+ }
+ 
+@@ -351,8 +351,8 @@
+ {
+ 	pass Pass1
+ 	{
+-		VertexShader = compile vs_5_0 VertexShaderFunction();
+-		PixelShader = compile ps_5_0 PixelShaderFunctionGenerateSDF();
++		VertexShader = compile vs_6_0 VertexShaderFunction();
++		PixelShader = compile ps_6_0 PixelShaderFunctionGenerateSDF();
+ 	}
+ }
+ 
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/SubsurfaceScattering/SubsurfaceScattering.fx sm6b/Shaders/SubsurfaceScattering/SubsurfaceScattering.fx
+--- mgup/Engine/Content/Shaders/SubsurfaceScattering/SubsurfaceScattering.fx	2026-12-24 19:48:28.720623000 +0000
++++ sm6b/Shaders/SubsurfaceScattering/SubsurfaceScattering.fx	2026-12-24 19:55:14.728866100 +0000
+@@ -1,4 +1,4 @@
+-﻿
++
+ //SSS attempt, TheKosmonaut 2016
+ 
+ ////////////////////////////////////////////////////////////////////////////////////////////////////////////
+@@ -84,7 +84,7 @@
+ 	return abs(a - 4) < 0.1f;
+ }
+ 
+-float4 PixelShaderFunction(VertexShaderOutput input) : COLOR
++float4 PixelShaderFunction(VertexShaderOutput input) : SV_Target
+ {
+ 	//float2 texCoord = float2(input.TexCoord);
+ 
+@@ -119,8 +119,8 @@
+ {
+ 	pass Pass1
+ 	{
+-		VertexShader = compile vs_5_0 VertexShaderFunction();
+-		PixelShader = compile ps_5_0 PixelShaderFunction();
++		VertexShader = compile vs_6_0 VertexShaderFunction();
++		PixelShader = compile ps_6_0 PixelShaderFunction();
+ 	}
+ }
+ 
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/TemporalAntiAliasing/TemporalAntiAliasing.fx sm6b/Shaders/TemporalAntiAliasing/TemporalAntiAliasing.fx
+--- mgup/Engine/Content/Shaders/TemporalAntiAliasing/TemporalAntiAliasing.fx	2026-12-24 19:48:28.720623000 +0000
++++ sm6b/Shaders/TemporalAntiAliasing/TemporalAntiAliasing.fx	2026-12-24 19:55:14.744376000 +0000
+@@ -1,4 +1,4 @@
+-﻿
++
+ float4x4 CurrentToPrevious;
+ 
+ 
+@@ -55,8 +55,8 @@
+ 
+ struct PixelShaderOutput
+ {
+-	float4 Combine : COLOR0;
+-	//float4 Coherence : COLOR1;
++	float4 Combine : SV_Target0;
++	//float4 Coherence : SV_Target1;
+ };
+ 
+ ////////////////////////////////////////////////////////////////////////////////////////////////////////////
+@@ -322,8 +322,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 VertexShaderFunction();
+-        PixelShader = compile ps_5_0 PixelShaderFunction();
++        VertexShader = compile vs_6_0 VertexShaderFunction();
++        PixelShader = compile ps_6_0 PixelShaderFunction();
+     }
+ }
+ 
+@@ -331,7 +331,7 @@
+ {
+ 	pass Pass1
+ 	{
+-		VertexShader = compile vs_4_0 VertexShaderFunction();
+-		PixelShader = compile ps_5_0 InverseToneMapPixelShader();
++		VertexShader = compile vs_6_0 VertexShaderFunction();
++		PixelShader = compile ps_6_0 InverseToneMapPixelShader();
+ 	}
+ }
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/Test/TexFilter.fx sm6b/Shaders/Test/TexFilter.fx
+--- mgup/Engine/Content/Shaders/Test/TexFilter.fx	2026-12-24 19:48:28.722130300 +0000
++++ sm6b/Shaders/Test/TexFilter.fx	2026-12-24 19:55:14.752786900 +0000
+@@ -253,7 +253,7 @@
+ 	pass Pass1
+ 	{
+ 
+-		VertexShader = compile vs_4_0 VertexShaderFunction();
+-		PixelShader = compile ps_5_0 BasePixelShaderFunction();
++		VertexShader = compile vs_6_0 VertexShaderFunction();
++		PixelShader = compile ps_6_0 BasePixelShaderFunction();
+ 	}
+ }
+\ No newline at end of file
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/UI/UIBlur.fx sm6b/Shaders/UI/UIBlur.fx
+--- mgup/Engine/Content/Shaders/UI/UIBlur.fx	2026-12-24 19:48:28.727147600 +0000
++++ sm6b/Shaders/UI/UIBlur.fx	2026-12-24 19:55:14.774306600 +0000
+@@ -1,7 +1,8 @@
+ // One direction of a Gaussian blur; Step is the blur radius in texture coordinates.
+ #include "UICommon.fxh"
+ 
+-sampler2D Sprite : register(s0);
++Texture2D Sprite : register(t0);
++SamplerState SpriteS : register(s0);
+ float2 Step;
+ 
+ float4 Main(UIPixel input) : SV_TARGET
+@@ -11,7 +12,7 @@
+     [unroll] for (int i = -8; i <= 8; i++)
+     {
+         float weight = exp(-i * i / 20.0);
+-        sum += tex2D(Sprite, input.UV + Step * (i / 4.0)) * weight;
++        sum += Sprite.Sample(SpriteS, input.UV + Step * (i / 4.0)) * weight;
+         total += weight;
+     }
+     return sum / total * input.Color;
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/UI/UIBox.fx sm6b/Shaders/UI/UIBox.fx
+--- mgup/Engine/Content/Shaders/UI/UIBox.fx	2026-12-24 19:48:28.727147600 +0000
++++ sm6b/Shaders/UI/UIBox.fx	2026-12-24 19:55:14.785815400 +0000
+@@ -1,7 +1,8 @@
+ // Rounded boxes: fill (flat, gradient or a picture), border, outer and inner shadow.
+ #include "UICommon.fxh"
+ 
+-sampler2D Sprite : register(s0);
++Texture2D Sprite : register(t0);
++SamplerState SpriteS : register(s0);
+ 
+ float2 UVMin, UVSize, QuadSize, BoxSize, Offset;
+ float Pad, Mode, BorderWidth, Blur, Spread;
+@@ -14,7 +15,7 @@
+     float distance_ = UIBoxDistance(p, BoxSize, Radii);
+     float cover = UICover(distance_);
+     // The picture is stretched over the box, not over the padded quad.
+-    float4 picture = tex2D(Sprite, UVMin + saturate(p / BoxSize) * UVSize);
++    float4 picture = Sprite.Sample(SpriteS, UVMin + saturate(p / BoxSize) * UVSize);
+ 
+     float alpha = cover;
+     if (Mode > 2.5)
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/UI/UICommon.fxh sm6b/Shaders/UI/UICommon.fxh
+--- mgup/Engine/Content/Shaders/UI/UICommon.fxh	2026-12-24 19:48:28.728147600 +0000
++++ sm6b/Shaders/UI/UICommon.fxh	2026-12-24 19:55:14.792815000 +0000
+@@ -48,4 +48,4 @@
+     return sum;
+ }
+ 
+-#define UI_TECHNIQUE technique UI { pass P0 { PixelShader = compile ps_4_0 Main(); } }
++#define UI_TECHNIQUE technique UI { pass P0 { PixelShader = compile ps_6_0 Main(); } }
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/UI/UITextGradient.fx sm6b/Shaders/UI/UITextGradient.fx
+--- mgup/Engine/Content/Shaders/UI/UITextGradient.fx	2026-12-24 19:48:28.729145700 +0000
++++ sm6b/Shaders/UI/UITextGradient.fx	2026-12-24 19:55:14.803031600 +0000
+@@ -1,7 +1,8 @@
+ // Paints glyphs with a gradient laid over the element (background-clip: text).
+ #include "UICommon.fxh"
+ 
+-sampler2D Sprite : register(s0);
++Texture2D Sprite : register(t0);
++SamplerState SpriteS : register(s0);
+ // Up to six colour stops.
+ float4 Stops[6];
+ float Positions[6];
+@@ -28,7 +29,7 @@
+     float4 color = Sample_(saturate(t));
+     color.rgb *= color.a;
+     if (Shine.z > 0) color.rgb += saturate(1 - abs(at.x + 0.5 - Shine.x) / max(Shine.y, 0.001)) * Shine.z * color.a;
+-    return color * tex2D(Sprite, input.UV).a * input.Color.a;
++    return color * Sprite.Sample(SpriteS, input.UV).a * input.Color.a;
+ }
+ 
+ UI_TECHNIQUE
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/Unused/DeferredPointLight_cubemapshadows.fx sm6b/Shaders/Unused/DeferredPointLight_cubemapshadows.fx
+--- mgup/Engine/Content/Shaders/Unused/DeferredPointLight_cubemapshadows.fx	2026-12-24 19:48:28.730147800 +0000
++++ sm6b/Shaders/Unused/DeferredPointLight_cubemapshadows.fx	2026-12-24 19:55:14.811422400 +0000
+@@ -758,8 +758,8 @@
+ {
+ 	pass Pass1
+ 	{
+-		VertexShader = compile vs_4_0 VertexShaderBasic();
+-		PixelShader = compile ps_4_0 PixelShaderBasic();
++		VertexShader = compile vs_6_0 VertexShaderBasic();
++		PixelShader = compile ps_6_0 PixelShaderBasic();
+ 	}
+ }
+ 
+@@ -767,8 +767,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 VertexShaderFunction();
+-		PixelShader = compile ps_4_0 PixelShaderFunction();
++        VertexShader = compile vs_6_0 VertexShaderFunction();
++		PixelShader = compile ps_6_0 PixelShaderFunction();
+     }
+ }
+ 
+@@ -776,8 +776,8 @@
+ {
+ 	pass Pass1
+ 	{
+-		VertexShader = compile vs_4_0 VertexShaderFunction();
+-		PixelShader = compile ps_4_0 VolumetricPixelShaderFunction();
++		VertexShader = compile vs_6_0 VertexShaderFunction();
++		PixelShader = compile ps_6_0 VolumetricPixelShaderFunction();
+ 	}
+ }
+ 
+@@ -785,8 +785,8 @@
+ {
+ 	pass Pass1
+ 	{
+-		VertexShader = compile vs_4_0 VertexShaderFunction();
+-		PixelShader = compile ps_4_0 PixelShaderFunctionShadowed();
++		VertexShader = compile vs_6_0 VertexShaderFunction();
++		PixelShader = compile ps_6_0 PixelShaderFunctionShadowed();
+ 	}
+ }
+ 
+@@ -794,7 +794,7 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_5_0 VertexShaderFunction();
+-        PixelShader = compile ps_5_0 VolumetricPixelShaderFunctionShadowed();
++        VertexShader = compile vs_6_0 VertexShaderFunction();
++        PixelShader = compile ps_6_0 VolumetricPixelShaderFunctionShadowed();
+     }
+ }
+\ No newline at end of file
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/Unused/DeferredPointLight_test.fx sm6b/Shaders/Unused/DeferredPointLight_test.fx
+--- mgup/Engine/Content/Shaders/Unused/DeferredPointLight_test.fx	2026-12-24 19:48:28.731147600 +0000
++++ sm6b/Shaders/Unused/DeferredPointLight_test.fx	2026-12-24 19:55:14.823928300 +0000
+@@ -211,7 +211,7 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 VertexShaderFunction();
+-        PixelShader = compile ps_4_0 PixelShaderFunction();
++        VertexShader = compile vs_6_0 VertexShaderFunction();
++        PixelShader = compile ps_6_0 PixelShaderFunction();
+     }
+ }
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/Unused/DeferredPointLightGI.fx sm6b/Shaders/Unused/DeferredPointLightGI.fx
+--- mgup/Engine/Content/Shaders/Unused/DeferredPointLightGI.fx	2026-12-24 19:48:28.730147800 +0000
++++ sm6b/Shaders/Unused/DeferredPointLightGI.fx	2026-12-24 19:55:14.810031300 +0000
+@@ -197,7 +197,7 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 VertexShaderFunction();
+-        PixelShader = compile ps_4_0 PixelShaderFunction();
++        VertexShader = compile vs_6_0 VertexShaderFunction();
++        PixelShader = compile ps_6_0 PixelShaderFunction();
+     }
+ }
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/Unused/DeferredRecombine.fx sm6b/Shaders/Unused/DeferredRecombine.fx
+--- mgup/Engine/Content/Shaders/Unused/DeferredRecombine.fx	2026-12-24 19:48:28.731147600 +0000
++++ sm6b/Shaders/Unused/DeferredRecombine.fx	2026-12-24 19:55:14.826431500 +0000
+@@ -199,7 +199,7 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 VertexShaderFunction();
+-        PixelShader = compile ps_4_0 PixelShaderFunction();
++        VertexShader = compile vs_6_0 VertexShaderFunction();
++        PixelShader = compile ps_6_0 PixelShaderFunction();
+     }
+ }
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/Unused/DeferredSpotLight.fx sm6b/Shaders/Unused/DeferredSpotLight.fx
+--- mgup/Engine/Content/Shaders/Unused/DeferredSpotLight.fx	2026-12-24 19:48:28.732145500 +0000
++++ sm6b/Shaders/Unused/DeferredSpotLight.fx	2026-12-24 19:55:14.828443300 +0000
+@@ -256,8 +256,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 VertexShaderFunction();
+-        PixelShader = compile ps_4_0 PixelShaderFunction();
++        VertexShader = compile vs_6_0 VertexShaderFunction();
++        PixelShader = compile ps_6_0 PixelShaderFunction();
+     }
+ }
+ 
+@@ -265,8 +265,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 VertexShaderFunction();
+-        PixelShader = compile ps_4_0 PixelShaderFunctionShadowed();
++        VertexShader = compile vs_6_0 VertexShaderFunction();
++        PixelShader = compile ps_6_0 PixelShaderFunctionShadowed();
+     }
+ }
+ 
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/Unused/GaussianBlur.fx sm6b/Shaders/Unused/GaussianBlur.fx
+--- mgup/Engine/Content/Shaders/Unused/GaussianBlur.fx	2026-12-24 19:48:28.732145500 +0000
++++ sm6b/Shaders/Unused/GaussianBlur.fx	2026-12-24 19:55:14.830457300 +0000
+@@ -84,13 +84,13 @@
+ {
+     pass Horizontal
+     {
+-        VertexShader = compile vs_4_0 VS();
+-        PixelShader = compile ps_4_0 HorizontalPS();
++        VertexShader = compile vs_6_0 VS();
++        PixelShader = compile ps_6_0 HorizontalPS();
+     }
+ 
+ 	pass Vertical
+ 	{
+-		VertexShader = compile vs_4_0 VS();
+-        PixelShader = compile ps_4_0 VerticalPS();
++		VertexShader = compile vs_6_0 VS();
++        PixelShader = compile ps_6_0 VerticalPS();
+ 	}
+ }
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/Unused/Glass.fx sm6b/Shaders/Unused/Glass.fx
+--- mgup/Engine/Content/Shaders/Unused/Glass.fx	2026-12-24 19:48:28.733147800 +0000
++++ sm6b/Shaders/Unused/Glass.fx	2026-12-24 19:55:14.832443400 +0000
+@@ -413,7 +413,7 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 DrawBasic_VertexShader();
+-        PixelShader = compile ps_5_0 DrawBasic_PixelShader();
++        VertexShader = compile vs_6_0 DrawBasic_VertexShader();
++        PixelShader = compile ps_6_0 DrawBasic_PixelShader();
+     }
+ }
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/Unused/PostProcessing.fx sm6b/Shaders/Unused/PostProcessing.fx
+--- mgup/Engine/Content/Shaders/Unused/PostProcessing.fx	2026-12-24 19:48:28.733147800 +0000
++++ sm6b/Shaders/Unused/PostProcessing.fx	2026-12-24 19:55:14.845959800 +0000
+@@ -21,6 +21,6 @@
+ {
+     pass Pass1
+     {
+-        PixelShader = compile ps_4_0 PixelShaderFunction();
++        PixelShader = compile ps_6_0 PixelShaderFunction();
+     }
+ }
+\ No newline at end of file
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/Unused/RayMarchReflection.fx sm6b/Shaders/Unused/RayMarchReflection.fx
+--- mgup/Engine/Content/Shaders/Unused/RayMarchReflection.fx	2026-12-24 19:48:28.734147500 +0000
++++ sm6b/Shaders/Unused/RayMarchReflection.fx	2026-12-24 19:55:14.847959700 +0000
+@@ -365,8 +365,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 VertexShaderFunction();
+-        PixelShader = compile ps_4_0 PixelShaderFunction();
++        VertexShader = compile vs_6_0 VertexShaderFunction();
++        PixelShader = compile ps_6_0 PixelShaderFunction();
+     }
+ }
+ 
+diff -ru --strip-trailing-cr "mgup/Engine/Content/Shaders/Unused/ScreenSpaceEffect - HBAO.fx" "sm6b/Shaders/Unused/ScreenSpaceEffect - HBAO.fx"
+--- "mgup/Engine/Content/Shaders/Unused/ScreenSpaceEffect - HBAO.fx"	2026-12-24 19:48:28.734147500 +0000
++++ "sm6b/Shaders/Unused/ScreenSpaceEffect - HBAO.fx"	2026-12-24 19:55:14.859466000 +0000
+@@ -350,8 +350,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 VertexShaderFunction();
+-        PixelShader = compile ps_4_0 PixelShaderFunction();
++        VertexShader = compile vs_6_0 VertexShaderFunction();
++        PixelShader = compile ps_6_0 PixelShaderFunction();
+     }
+ }
+ 
+@@ -359,8 +359,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 VertexShaderBlurFunction();
+-        PixelShader = compile ps_4_0 BilateralBlurVertical();
++        VertexShader = compile vs_6_0 VertexShaderBlurFunction();
++        PixelShader = compile ps_6_0 BilateralBlurVertical();
+     }
+ }
+ 
+@@ -368,7 +368,7 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 VertexShaderBlurFunction();
+-        PixelShader = compile ps_4_0 BilateralBlurHorizontal();
++        VertexShader = compile vs_6_0 VertexShaderBlurFunction();
++        PixelShader = compile ps_6_0 BilateralBlurHorizontal();
+     }
+ }
+diff -ru --strip-trailing-cr "mgup/Engine/Content/Shaders/Unused/ScreenSpaceEffect - HBAO3.fx" "sm6b/Shaders/Unused/ScreenSpaceEffect - HBAO3.fx"
+--- "mgup/Engine/Content/Shaders/Unused/ScreenSpaceEffect - HBAO3.fx"	2026-12-24 19:48:28.735145200 +0000
++++ "sm6b/Shaders/Unused/ScreenSpaceEffect - HBAO3.fx"	2026-12-24 19:55:14.871477100 +0000
+@@ -404,8 +404,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 VertexShaderFunction();
+-        PixelShader = compile ps_4_0 PixelShaderFunction();
++        VertexShader = compile vs_6_0 VertexShaderFunction();
++        PixelShader = compile ps_6_0 PixelShaderFunction();
+     }
+ }
+ 
+@@ -413,8 +413,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 VertexShaderBlurFunction();
+-        PixelShader = compile ps_4_0 BilateralBlurVertical();
++        VertexShader = compile vs_6_0 VertexShaderBlurFunction();
++        PixelShader = compile ps_6_0 BilateralBlurVertical();
+     }
+ }
+ 
+@@ -422,7 +422,7 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 VertexShaderBlurFunction();
+-        PixelShader = compile ps_4_0 BilateralBlurHorizontal();
++        VertexShader = compile vs_6_0 VertexShaderBlurFunction();
++        PixelShader = compile ps_6_0 BilateralBlurHorizontal();
+     }
+ }
+diff -ru --strip-trailing-cr "mgup/Engine/Content/Shaders/Unused/ScreenSpaceEffect - SSAO.fx" "sm6b/Shaders/Unused/ScreenSpaceEffect - SSAO.fx"
+--- "mgup/Engine/Content/Shaders/Unused/ScreenSpaceEffect - SSAO.fx"	2026-12-24 19:48:28.735145200 +0000
++++ "sm6b/Shaders/Unused/ScreenSpaceEffect - SSAO.fx"	2026-12-24 19:55:14.882989800 +0000
+@@ -316,8 +316,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 VertexShaderFunction();
+-        PixelShader = compile ps_4_0 PixelShaderFunction();
++        VertexShader = compile vs_6_0 VertexShaderFunction();
++        PixelShader = compile ps_6_0 PixelShaderFunction();
+     }
+ }
+ 
+@@ -325,8 +325,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 VertexShaderBlurFunction();
+-        PixelShader = compile ps_4_0 BilateralBlurVertical();
++        VertexShader = compile vs_6_0 VertexShaderBlurFunction();
++        PixelShader = compile ps_6_0 BilateralBlurVertical();
+     }
+ }
+ 
+@@ -334,7 +334,7 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_4_0 VertexShaderBlurFunction();
+-        PixelShader = compile ps_4_0 BilateralBlurHorizontal();
++        VertexShader = compile vs_6_0 VertexShaderBlurFunction();
++        PixelShader = compile ps_6_0 BilateralBlurHorizontal();
+     }
+ }
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/Unused/SSReflectionEffect.fx sm6b/Shaders/Unused/SSReflectionEffect.fx
+--- mgup/Engine/Content/Shaders/Unused/SSReflectionEffect.fx	2026-12-24 19:48:28.734147500 +0000
++++ sm6b/Shaders/Unused/SSReflectionEffect.fx	2026-12-24 19:55:14.897505300 +0000
+@@ -190,7 +190,7 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_5_0 VertexShaderFunction();
+-        PixelShader = compile ps_5_0 PixelShaderFunctionClassic();
++        VertexShader = compile vs_6_0 VertexShaderFunction();
++        PixelShader = compile ps_6_0 PixelShaderFunctionClassic();
+     }
+ }
+diff -ru --strip-trailing-cr mgup/Engine/Content/Shaders/Unused/volumeProjectionUnused.fx sm6b/Shaders/Unused/volumeProjectionUnused.fx
+--- mgup/Engine/Content/Shaders/Unused/volumeProjectionUnused.fx	2026-12-24 19:48:28.736147500 +0000
++++ sm6b/Shaders/Unused/volumeProjectionUnused.fx	2026-12-24 19:55:14.900504800 +0000
+@@ -250,8 +250,8 @@
+ {
+     pass Pass1
+     {
+-        VertexShader = compile vs_5_0 VertexShaderFunction();
+-        PixelShader = compile ps_5_0 PixelShaderFunctionDrawDistanceField();
++        VertexShader = compile vs_6_0 VertexShaderFunction();
++        PixelShader = compile ps_6_0 PixelShaderFunctionDrawDistanceField();
+     }
+ }
+ 
+@@ -259,7 +259,7 @@
+ {
+ 	pass Pass1
+ 	{
+-		VertexShader = compile vs_5_0 VertexShaderFunction();
+-		PixelShader = compile ps_5_0 PixelShaderFunctionDrawToSurface();
++		VertexShader = compile vs_6_0 VertexShaderFunction();
++		PixelShader = compile ps_6_0 PixelShaderFunctionDrawToSurface();
+ 	}
+ }

@@ -1,5 +1,12 @@
 # Changelog
 
+## Added: plan for MonoGame 3.8.6.1, Vulkan and DirectX 12 (2026-12-24)
+
+- `Docs/Research/MonoGameUpgrade/PLAN.md`: update the version on DirectX 11 first, then Vulkan, then DirectX 12. Not built yet; the risky parts were tried in scratch copies (`prototype/`).
+- Versions: Obsidian 1.37.2.
+
+- Claude
+
 ## Changed: flat texture grid, icon toolbar (2026-12-24)
 
 - Model Editor **Flat texture** draws the mesh over the picture while **Grid** is on: orange where the model is cut open, faint white between joined faces.
