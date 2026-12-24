@@ -12,12 +12,17 @@ namespace Obsidian.Shaders
     /// the second time as <c>sampler__texture</c>.</item>
     /// <item>A texture that is only <c>Load</c>ed gets no binding at slot 0, or when a sampler names it.</item>
     /// </list>
+    /// It also writes a vertex shader's <c>POSITION</c> output as <c>SV_Position</c>, which DirectX 11's compiler does by
+    /// itself and DXC does not: without it nothing is placed on screen.
     /// Resources share a slot when no entry point uses both, which keeps large files within the 16 slots.
     /// Samples must be written <c>Texture.Sample(Sampler, ...)</c> with the two names themselves.
     /// </summary>
     public static class ShaderRegisters
     {
         private const int Slots = 16;
+
+        private const string TexturePattern =
+            @"\b(?:Texture(?:1D|2D|3D|Cube)(?:Array|MS)?|texture(?:2D|3D|CUBE)?)(?:\s*<[^<>;]*>)?\s+(?<name>\w+)\s*(?::\s*register\s*\(\s*\w+\s*\)\s*)?;";
 
         private sealed class Resource
         {
@@ -31,12 +36,15 @@ namespace Obsidian.Shaders
 
         /// <summary>The whole shader as one source, includes in place, with registers added.</summary>
         /// <param name="included">Receives the included files, for the content build's dependencies.</param>
-        public static string Assign(string shaderFile, ICollection<string> included)
+        /// <param name="samplerForLoads">DirectX 12: MonoGame's compiler refuses a texture without a sampler.</param>
+        public static string Assign(string shaderFile, ICollection<string> included, bool samplerForLoads)
         {
             var source = new StringBuilder();
             Expand(Path.GetFullPath(shaderFile), source, new HashSet<string>(StringComparer.OrdinalIgnoreCase), included);
             var pairs = new List<(string Texture, string Sampler)>();
-            string text = Pair(source.ToString(), pairs);
+            string text = ScreenPosition(source.ToString());
+            if (samplerForLoads) text = SampleInsteadOfLoadNever(text);
+            text = Pair(text, pairs);
             string code = Blank(text);
 
             var resources = new List<Resource>();
@@ -137,6 +145,70 @@ namespace Obsidian.Shaders
         private static string Blank(string text) => Regex.Replace(text, @"//[^\n]*|/\*.*?\*/|""[^""\n]*""",
             m => Regex.Replace(m.Value, @"[^\n]", " "), RegexOptions.Singleline);
 
+        private static string ScreenPosition(string text)
+        {
+            string code = Blank(text);
+            const string position = @":\s*(POSITION0?)\b";
+            var outputs = new HashSet<string>();
+            var inputs = new HashSet<string>();
+            var found = new List<Group>();
+            foreach (string entry in Regex.Matches(code, @"\bcompile\s+VS\w*\s+(\w+)\s*\(").Select(m => m.Groups[1].Value).Distinct())
+            foreach (Match function in Regex.Matches(code, @"^\s*(\w+)\s+" + entry + @"\s*\(([^)]*)\)(\s*" + position + ")?", RegexOptions.Multiline))
+            {
+                outputs.Add(function.Groups[1].Value);
+                foreach (Match parameter in Regex.Matches(function.Groups[2].Value, @"\b(\w+)\s+\w+"))
+                    inputs.Add(parameter.Groups[1].Value);
+                if (function.Groups[4].Success) found.Add(function.Groups[4]); // float4 F(..) : POSITION
+            }
+
+            var edits = found.Select(g => (At: g.Index, g.Length)).ToList();
+            foreach (Match type in Regex.Matches(code, @"\bstruct\s+(\w+)\s*\{[^}]*\}"))
+            {
+                if (!outputs.Contains(type.Groups[1].Value) || inputs.Contains(type.Groups[1].Value)) continue;
+                foreach (Match semantic in Regex.Matches(type.Value, position))
+                    edits.Add((type.Index + semantic.Groups[1].Index, semantic.Groups[1].Length));
+            }
+
+            var result = new StringBuilder(text);
+            foreach (var (at, length) in edits.Distinct().OrderByDescending(e => e.At))
+                result.Remove(at, length).Insert(at, "SV_POSITION");
+            return result.ToString();
+        }
+
+        /// <summary>
+        /// Puts every <c>Texture.Load</c> beside a sample of the same texture that never runs, so the compiled shader
+        /// has a sampler for it. The condition is a parameter nobody sets, which the compiler cannot remove.
+        /// </summary>
+        private static string SampleInsteadOfLoadNever(string text)
+        {
+            string code = Blank(text);
+            var textures = Regex.Matches(code, TexturePattern).DistinctBy(m => m.Groups["name"].Value)
+                .ToDictionary(m => m.Groups["name"].Value);
+            var edits = new List<(int At, int Length, string Text)>();
+            var added = new HashSet<string>();
+            foreach (Match load in Regex.Matches(code, @"\b(?<t>\w+)\s*\.\s*Load\s*\("))
+            {
+                string texture = load.Groups["t"].Value;
+                if (!textures.TryGetValue(texture, out Match declaration)) continue;
+                int end = load.Index + load.Length;
+                for (int depth = 1; end < code.Length && depth > 0; end++)
+                    depth += code[end] == '(' ? 1 : code[end] == ')' ? -1 : 0;
+
+                Match sample = Regex.Match(code, @"\b" + texture + @"\s*\.\s*(?:Sample\w*|Gather\w*)\s*\(\s*(\w+)");
+                string sampler = sample.Success ? sample.Groups[1].Value : "ObsidianLoad__" + texture;
+                if (!sample.Success && added.Add(texture))
+                    edits.Add((declaration.Index + declaration.Length, 0, $" SamplerState {sampler};"));
+                edits.Add((load.Index, 0, $"(ObsidianNever > 0 ? {texture}.SampleLevel({sampler}, 0, 0) : "));
+                edits.Add((end, 0, ")"));
+            }
+            if (edits.Count == 0) return text;
+
+            var result = new StringBuilder(text);
+            foreach (var (at, length, replacement) in edits.OrderByDescending(e => e.At))
+                result.Remove(at, length).Insert(at, replacement);
+            return "float ObsidianNever;\n" + result;
+        }
+
         /// <summary>Gives every sampled texture a sampler of its own, keeping the line count.</summary>
         private static string Pair(string text, List<(string Texture, string Sampler)> pairs)
         {
@@ -148,8 +220,7 @@ namespace Obsidian.Shaders
             var samplers = Regex.Matches(code,
                     @"\b(?:SamplerState|SamplerComparisonState|sampler(?:2D|3D|CUBE)?)\s+(?<name>\w+)\s*(?::\s*register\s*\(\s*\w+\s*\)\s*)?(?:=\s*sampler_state\s*)?(?:\{[^}]*\}\s*)?;")
                 .DistinctBy(m => m.Groups["name"].Value).ToDictionary(m => m.Groups["name"].Value);
-            var textures = Regex.Matches(code,
-                    @"\b(?:Texture(?:1D|2D|3D|Cube)(?:Array|MS)?|texture(?:2D|3D|CUBE)?)(?:\s*<[^<>;]*>)?\s+(?<name>\w+)\s*(?::\s*register\s*\(\s*\w+\s*\)\s*)?;")
+            var textures = Regex.Matches(code, TexturePattern)
                 .DistinctBy(m => m.Groups["name"].Value).ToDictionary(m => m.Groups["name"].Value);
 
             var calls = Regex.Matches(code, @"\b(?<t>\w+)\s*\.\s*(?:Sample\w*|Gather\w*)\s*\(\s*(?<s>\w+)\b")

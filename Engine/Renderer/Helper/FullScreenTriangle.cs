@@ -21,7 +21,7 @@ namespace Engine.Renderer.Helper
             (
                 new VertexElement(0, VertexElementFormat.Vector2,
                     VertexElementUsage.Position, 0)
-#if VULKAN
+#if VULKAN || DX12
                 // MonoGame 3.8.6.1 lists SV_VertexID as a TEXCOORD0 input and won't draw without one.
                 // The shader reads the real vertex id; these bytes are never used.
                 , new VertexElement(0, VertexElementFormat.Vector2,

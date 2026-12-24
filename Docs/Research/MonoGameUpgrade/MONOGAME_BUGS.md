@@ -30,3 +30,9 @@ Line references are to the `v3.8.6` tag; `develop` had the same sampler code on 
 
 From reading the code, not shown by a test: `MGVK_UpdateDescriptors` returns early when nothing is dirty without
 writing its entry in `device->descriptorSets`, which can then hold another shader's set.
+
+## DirectX 12
+
+- A texture that is only read with `Load` fails the effect build: "Sample name is empty". Worked around by rewriting the `Load` to name a sampler.
+- `ShaderProfile.DirectX12` reads DXC's reflection with regexes that fail on `name;; Offset` and on offsets of five or more digits, and parameters go missing. Worked around by replacing the two regexes by reflection.
+- Not yet traced to MonoGame: the crash in `weather`, and invalid values appearing after a few hundred frames.

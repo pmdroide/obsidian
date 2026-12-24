@@ -82,3 +82,35 @@ Phase 3 cannot be finished from the engine's side on 3.8.6.1. It needs a fixed o
 
 Also found: `Texture2D.GetData` on a render target only flushes when the target was also sampled, so it can return old
 pixels. Distance field generation reads targets this way.
+
+## Phase 5: DirectX 12 (tried 2026-12-24, not finished)
+
+Builds with `-p:ObsidianBackend=DX12` and draws the game. Much further than Vulkan, but not usable yet.
+
+Fixed to get there (DirectX 11 shader files are byte-identical, 53 of 53):
+
+- Every `Load`-only texture needs a sampler, so each `Load` is rewritten to also name one (`ShaderRegisters`).
+- MonoGame could not read some of DXC's reflection text, losing parameters in 7 shaders (`DirectX12ReflectionFix`).
+- DXC does not treat a vertex shader's `POSITION` output as `SV_Position`; without that the first full-screen draw failed with `E_INVALIDARG` (`ShaderRegisters`).
+- `SV_VertexID` needs a dummy element in the full-screen triangle's vertex declaration.
+
+Against the DirectX 11 pictures in `reference/p1` (mean difference out of 255, taken after 180 frames):
+
+| Scene | Mean | Scene | Mean |
+|---|---|---|---|
+| godrays | 0.5 | materials | 1.8 |
+| glass | 0.9 | animation | 2.6 |
+| source2 | 0.9 | particles | 4.7 to 7.9 (effects missing) |
+| lookdev | 1.2 | uishowcase | 7.8 (stripes in the background) |
+| menu | 1.3 | foliage, water | 30, 57 (geometry black) |
+
+`weather` crashed (`SEHException` in a draw) and the NVIDIA driver logged 12 errors (`nvlddmkm` 153 and 13) at that moment. Do not run it on DirectX 12 until that is understood. No other run logged errors.
+
+Black geometry (`FoliageTest`, 1280x720):
+
+- Depends on the frame number, the same every run: correct at 120 and 180 frames, black at 300, correct or partly correct at others.
+- At 300 frames every geometry pixel reaching temporal anti-aliasing is invalid (NaN or infinity); the sky is fine.
+- Turning off screen-space reflections or anti-aliasing avoids it. The G-buffer, sun, shadows and HDR view are correct.
+- Filtering NaN out of the reflection shader's output does not help, so the source is elsewhere. Not found.
+
+Next: find the pass that first produces the invalid value, ideally with the D3D12 debug layer (needs the Windows "Graphics Tools" optional feature and `MGG_EnableDebugLayer`).

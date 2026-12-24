@@ -1,5 +1,15 @@
 # Changelog
 
+## Changed: first fixes for DirectX 12 (2026-12-24)
+
+Phase 5 of `Docs/Research/MonoGameUpgrade/PLAN.md`, not finished. DirectX 11 shaders are unchanged.
+
+- DirectX 12 now builds and draws: samplers for `Load`-only textures, missing shader parameters, `SV_Position` outputs and the full-screen triangle are handled.
+- Still broken: black geometry after a few hundred frames in some scenes, a crash in `WeatherTest`, missing particles. Recorded in `ISSUES.md` and `PROGRESS.md`.
+- Version: Obsidian 1.38.3.
+
+- Claude
+
 ## Changed: first fixes for Vulkan (2026-12-24)
 
 Phase 3 of `Docs/Research/MonoGameUpgrade/PLAN.md`, not finished. The game still runs on DirectX 11 only, and looks the same.

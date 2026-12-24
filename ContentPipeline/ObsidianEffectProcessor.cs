@@ -32,7 +32,7 @@ namespace Obsidian.ContentPipeline
         {
             var included = new List<string>();
             string code;
-            try { code = ShaderRegisters.Assign(input.Identity.SourceFilename, included); }
+            try { code = ShaderRegisters.Assign(input.Identity.SourceFilename, included, context.TargetPlatform == TargetPlatform.WindowsDX12); }
             catch (InvalidDataException e) { throw new InvalidContentException(e.Message, input.Identity); }
 
             // The compiler reads a file, so write the source it should see. Its #line directives name the real ones.
@@ -42,6 +42,7 @@ namespace Obsidian.ContentPipeline
             File.WriteAllText(file, code);
             try
             {
+                if (context.TargetPlatform == TargetPlatform.WindowsDX12) DirectX12ReflectionFix.Apply();
                 CompiledEffectContent effect = base.Process(
                     new EffectContent { Name = input.Name, EffectCode = code, Identity = new ContentIdentity(file) }, context);
                 foreach (string include in included) context.AddDependency(include);
