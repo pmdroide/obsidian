@@ -1,6 +1,8 @@
 ﻿// Basic Postprocessing shader
 // Combines chroma shift and vignette effect, plus Tonemapping from HDR to LDR and gamma conversion from 1.0 to 2.2
 
+#include "../Common/Platform.fxh"
+
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////
 //  VARIABLES
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -236,7 +238,7 @@ float3 LinearToSrgb(float3 c)
 	c = saturate(c);
 	[branch]
 	if (ExactSrgb > 0.5f)
-		return c <= 0.0031308f ? c * 12.92f : 1.055f * pow(c, 1 / 2.4f) - 0.055f;
+		return SELECT(c <= 0.0031308f, c * 12.92f, 1.055f * pow(c, 1 / 2.4f) - 0.055f);
 	return pow(c, 1 / 2.2f);
 }
 
@@ -327,8 +329,8 @@ technique Base
 	pass Pass1
 	{
 
-		VertexShader = compile vs_4_0 VertexShaderFunction();
-		PixelShader = compile ps_5_0 BasePixelShaderFunction();
+		VertexShader = compile VS_40 VertexShaderFunction();
+		PixelShader = compile PS_50 BasePixelShaderFunction();
 	}
 }
 
@@ -337,7 +339,7 @@ technique VignetteChroma
     pass Pass1
     {
 
-		VertexShader = compile vs_4_0 VertexShaderFunction();
-        PixelShader = compile ps_5_0 VignetteChromaShiftPixelShaderFunction();
+		VertexShader = compile VS_40 VertexShaderFunction();
+        PixelShader = compile PS_50 VignetteChromaShiftPixelShaderFunction();
     }
 }

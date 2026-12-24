@@ -17,6 +17,7 @@ float SizeBias = 0.005f; //0.005f * 2048 / ShadowMapSize
 
 Texture2D MaskTexture;
 
+#include "../Common/Platform.fxh"
 #include "../Common/FoliageWind.fx"
 
 SamplerState texSampler
@@ -204,8 +205,8 @@ technique DrawLinearDepth
 {
     pass Pass1
     {
-        VertexShader = compile vs_5_0 DrawLinear_VertexShader();
-        PixelShader = compile ps_5_0 DrawLinear_PixelShader();
+        VertexShader = compile VS_50 DrawLinear_VertexShader();
+        PixelShader = compile PS_50 DrawLinear_PixelShader();
     }
 }
 
@@ -213,8 +214,8 @@ technique DrawLinearDepthAlpha
 {
     pass Pass1
     {
-        VertexShader = compile vs_5_0 DrawLinear_VertexShaderAlpha();
-        PixelShader = compile ps_5_0 DrawLinear_PixelShaderAlpha();
+        VertexShader = compile VS_50 DrawLinear_VertexShaderAlpha();
+        PixelShader = compile PS_50 DrawLinear_PixelShaderAlpha();
     }
 }
 
@@ -222,8 +223,8 @@ technique DrawDistanceDepth
 {
 	pass Pass1
 	{
-		VertexShader = compile vs_5_0 DrawDistance_VertexShader();
-		PixelShader = compile ps_5_0 DrawDistance_PixelShader();
+		VertexShader = compile VS_50 DrawDistance_VertexShader();
+		PixelShader = compile PS_50 DrawDistance_PixelShader();
 	}
 }
 
@@ -231,8 +232,8 @@ technique DrawDistanceDepthAlpha
 {
 	pass Pass1
 	{
-		VertexShader = compile vs_5_0 DrawDistance_VertexShaderAlpha();
-		PixelShader = compile ps_5_0 DrawDistance_PixelShaderAlpha();
+		VertexShader = compile VS_50 DrawDistance_VertexShaderAlpha();
+		PixelShader = compile PS_50 DrawDistance_PixelShaderAlpha();
 	}
 }
 

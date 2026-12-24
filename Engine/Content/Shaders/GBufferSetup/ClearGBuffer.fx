@@ -2,12 +2,14 @@
 //  STRUCTS
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+#include "../Common/Platform.fxh"
+
 struct PixelShaderOutput
 {
-	float4 Color : COLOR0;
-	float4 Normal : COLOR1;
-	float4 Depth : COLOR2;
-	float4 Velocity : COLOR3;
+	float4 Color : SV_Target0;
+	float4 Normal : SV_Target1;
+	float4 Depth : SV_Target2;
+	float4 Velocity : SV_Target3;
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -19,7 +21,7 @@ float4 VertexShaderFunction(float2 Position : POSITION0) : SV_POSITION
     return float4(Position,1, 1);
 }
 
-PixelShaderOutput PixelShaderFunction() : COLOR
+PixelShaderOutput PixelShaderFunction() : SV_Target
 {
     PixelShaderOutput output;
     //black color
@@ -41,7 +43,7 @@ technique Clear
 {
     pass Pass1
     {
-        VertexShader = compile vs_4_0 VertexShaderFunction();
-        PixelShader = compile ps_4_0 PixelShaderFunction();
+        VertexShader = compile VS_40 VertexShaderFunction();
+        PixelShader = compile PS_40 PixelShaderFunction();
     }
 }

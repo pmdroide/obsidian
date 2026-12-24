@@ -4,6 +4,8 @@
 // filtered importance sampling (each sample reads the source mip that matches its solid angle).
 // Renderer.Lighting.EnvironmentPrefilter copies the result into a TextureCube.
 
+#include "../Common/Platform.fxh"
+
 TextureCube SourceCube;
 SamplerState SourceSampler
 {
@@ -115,7 +117,7 @@ technique Prefilter
 {
     pass Pass1
     {
-        VertexShader = compile vs_4_0 VertexShaderFunction();
-        PixelShader = compile ps_5_0 PrefilterPS();
+        VertexShader = compile VS_40 VertexShaderFunction();
+        PixelShader = compile PS_50 PrefilterPS();
     }
 }

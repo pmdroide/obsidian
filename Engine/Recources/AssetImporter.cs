@@ -37,7 +37,7 @@ namespace Engine.Recources
         private readonly Assets _assets;
 
         private readonly string _contentSourceRoot;      // In-repo Engine/Content/
-        private readonly string _contentBuiltRoot;       // Engine/Content/bin/Windows/
+        private readonly string _contentBuiltRoot;       // Engine/Content/bin/<platform>/
         private readonly string _contentExecutableRoot;  // {AppContext.BaseDirectory}/Content/
         private readonly string _mgcbExe;
         private readonly string _mgcbArgPrefix;
@@ -57,7 +57,7 @@ namespace Engine.Recources
             // Engine/bin/... (lands at Engine/). Both processes need the same source
             // root — the in-repo Engine/Content/.
             _contentSourceRoot = NormalizeDir(LocateEngineContentRoot());
-            _contentBuiltRoot = NormalizeDir(Path.Combine(_contentSourceRoot, "bin", "Windows"));
+            _contentBuiltRoot = NormalizeDir(Path.Combine(_contentSourceRoot, "bin", GraphicsBackendInfo.ContentPlatform));
             _contentExecutableRoot = NormalizeDir(Path.Combine(AppContext.BaseDirectory, "Content"));
 
             (_mgcbExe, _mgcbArgPrefix) = LocateMgcb();
@@ -509,7 +509,7 @@ namespace Engine.Recources
             var manifest = new StringBuilder();
             manifest.AppendLine("/outputDir:bin");
             manifest.AppendLine("/intermediateDir:obj");
-            manifest.AppendLine("/platform:Windows");
+            manifest.AppendLine("/platform:" + GraphicsBackendInfo.ContentPlatform);
             manifest.AppendLine("/config:");
             manifest.AppendLine("/profile:HiDef");
             manifest.AppendLine("/compress:False");

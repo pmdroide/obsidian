@@ -65,7 +65,7 @@ namespace Engine
         //falling back to ClientBounds (standalone, or if the handle isn't ready yet).
         private void GetRealClientSize(out int w, out int h)
         {
-            IntPtr hwnd = Window?.Handle ?? IntPtr.Zero;
+            IntPtr hwnd = Recources.NativeWindow.Hwnd(Window);
             if (hwnd != IntPtr.Zero && GetClientRect(hwnd, out var r))
             {
                 w = r.Right - r.Left;
@@ -162,6 +162,7 @@ namespace Engine
                 _graphics.ApplyChanges();
             }
 
+            EditorBridge.Log("Graphics backend: " + Recources.GraphicsBackendInfo.Name);
             FrameProfiler.Initialize(GraphicsDevice);
             _screenManager.Load(Content, GraphicsDevice);
             // TODO: Add your initialization logic here

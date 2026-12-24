@@ -480,7 +480,7 @@ public class MonoGameHost : NativeControlHost
 
             // The MonoGame WinForms window is created during the Game constructor;
             // touching Window.Handle here also forces handle realization if needed.
-            _gameHwnd = _game.Window?.Handle ?? IntPtr.Zero;
+            _gameHwnd = Engine.Recources.NativeWindow.Hwnd(_game.Window);
             _handleReady.Set();
 
             // Notify subscribers (on the UI thread) that the editor bridge is alive.

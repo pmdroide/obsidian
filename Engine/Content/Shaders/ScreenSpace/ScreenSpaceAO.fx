@@ -4,6 +4,7 @@
 //  VARIABLES
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+#include "../Common/Platform.fxh"
 #include "../Common/helper.fx"
 
 float3 CameraPosition;
@@ -368,8 +369,8 @@ technique SSAO
 {
     pass Pass1
     {
-        VertexShader = compile vs_4_0 VertexShaderFunction();
-        PixelShader = compile ps_4_0 PixelShaderFunction();
+        VertexShader = compile VS_40 VertexShaderFunction();
+        PixelShader = compile PS_40 PixelShaderFunction();
     }
 }
 
@@ -377,8 +378,8 @@ technique BilateralVertical
 {
     pass Pass1
     {
-        VertexShader = compile vs_4_0 VertexShaderBlurFunction();
-        PixelShader = compile ps_4_0 BilateralBlurVertical();
+        VertexShader = compile VS_40 VertexShaderBlurFunction();
+        PixelShader = compile PS_40 BilateralBlurVertical();
     }
 }
 
@@ -386,7 +387,7 @@ technique BilateralHorizontal
 {
     pass Pass1
     {
-        VertexShader = compile vs_4_0 VertexShaderBlurFunction();
-        PixelShader = compile ps_4_0 BilateralBlurHorizontal();
+        VertexShader = compile VS_40 VertexShaderBlurFunction();
+        PixelShader = compile PS_40 BilateralBlurHorizontal();
     }
 }

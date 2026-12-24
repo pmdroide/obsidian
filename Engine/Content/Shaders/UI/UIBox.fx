@@ -1,7 +1,8 @@
 // Rounded boxes: fill (flat, gradient or a picture), border, outer and inner shadow.
 #include "UICommon.fxh"
 
-sampler2D Sprite : register(s0);
+Texture2D Sprite : register(t0);
+SamplerState SpriteS : register(s0);
 
 float2 UVMin, UVSize, QuadSize, BoxSize, Offset;
 float Pad, Mode, BorderWidth, Blur, Spread;
@@ -14,7 +15,7 @@ float4 Main(UIPixel input) : SV_TARGET
     float distance_ = UIBoxDistance(p, BoxSize, Radii);
     float cover = UICover(distance_);
     // The picture is stretched over the box, not over the padded quad.
-    float4 picture = tex2D(Sprite, UVMin + saturate(p / BoxSize) * UVSize);
+    float4 picture = Sprite.Sample(SpriteS, UVMin + saturate(p / BoxSize) * UVSize);
 
     float alpha = cover;
     if (Mode > 2.5)

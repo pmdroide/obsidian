@@ -2,6 +2,8 @@
 //  Billboard Shader
 //  Draws camera-oriented quads.
 
+#include "../Common/Platform.fxh"
+
 // Camera parameters.
 float4x4 WorldViewProj;
 float4x4 WorldView;
@@ -122,8 +124,8 @@ technique Billboard
 {
     pass P0
     {
-        VertexShader = compile vs_5_0 BillboardVertexShader();
-        PixelShader = compile ps_5_0 BillboardPixelShader();
+        VertexShader = compile VS_50 BillboardVertexShader();
+        PixelShader = compile PS_50 BillboardPixelShader();
     }
 }
 
@@ -131,7 +133,7 @@ technique Id
 {
     pass P0
     {
-        VertexShader = compile vs_5_0 BillboardVertexShader();
-        PixelShader = compile ps_5_0 IdPixelShader();
+        VertexShader = compile VS_50 BillboardVertexShader();
+        PixelShader = compile PS_50 IdPixelShader();
     }
 }

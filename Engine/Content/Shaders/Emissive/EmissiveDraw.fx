@@ -2,6 +2,8 @@
 //  VARIABLES
 //  EMISSIVE DRAW, not used right now. Not converted to View space pipeline yet.
 
+#include "../Common/Platform.fxh"
+
 matrix World;
 matrix WorldViewProj;
 //Different ViewPort maybe?
@@ -413,8 +415,8 @@ technique DrawEmissiveBuffer
 {
     pass Pass1
     {
-        VertexShader = compile vs_4_0 DrawBuffer_VertexShader();
-        PixelShader = compile ps_5_0 DrawBuffer_PixelShader();
+        VertexShader = compile VS_40 DrawBuffer_VertexShader();
+        PixelShader = compile PS_50 DrawBuffer_PixelShader();
     }
 }
 
@@ -422,8 +424,8 @@ technique DrawEmissiveSpecularEffect
 {
     pass Pass1
     {
-        VertexShader = compile vs_4_0 DrawEffectSpecular_VertexShader();
-        PixelShader = compile ps_5_0 DrawEffectSpecular_PixelShader();
+        VertexShader = compile VS_40 DrawEffectSpecular_VertexShader();
+        PixelShader = compile PS_50 DrawEffectSpecular_PixelShader();
     }
 }
 
@@ -431,7 +433,7 @@ technique DrawEmissiveDiffuseEffect
 {
     pass Pass1
     {
-        VertexShader = compile vs_4_0 DrawEffectDiffuse_VertexShader();
-        PixelShader = compile ps_5_0 DrawEffectDiffuse_PixelShader();
+        VertexShader = compile VS_40 DrawEffectDiffuse_VertexShader();
+        PixelShader = compile PS_50 DrawEffectDiffuse_PixelShader();
     }
 }

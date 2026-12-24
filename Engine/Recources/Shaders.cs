@@ -18,14 +18,14 @@ namespace Engine.Recources
         //Born out of need for quick thoughtless shader building
         //I am working on making seperate shading modules instead and will slowly shorten this one.
         //Depth Reconstruction
-        public static readonly Effect ReconstructDepth = Globals.content.Load<Effect>("Shaders/ScreenSpace/ReconstructDepth");
+        public static readonly Effect ReconstructDepth = Globals.content.LoadEffect("Shaders/ScreenSpace/ReconstructDepth");
         public static readonly EffectParameter ReconstructDepthParameter_DepthMap = ReconstructDepth.Parameters["DepthMap"];
         public static readonly EffectParameter ReconstructDepthParameter_Projection = ReconstructDepth.Parameters["Projection"];
         public static readonly EffectParameter ReconstructDepthParameter_FarClip = ReconstructDepth.Parameters["FarClip"];
         public static readonly EffectParameter ReconstructDepthParameter_FrustumCorners = ReconstructDepth.Parameters["FrustumCorners"];
 
         //Id Generator
-        public static readonly Effect IdRenderEffect = Globals.content.Load<Effect>("Shaders/Editor/IdRender");
+        public static readonly Effect IdRenderEffect = Globals.content.LoadEffect("Shaders/Editor/IdRender");
         public static readonly EffectParameter IdRenderEffectParameterWorldViewProj = IdRenderEffect.Parameters["WorldViewProj"];
         public static readonly EffectParameter IdRenderEffectParameterColorId = IdRenderEffect.Parameters["ColorId"];
         public static readonly EffectParameter IdRenderEffectParameterOutlineSize = IdRenderEffect.Parameters["OutlineSize"];
@@ -38,7 +38,7 @@ namespace Engine.Recources
         public static readonly EffectPass IdRenderEffectDrawOutline = IdRenderEffect.Techniques["DrawOutline"].Passes[0];
 
         //Billboard Renderer
-        public static readonly Effect BillboardEffect = Globals.content.Load<Effect>("Shaders/Editor/BillboardEffect");
+        public static readonly Effect BillboardEffect = Globals.content.LoadEffect("Shaders/Editor/BillboardEffect");
 
         public static readonly EffectParameter BillboardEffectParameter_WorldViewProj = BillboardEffect.Parameters["WorldViewProj"];
         public static readonly EffectParameter BillboardEffectParameter_WorldView = BillboardEffect.Parameters["WorldView"];
@@ -56,7 +56,7 @@ namespace Engine.Recources
 
 
         //Vignette and CA
-        public static readonly Effect PostProcessing = Globals.content.Load<Effect>("shaders/postprocessing/postprocessing");
+        public static readonly Effect PostProcessing = Globals.content.LoadEffect("shaders/postprocessing/postprocessing");
         public static readonly EffectParameter PostProcessingParameter_ScreenTexture = PostProcessing.Parameters["ScreenTexture"];
         public static readonly EffectParameter PostProcessingParameter_ChromaticAbberationStrength = PostProcessing.Parameters["ChromaticAbberationStrength"];
         public static readonly EffectParameter PostProcessingParameter_SCurveStrength = PostProcessing.Parameters["SCurveStrength"];
@@ -69,12 +69,12 @@ namespace Engine.Recources
 
 
         //Hologram Effect
-        public static readonly Effect HologramEffect = Globals.content.Load<Effect>("Shaders/Hologram/HologramEffect");
+        public static readonly Effect HologramEffect = Globals.content.LoadEffect("Shaders/Hologram/HologramEffect");
         public static readonly EffectParameter HologramEffectParameter_World = HologramEffect.Parameters["World"];
         public static readonly EffectParameter HologramEffectParameter_WorldViewProj = HologramEffect.Parameters["WorldViewProj"];
 
         //Emissive Effect
-        public static readonly Effect EmissiveEffect = Globals.content.Load<Effect>("Shaders/Emissive/EmissiveDraw");
+        public static readonly Effect EmissiveEffect = Globals.content.LoadEffect("Shaders/Emissive/EmissiveDraw");
         public static readonly EffectParameter EmissiveEffectParameter_World = EmissiveEffect.Parameters["World"];
         public static readonly EffectParameter EmissiveEffectParameter_ViewProj = EmissiveEffect.Parameters["ViewProjection"];
         public static readonly EffectParameter EmissiveEffectParameter_WorldViewProj = EmissiveEffect.Parameters["WorldViewProj"];
@@ -97,7 +97,7 @@ namespace Engine.Recources
 
         //ScreenSpaceReflection Effect
 
-        public static readonly Effect ScreenSpaceReflectionEffect = Globals.content.Load<Effect>("Shaders/ScreenSpace/ScreenSpaceReflections");
+        public static readonly Effect ScreenSpaceReflectionEffect = Globals.content.LoadEffect("Shaders/ScreenSpace/ScreenSpaceReflections");
 
         public static readonly EffectParameter ScreenSpaceReflectionParameter_DepthMap = ScreenSpaceReflectionEffect.Parameters["DepthMap"];
         public static readonly EffectParameter ScreenSpaceReflectionParameter_NormalMap = ScreenSpaceReflectionEffect.Parameters["NormalMap"];
@@ -116,7 +116,7 @@ namespace Engine.Recources
 
         //Screen Space Ambient Occlusion Effect
 
-        public static readonly Effect ScreenSpaceEffect = Globals.content.Load<Effect>("Shaders/ScreenSpace/ScreenSpaceAO");
+        public static readonly Effect ScreenSpaceEffect = Globals.content.LoadEffect("Shaders/ScreenSpace/ScreenSpaceAO");
 
         public static readonly EffectParameter ScreenSpaceEffectParameter_SSAOMap = ScreenSpaceEffect.Parameters["SSAOMap"];
         public static readonly EffectParameter ScreenSpaceEffectParameter_NormalMap = ScreenSpaceEffect.Parameters["NormalMap"];
@@ -141,14 +141,14 @@ namespace Engine.Recources
 
 
         //Gaussian Blur
-        public static readonly Effect GaussianBlurEffect = Globals.content.Load<Effect>("Shaders/ScreenSpace/GaussianBlur");
+        public static readonly Effect GaussianBlurEffect = Globals.content.LoadEffect("Shaders/ScreenSpace/GaussianBlur");
         public static readonly EffectParameter GaussianBlurEffectParameter_InverseResolution = GaussianBlurEffect.Parameters["InverseResolution"];
         public static readonly EffectParameter GaussianBlurEffectParameter_TargetMap = GaussianBlurEffect.Parameters["TargetMap"];
 
 
         //DeferredCompose
 
-        public static readonly Effect DeferredCompose = Globals.content.Load<Effect>("Shaders/Deferred/DeferredCompose");
+        public static readonly Effect DeferredCompose = Globals.content.LoadEffect("Shaders/Deferred/DeferredCompose");
 
         public static readonly EffectParameter DeferredComposeEffectParameter_ColorMap = DeferredCompose.Parameters["colorMap"];
         public static readonly EffectParameter DeferredComposeEffectParameter_NormalMap = DeferredCompose.Parameters["normalMap"];
@@ -198,11 +198,11 @@ namespace Engine.Recources
         public static readonly EffectTechnique DeferredComposeTechnique_Linear = DeferredCompose.Techniques["TechniqueLinear"];
 
         //DeferredClear
-        public static readonly Effect DeferredClear = Globals.content.Load<Effect>("Shaders/Deferred/DeferredClear");
+        public static readonly Effect DeferredClear = Globals.content.LoadEffect("Shaders/Deferred/DeferredClear");
 
         //Directional light
 
-        public static readonly Effect deferredDirectionalLight = Globals.content.Load<Effect>("Shaders/Deferred/DeferredDirectionalLight");
+        public static readonly Effect deferredDirectionalLight = Globals.content.LoadEffect("Shaders/Deferred/DeferredDirectionalLight");
 
         public static readonly EffectTechnique deferredDirectionalLightUnshadowed = deferredDirectionalLight.Techniques["Unshadowed"];
         public static readonly EffectTechnique deferredDirectionalLightShadowed = deferredDirectionalLight.Techniques["Shadowed"];

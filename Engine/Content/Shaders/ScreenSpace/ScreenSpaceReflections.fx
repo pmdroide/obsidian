@@ -5,6 +5,7 @@
 //  VARIABLES
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+#include "../Common/Platform.fxh"
 #include "../Common/helper.fx"
 
 float4x4 Projection;
@@ -129,7 +130,7 @@ float4 Trace(float3 origin, float3 dir, float jitter)
 	float3 p0 = float3(h0.xy / h0.w * float2(0.5f, -0.5f) + 0.5f, 1 / h0.w);
 	float3 p1 = float3(h1.xy / h1.w * float2(0.5f, -0.5f) + 0.5f, 1 / h1.w);
 	float3 d = p1 - p0;
-	float2 lim = (d.xy > 0 ? (1 - p0.xy) : -p0.xy) / (abs(d.xy) < 1e-6f ? 1e-6f : d.xy);
+	float2 lim = SELECT(d.xy > 0, 1 - p0.xy, -p0.xy) / SELECT(abs(d.xy) < 1e-6f, 1e-6f, d.xy);
 	d *= saturate(min(lim.x, lim.y));
 
 	int steps = max(Samples, 1);
@@ -214,12 +215,12 @@ float4 Reflect(VertexShaderOutput input, bool stochastic)
 	return output;
 }
 
-float4 PixelShaderFunction(VertexShaderOutput input) : COLOR0
+float4 PixelShaderFunction(VertexShaderOutput input) : SV_Target0
 {
 	return Reflect(input, false);
 }
 
-float4 PixelShaderFunctionTAA(VertexShaderOutput input) : COLOR0
+float4 PixelShaderFunctionTAA(VertexShaderOutput input) : SV_Target0
 {
 	return Reflect(input, true);
 }
@@ -234,8 +235,8 @@ technique TAA
 {
     pass Pass1
     {
-        VertexShader = compile vs_5_0 VertexShaderFunction();
-        PixelShader = compile ps_5_0 PixelShaderFunctionTAA();
+        VertexShader = compile VS_50 VertexShaderFunction();
+        PixelShader = compile PS_50 PixelShaderFunctionTAA();
     }
 }
 
@@ -243,7 +244,7 @@ technique Default
 {
     pass Pass1
     {
-        VertexShader = compile vs_5_0 VertexShaderFunction();
-        PixelShader = compile ps_5_0 PixelShaderFunction();
+        VertexShader = compile VS_50 VertexShaderFunction();
+        PixelShader = compile PS_50 PixelShaderFunction();
     }
 }

@@ -5,6 +5,8 @@
 // in deferred light units. Probes sit on the corners of a regular grid. A scene has its main volume and up to three
 // detail volumes (Probe Volume components), blended highest priority first, each fading in over its margin.
 
+#include "Platform.fxh"
+
 #define MAX_PROBE_VOLUMES 4
 
 bool UseProbeVolume = false;
@@ -52,7 +54,7 @@ float ProbeVisibility(float3 toPoint, float3 distPos, float3 distNeg)
 	if (d < 0.0001f) return 1;
 	float3 dir = toPoint / d;
 	//Harmonic blend of the three axis distances facing dir, so the nearest blocker dominates
-	float3 axisDistance = max(dir >= 0 ? distPos : distNeg, 0.0001f);
+	float3 axisDistance = max(SELECT(dir >= 0, distPos, distNeg), 0.0001f);
 	float free = 1.0f / max(dot(dir * dir, 1.0f / axisDistance), 0.000001f);
 	if (d <= free) return 1;
 	float ratio = free / d;

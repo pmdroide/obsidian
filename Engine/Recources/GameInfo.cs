@@ -129,21 +129,48 @@ namespace Engine.Recources
         /// <summary>
         /// Applies the title and icon to MonoGame's window. WindowsDX hosts the game in a WinForms
         /// Form, so the icon goes through <c>Form.Icon</c> (which re-applies it if the handle is
-        /// ever recreated) rather than a raw WM_SETICON.
+        /// ever recreated). The other backends have an SDL window and get WM_SETICON.
         /// </summary>
+#if VULKAN || DX12
+        private static void SetIcon(IntPtr hwnd, string file)
+        {
+            if (hwnd == IntPtr.Zero) return;
+            const uint imageIcon = 1, fromFile = 0x10, setIcon = 0x80;
+            foreach ((int size, int which) in new[] { (16, 0), (32, 1) }) // ICON_SMALL, ICON_BIG
+            {
+                IntPtr icon = LoadImage(IntPtr.Zero, file, imageIcon, size, size, fromFile);
+                if (icon != IntPtr.Zero) SendMessage(hwnd, setIcon, (IntPtr)which, icon);
+            }
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        private static extern IntPtr LoadImage(IntPtr instance, string name, uint type, int width, int height, uint flags);
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern IntPtr SendMessage(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam);
+#endif
+
         public static void ApplyToWindow(Microsoft.Xna.Framework.GameWindow window)
         {
             if (window == null) return;
 
             if (!string.IsNullOrWhiteSpace(Current.WindowTitle))
                 window.Title = Current.WindowTitle;
+            // A build on another backend says so, so two builds can't be mixed up.
+            string backend = " (" + GraphicsBackendInfo.Name + ")";
+            if (!GraphicsBackendInfo.IsDirectX11 && !window.Title.EndsWith(backend, StringComparison.Ordinal))
+                window.Title += backend;
 
             string icon = ResolveIconFile();
             if (icon == null) return;
             try
             {
+#if VULKAN || DX12
+                SetIcon(NativeWindow.Hwnd(window), icon);
+#else
                 if (System.Windows.Forms.Control.FromHandle(window.Handle) is System.Windows.Forms.Form form)
                     form.Icon = new System.Drawing.Icon(icon);
+#endif
             }
             catch (Exception e)
             {

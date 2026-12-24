@@ -46,6 +46,7 @@ internal static class MaterialGraphicsChecks
                 ForwardLightingChecks.RunGraphics(graphics, content);
                 return;
             }
+            ShaderDefaultsChecks.RunGraphics(content, Check);
             FogChecks.RunGraphics(graphics, content);
             MaterialAssetChecks.RunGraphics(graphics, content);
             TexGenChecks.RunGraphics(graphics, content);

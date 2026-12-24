@@ -5,6 +5,7 @@
 //  COLOR1 (Color):       shadow mask of up to 4 static lights (cleared to 1; the light shaders multiply their channel in)
 //Depth is tested in the shader like the deferred decals: the G-buffer's depth buffer isn't kept.
 
+#include "../Common/Platform.fxh"
 #include "../Common/helper.fx"
 
 float4x4 WorldView;
@@ -44,8 +45,8 @@ struct VertexShaderOutput
 
 struct PixelShaderOutput
 {
-    float4 Indirect : COLOR0;
-    float4 Mask : COLOR1;
+    float4 Indirect : SV_Target0;
+    float4 Mask : SV_Target1;
 };
 
 VertexShaderOutput VertexShaderFunction(VertexShaderInput input)
@@ -86,7 +87,7 @@ technique Lightmap
 {
     pass Pass1
     {
-        VertexShader = compile vs_5_0 VertexShaderFunction();
-        PixelShader = compile ps_5_0 PixelShaderFunction();
+        VertexShader = compile VS_50 VertexShaderFunction();
+        PixelShader = compile PS_50 PixelShaderFunction();
     }
 }

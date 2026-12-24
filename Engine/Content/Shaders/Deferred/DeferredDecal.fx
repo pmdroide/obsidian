@@ -5,6 +5,7 @@
 //  VARIABLES
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+#include "../Common/Platform.fxh"
 #include "../Common/helper.fx"
 
 float4x4 WorldView;
@@ -139,8 +140,8 @@ technique Decal
 {
     pass Pass1
     {
-        VertexShader = compile vs_5_0 VertexShaderFunction();
-        PixelShader = compile ps_5_0 DecalPixelShader();
+        VertexShader = compile VS_50 VertexShaderFunction();
+        PixelShader = compile PS_50 DecalPixelShader();
     }
 }
 
@@ -148,7 +149,7 @@ technique Outline
 {
 	pass Pass1
 	{
-		VertexShader = compile vs_5_0 LineVertexShaderFunction();
-		PixelShader = compile ps_5_0 LinePixelShaderFunction();
+		VertexShader = compile VS_50 LineVertexShaderFunction();
+		PixelShader = compile PS_50 LinePixelShaderFunction();
 	}
 }

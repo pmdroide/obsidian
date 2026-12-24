@@ -1,3 +1,4 @@
+using Engine.Recources;
 using Engine.Entities;
 using Engine.Logic;
 using Engine.Renderer.Helper;
@@ -48,7 +49,7 @@ public sealed class WeatherRenderModule : IDisposable
     }
 
     public WeatherRenderModule(ContentManager content) =>
-        _shader = content.Load<Effect>("Shaders/Forward/Weather");
+        _shader = content.LoadEffect("Shaders/Forward/Weather");
 
     /// <summary>Particles drawn this frame (0 when the weather is off); for tests and stats.</summary>
     public int LastParticleCount { get; private set; }

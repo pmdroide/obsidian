@@ -277,7 +277,7 @@ namespace Engine.Editor
 
         private ConvertedModel ConvertBuilt(string path, string built, string temp, string paintFolder)
         {
-            using var content = new ContentManager(_assets.Content.ServiceProvider, built);
+            using var content = new Recources.FileContentManager(_assets.Content.ServiceProvider, built);
             ImportedModel source = ImportedModel.Read("model", content.Load<Model>("model"));
             var options = new ConvertOptions
             {

@@ -1,3 +1,4 @@
+using Engine.Recources;
 using System;
 using Engine.Renderer.Helper;
 using Microsoft.Xna.Framework;
@@ -26,7 +27,7 @@ namespace Engine.Renderer.Lighting
 
         public EnvironmentPrefilter(ContentManager content)
         {
-            _effect = content.Load<Effect>("Shaders/Deferred/EnvironmentPrefilter");
+            _effect = content.LoadEffect("Shaders/Deferred/EnvironmentPrefilter");
         }
 
         /// <summary>The split-sum lookup: x = NdotV, y = roughness; r = F0 scale, g = bias.</summary>

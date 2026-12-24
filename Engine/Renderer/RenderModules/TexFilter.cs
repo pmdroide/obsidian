@@ -21,7 +21,7 @@ namespace Engine.Renderer.RenderModules
         {
             tex = content.Load<Texture2D>("System/Editor/texStrip");
 
-            texFilterEffect = content.Load<Effect>("Shaders/Test/texFilter");
+            texFilterEffect = content.LoadEffect("Shaders/Test/texFilter");
             Texture = texFilterEffect.Parameters["ScreenTexture"];
 
             Texture.SetValue(tex);

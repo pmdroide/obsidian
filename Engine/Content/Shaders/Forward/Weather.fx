@@ -4,6 +4,8 @@
 // (Engine/Renderer/RenderModules/WeatherRenderModule.cs), so changing the wind never makes them jump.
 // Both passes read the linear G-buffer depth instead of a depth buffer: particles fade into geometry and
 // the haze thickens with distance. Lighting follows the scene light and the captured sky, like Water.fx.
+
+#include "../Common/Platform.fxh"
 float4x4 ViewProj;
 float4x4 View;
 float4x4 InverseViewProjection;
@@ -320,8 +322,8 @@ technique GroundFog
 {
     pass Pass0
     {
-        VertexShader = compile vs_5_0 HazeVS();
-        PixelShader = compile ps_5_0 GroundFogPS();
+        VertexShader = compile VS_50 HazeVS();
+        PixelShader = compile PS_50 GroundFogPS();
     }
 }
 
@@ -329,8 +331,8 @@ technique Particles
 {
     pass Pass0
     {
-        VertexShader = compile vs_5_0 ParticleVS();
-        PixelShader = compile ps_5_0 ParticlePS();
+        VertexShader = compile VS_50 ParticleVS();
+        PixelShader = compile PS_50 ParticlePS();
     }
 }
 
@@ -338,7 +340,7 @@ technique Haze
 {
     pass Pass0
     {
-        VertexShader = compile vs_5_0 HazeVS();
-        PixelShader = compile ps_5_0 HazePS();
+        VertexShader = compile VS_50 HazeVS();
+        PixelShader = compile PS_50 HazePS();
     }
 }

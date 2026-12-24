@@ -5,6 +5,8 @@
 // 4. Adapt:          moves last frame's exposure (EV, 1x1) toward the metered target over time
 // PostProcessing.fx multiplies its exposure by exp2 of the adapted EV.
 
+#include "../Common/Platform.fxh"
+
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////
 //  VARIABLES
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -226,8 +228,8 @@ technique MeterLuminance
 {
 	pass Pass1
 	{
-		VertexShader = compile vs_4_0 VertexShaderFunction();
-		PixelShader = compile ps_5_0 MeterLuminancePixelShader();
+		VertexShader = compile VS_40 VertexShaderFunction();
+		PixelShader = compile PS_50 MeterLuminancePixelShader();
 	}
 }
 
@@ -235,8 +237,8 @@ technique Downsample
 {
 	pass Pass1
 	{
-		VertexShader = compile vs_4_0 VertexShaderFunction();
-		PixelShader = compile ps_5_0 DownsamplePixelShader();
+		VertexShader = compile VS_40 VertexShaderFunction();
+		PixelShader = compile PS_50 DownsamplePixelShader();
 	}
 }
 
@@ -244,8 +246,8 @@ technique Histogram
 {
 	pass Pass1
 	{
-		VertexShader = compile vs_4_0 VertexShaderFunction();
-		PixelShader = compile ps_5_0 HistogramPixelShader();
+		VertexShader = compile VS_40 VertexShaderFunction();
+		PixelShader = compile PS_50 HistogramPixelShader();
 	}
 }
 
@@ -253,7 +255,7 @@ technique Adapt
 {
 	pass Pass1
 	{
-		VertexShader = compile vs_4_0 VertexShaderFunction();
-		PixelShader = compile ps_5_0 AdaptPixelShader();
+		VertexShader = compile VS_40 VertexShaderFunction();
+		PixelShader = compile PS_50 AdaptPixelShader();
 	}
 }

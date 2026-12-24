@@ -3,6 +3,8 @@
 // the plane; lines are anti-aliased with screen-space derivatives. Three levels (1x, 10x, 100x the cell size)
 // fade in and out with how many pixels a cell covers, so the grid stays readable from any height. The X axis
 // is red, the Y axis green. Geometry in front of the plane hides it through the linear G-buffer depth.
+
+#include "../Common/Platform.fxh"
 float4x4 InverseViewProjection; //unjittered
 float4x4 View;
 float3 CameraPosition;
@@ -117,7 +119,7 @@ technique Grid
 {
     pass Pass0
     {
-        VertexShader = compile vs_5_0 GridVS();
-        PixelShader = compile ps_5_0 GridPS();
+        VertexShader = compile VS_50 GridVS();
+        PixelShader = compile PS_50 GridPS();
     }
 }

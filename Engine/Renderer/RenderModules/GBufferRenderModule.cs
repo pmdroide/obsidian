@@ -176,8 +176,8 @@ namespace Engine.Renderer.RenderModules
         
         public void Load(ContentManager content, string shaderPathClear, string shaderPathGbuffer)
         {
-            _clearShader = content.Load<Effect>(shaderPathClear);
-            _gbufferShader = content.Load<Effect>(shaderPathGbuffer);
+            _clearShader = content.LoadEffect(shaderPathClear);
+            _gbufferShader = content.LoadEffect(shaderPathGbuffer);
         }
 
         public void Draw(GraphicsDevice _graphicsDevice, RenderTargetBinding[] _renderTargetBinding, MeshMaterialLibrary meshMaterialLibrary, Matrix _viewProjection, Matrix _view)

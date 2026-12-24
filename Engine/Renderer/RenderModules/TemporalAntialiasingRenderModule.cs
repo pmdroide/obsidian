@@ -1,3 +1,4 @@
+using Engine.Recources;
 using System;
 using Engine.Renderer.Helper;
 using Microsoft.Xna.Framework;
@@ -100,7 +101,7 @@ namespace Engine.Renderer.RenderModules
         
         public void Load(ContentManager content, string shaderPath)
         {
-            _taaShader = content.Load<Effect>(shaderPath);
+            _taaShader = content.LoadEffect(shaderPath);
 
 
         }

@@ -68,10 +68,12 @@ namespace Engine.Logic
             AppDomain.CurrentDomain.UnhandledException += OnUnhandledException;
             TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
 
+#if !VULKAN && !DX12
             // Route WinForms window-proc exceptions (MonoGame's window) to UnhandledException
             // instead of WinForms' "continue/quit" dialog, which would leave the game half-dead.
             try { System.Windows.Forms.Application.SetUnhandledExceptionMode(System.Windows.Forms.UnhandledExceptionMode.ThrowException); }
             catch (Exception ex) { Debug.WriteLine("CrashHandler: SetUnhandledExceptionMode failed: " + ex.Message); }
+#endif
         }
 
         /// <summary>
@@ -171,6 +173,7 @@ namespace Engine.Logic
             sb.AppendLine($"Uptime:       {DateTime.Now - StartTime:hh\\:mm\\:ss}");
             sb.AppendLine($"OS:           {RuntimeInformation.OSDescription} ({RuntimeInformation.OSArchitecture})");
             sb.AppendLine($"Runtime:      {RuntimeInformation.FrameworkDescription} ({RuntimeInformation.ProcessArchitecture})");
+            sb.AppendLine($"Graphics:     {Recources.GraphicsBackendInfo.Name}");
             sb.AppendLine($"CPU cores:    {Environment.ProcessorCount}");
             sb.AppendLine($"Working set:  {(proc != null ? SafeGet(() => proc.WorkingSet64 / (1024 * 1024)) : 0)} MB, GC heap {GC.GetTotalMemory(false) / (1024 * 1024)} MB");
             sb.AppendLine($"Thread:       {Thread.CurrentThread.ManagedThreadId} '{Thread.CurrentThread.Name}'");

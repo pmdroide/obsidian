@@ -45,7 +45,7 @@ public sealed class WaterRenderModule : IRenderModule, IDisposable
     }
 
     public WaterRenderModule(ContentManager content) =>
-        _shader = content.Load<Effect>("Shaders/Forward/Water");
+        _shader = content.LoadEffect("Shaders/Forward/Water");
 
     /// <param name="depthMap">Linear G-buffer depth (view Z / -farClip); enables shore depth, absorption and foam.</param>
     public void Draw(GraphicsDevice graphics, MeshMaterialLibrary meshes, Matrix viewProjection,

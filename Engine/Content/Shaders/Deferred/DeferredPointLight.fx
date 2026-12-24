@@ -5,6 +5,7 @@
 //  VARIABLES
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+#include "../Common/Platform.fxh"
 #include "../Common/helper.fx"
 #include "../Common/sdf.fx"
 
@@ -138,9 +139,9 @@ struct VertexShaderOutput
 
 struct PixelShaderOutput
 {
-    float4 Diffuse : COLOR0;
-    float4 Specular : COLOR1;
-	float4 Volume : COLOR2;
+    float4 Diffuse : SV_Target0;
+    float4 Specular : SV_Target1;
+	float4 Volume : SV_Target2;
 };
 
 struct PixelShaderInput
@@ -544,7 +545,7 @@ PixelShaderOutput BasePixelShaderFunctionSDF(PixelShaderInput input)
 }
 
 //Stencil masking
-float4 PixelShaderBasic(float4 position : POSITION) : COLOR
+float4 PixelShaderBasic(float4 position : POSITION) : SV_Target
 {
 	return float4(0,0,0,0);
 }
@@ -885,8 +886,8 @@ technique WriteStencilMask
 {
 	pass Pass1
 	{
-		VertexShader = compile vs_4_0 VertexShaderBasic();
-		PixelShader = compile ps_4_0 PixelShaderBasic();
+		VertexShader = compile VS_40 VertexShaderBasic();
+		PixelShader = compile PS_40 PixelShaderBasic();
 	}
 }
 
@@ -894,8 +895,8 @@ technique Unshadowed
 {
     pass Pass1
     {
-        VertexShader = compile vs_4_0 VertexShaderFunction();
-		PixelShader = compile ps_4_0 PixelShaderFunction();
+        VertexShader = compile VS_40 VertexShaderFunction();
+		PixelShader = compile PS_40 PixelShaderFunction();
     }
 }
 
@@ -903,8 +904,8 @@ technique ShadowedSDF
 {
     pass Pass1
     {
-        VertexShader = compile vs_4_0 VertexShaderFunction();
-        PixelShader = compile ps_4_0 PixelShaderFunctionSDF();
+        VertexShader = compile VS_40 VertexShaderFunction();
+        PixelShader = compile PS_40 PixelShaderFunctionSDF();
     }
 }
 
@@ -912,8 +913,8 @@ technique UnshadowedVolume
 {
 	pass Pass1
 	{
-		VertexShader = compile vs_4_0 VertexShaderFunction();
-		PixelShader = compile ps_4_0 VolumetricPixelShaderFunction();
+		VertexShader = compile VS_40 VertexShaderFunction();
+		PixelShader = compile PS_40 VolumetricPixelShaderFunction();
 	}
 }
 
@@ -921,8 +922,8 @@ technique Shadowed
 {
 	pass Pass1
 	{
-		VertexShader = compile vs_4_0 VertexShaderFunction();
-		PixelShader = compile ps_4_0 PixelShaderFunctionShadowed();
+		VertexShader = compile VS_40 VertexShaderFunction();
+		PixelShader = compile PS_40 PixelShaderFunctionShadowed();
 	}
 }
 
@@ -930,7 +931,7 @@ technique ShadowedVolume
 {
     pass Pass1
     {
-        VertexShader = compile vs_5_0 VertexShaderFunction();
-        PixelShader = compile ps_5_0 VolumetricPixelShaderFunctionShadowed();
+        VertexShader = compile VS_50 VertexShaderFunction();
+        PixelShader = compile PS_50 VolumetricPixelShaderFunctionShadowed();
     }
 }

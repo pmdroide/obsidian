@@ -1,7 +1,8 @@
 // Paints glyphs with a gradient laid over the element (background-clip: text).
 #include "UICommon.fxh"
 
-sampler2D Sprite : register(s0);
+Texture2D Sprite : register(t0);
+SamplerState SpriteS : register(s0);
 // Up to six colour stops.
 float4 Stops[6];
 float Positions[6];
@@ -28,7 +29,7 @@ float4 Main(UIPixel input) : SV_TARGET
     float4 color = Sample_(saturate(t));
     color.rgb *= color.a;
     if (Shine.z > 0) color.rgb += saturate(1 - abs(at.x + 0.5 - Shine.x) / max(Shine.y, 0.001)) * Shine.z * color.a;
-    return color * tex2D(Sprite, input.UV).a * input.Color.a;
+    return color * Sprite.Sample(SpriteS, input.UV).a * input.Color.a;
 }
 
 UI_TECHNIQUE

@@ -2,6 +2,8 @@
 // A quarter resolution target keeps what was very bright on screen and lets it fade slowly; PostProcessing.fx adds it
 // to the exposed image. Ping-ponged by Renderer.UpdateRetinaBurn.
 
+#include "../Common/Platform.fxh"
+
 Texture2D FrameTexture;     // HDR frame (before exposure)
 Texture2D PreviousBurn;     // last frame's burn (exposed units)
 Texture2D AutoExposureTexture;
@@ -54,7 +56,7 @@ technique Burn
 {
     pass Pass1
     {
-        VertexShader = compile vs_4_0 VertexShaderFunction();
-        PixelShader = compile ps_4_0 BurnPS();
+        VertexShader = compile VS_40 VertexShaderFunction();
+        PixelShader = compile PS_40 BurnPS();
     }
 }

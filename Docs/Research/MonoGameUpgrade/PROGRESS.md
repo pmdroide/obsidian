@@ -38,3 +38,15 @@ Picture differences against `base`, all explained:
 - `animation`: ragdolls settle a few pixels apart (rounding in bind poses, amplified by the physics).
 
 `reference/p1/` holds the pictures on 3.8.6.1: compare later phases against these.
+
+## Phase 2: ready for other backends, still DirectX 11 (done 2026-12-24)
+
+All 53 files built from `Content/Shaders` are byte-identical to phase 1's on DirectX 11. All check groups pass. All shaders build for `DesktopVK`, and the engine compiles for Vulkan (not yet run). Frame times unchanged.
+
+Surprises:
+
+- **HLSL `const` without `static` is a parameter.** `OUTPUTCONST` (point lights) and `CLIP_VALUE` (alpha test) would have been 0 on Vulkan. The DX11 comparison check found them; 194 values now match MonoGame's.
+- One default is a quotient (`float2(1.0f / 1280.0f, ...)`), so the parser reads `a / b`.
+- mgcb defines `SM4` on DirectX 11, `SM6` on Vulkan (with `VULKAN`) and DX12 (with `HLSL`).
+- **The `menu` picture is not deterministic**: several variants from one build (the dancing figure's pose), up to mean 1.6. Compare against more than one capture before blaming a change.
+- Git Bash rewrites mgcb's `/switch` arguments: run mgcb by hand from the `Content` folder with relative paths, or from PowerShell.

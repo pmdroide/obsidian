@@ -101,7 +101,7 @@ namespace Engine.Recources
         {
             string noExt = contentRelPath.Substring(0, contentRelPath.LastIndexOf('.'));
             string xnb = noExt.Replace('/', Path.DirectorySeparatorChar) + ".xnb";
-            string from = Path.Combine(_contentRoot, "bin", "Windows", xnb);
+            string from = Path.Combine(_contentRoot, "bin", GraphicsBackendInfo.ContentPlatform, xnb);
             if (!File.Exists(from)) throw new FileNotFoundException("mgcb did not build " + contentRelPath, from);
             string to = Path.Combine(_executableRoot, xnb);
             Directory.CreateDirectory(Path.GetDirectoryName(to)!);

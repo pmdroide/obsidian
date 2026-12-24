@@ -58,6 +58,17 @@ NuGet dependencies that matter at runtime: `MonoGame.Framework.WindowsDX 3.8.6.1
 
 ---
 
+### Graphics backends
+
+The MSBuild property `ObsidianBackend` is `DX11` (default), `Vulkan` or `DX12` (`Directory.Build.props`/`.targets`). MonoGame picks its backend by package, so there is one backend per build. Vulkan and DX12 build into `bin/<backend>` and `obj/<backend>`. **Only DX11 runs today**; the plan and state are in `Docs/Research/MonoGameUpgrade/`.
+
+- `Recources/GraphicsBackendInfo.cs` is the one place in C# that knows the backend: its name and mgcb's `/platform` (`Windows`, `DesktopVK`, `WindowsDX12`), which also names the folder under `Content/bin`.
+- **Shaders** include `Content/Shaders/Common/Platform.fxh` and compile with `VS_40`/`PS_40`/`VS_50`/`PS_50` (4.0/5.0 on DX11, 6.0 elsewhere). Pixel outputs use `SV_Target`/`SV_Depth`; a vector `? :` is `SELECT(condition, a, b)`.
+- **Default values** (`float Intensity = 1;`, and `const` without `static`) load as 0 on the other backends (MonoGame #9471). `ContentPipeline/ShaderDefaultsFile.cs` reads them from the source into a `.defaults` file beside each effect (`ObsidianEffectProcessor` at build time; `RenderFeatureCompiler` and `ShaderManager` at run time), and `ShaderDefaults.LoadEffect` applies it. **Load every effect with `content.LoadEffect`**, not `Load<Effect>`.
+- **Window:** use `NativeWindow.Hwnd(Window)`, on the game thread, never `Window.Handle` for Win32 calls.
+- **GPU timers** sit behind `IGpuTimer`; only DX11 has one (`D3D11GpuTimer`).
+- A compiled render feature is `X.xnb` for DX11 and `X.<platform>.xnb` for the others.
+
 ## 2. Threads
 
 **Debug logging:** `ScriptBehaviour.Log(message)` prefixes the owning gameobject/camera and calls `EditorBridge.Log`. The bridge synchronizes file appends and a bounded history of 1,000 timestamped entries; file errors do not discard the in-memory entry. `MainWindowViewModel` polls copied entries every 200 ms on the Avalonia UI thread, preserving message timestamps and labeling MCP messages `Anvil:MCP`. Its Console is also capped at 1,000 entries, and Clear advances past pending history. The polling timer stops when the window closes. Standalone games retain file logging without an Avalonia dependency.

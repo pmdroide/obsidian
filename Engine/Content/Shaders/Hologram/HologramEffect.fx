@@ -1,5 +1,7 @@
 ﻿//Draw Hologram effect (UNUSED RIGHT NOW)
 
+#include "../Common/Platform.fxh"
+
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////
 //  VARIABLES
 //      PROJECTION  
@@ -58,7 +60,7 @@ technique DrawBasic
 {
     pass Pass1
     {
-        VertexShader = compile vs_4_0 DrawBasic_VertexShader();
-        PixelShader = compile ps_5_0 DrawBasic_PixelShader();
+        VertexShader = compile VS_40 DrawBasic_VertexShader();
+        PixelShader = compile PS_50 DrawBasic_PixelShader();
     }
 }

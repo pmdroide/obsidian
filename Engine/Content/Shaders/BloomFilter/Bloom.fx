@@ -1,5 +1,7 @@
 ﻿//Bloomfilter 2016, Thekosmonaut
 
+#include "../Common/Platform.fxh"
+
 Texture2D ScreenTexture;
 SamplerState u_texture
 {
@@ -146,8 +148,8 @@ technique Extract
 {
 	pass Pass1
 	{
-		VertexShader = compile vs_4_0 VertexShaderFunction();
-		PixelShader = compile ps_4_0 ExtractPS();
+		VertexShader = compile VS_40 VertexShaderFunction();
+		PixelShader = compile PS_40 ExtractPS();
 	}
 }
 
@@ -155,8 +157,8 @@ technique ExtractLuminance
 {
 	pass Pass1
 	{
-		VertexShader = compile vs_4_0 VertexShaderFunction();
-		PixelShader = compile ps_4_0 ExtractLuminancePS();
+		VertexShader = compile VS_40 VertexShaderFunction();
+		PixelShader = compile PS_40 ExtractLuminancePS();
 	}
 }
 
@@ -164,8 +166,8 @@ technique Downsample
 {
     pass Pass1
     {
-		VertexShader = compile vs_4_0 VertexShaderFunction();
-        PixelShader = compile ps_4_0 DownsamplePS();
+		VertexShader = compile VS_40 VertexShaderFunction();
+        PixelShader = compile PS_40 DownsamplePS();
     }
 }
 
@@ -173,7 +175,7 @@ technique Upsample
 {
     pass Pass1
     {
-		VertexShader = compile vs_4_0 VertexShaderFunction();
-        PixelShader = compile ps_4_0 UpsamplePS();
+		VertexShader = compile VS_40 VertexShaderFunction();
+        PixelShader = compile PS_40 UpsamplePS();
     }
 }

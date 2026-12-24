@@ -58,7 +58,7 @@ namespace Engine.Renderer.RenderModules.PostProcessingFilters
 
         public AutoExposureFilter(ContentManager content, string shaderPath)
         {
-            _effect = content.Load<Effect>(shaderPath);
+            _effect = content.LoadEffect(shaderPath);
             _inputTextureParam = _effect.Parameters["InputTexture"];
             _previousExposureParam = _effect.Parameters["PreviousExposureTexture"];
             _outputSizeParam = _effect.Parameters["OutputSize"];

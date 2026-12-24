@@ -1,0 +1,17 @@
+<Project>
+
+  <!-- A .targets file so this wins over the MonoGame packages, which set MonoGamePlatform too.
+       The name is also mgcb's /platform. -->
+  <PropertyGroup>
+    <MonoGamePlatform Condition="'$(ObsidianBackend)' == 'DX11'">Windows</MonoGamePlatform>
+    <MonoGamePlatform Condition="'$(ObsidianBackend)' == 'Vulkan'">DesktopVK</MonoGamePlatform>
+    <MonoGamePlatform Condition="'$(ObsidianBackend)' == 'DX12'">WindowsDX12</MonoGamePlatform>
+  </PropertyGroup>
+
+  <!-- An unknown name would silently build DX11. -->
+  <Target Name="CheckObsidianBackend" BeforeTargets="PrepareForBuild"
+          Condition="'$(ObsidianBackend)' != 'DX11' And '$(ObsidianBackend)' != 'Vulkan' And '$(ObsidianBackend)' != 'DX12'">
+    <Error Text="ObsidianBackend is '$(ObsidianBackend)'. Use DX11, Vulkan or DX12." />
+  </Target>
+
+</Project>

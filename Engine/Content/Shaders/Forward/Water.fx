@@ -2,6 +2,8 @@
 // depth-based absorption and shore/crest foam, environment reflections and a sun/moon highlight.
 // All lighting comes from the scene's light and the captured environment cubemap (no constant ambient),
 // so the surface darkens with the day/night cycle.
+
+#include "../Common/Platform.fxh"
 float4x4 World;
 float4x4 ViewProj;
 float4x4 WorldInverseTranspose;
@@ -365,7 +367,7 @@ technique Water
 {
     pass Pass0
     {
-        VertexShader = compile vs_5_0 WaterVS();
-        PixelShader = compile ps_5_0 WaterPS();
+        VertexShader = compile VS_50 WaterVS();
+        PixelShader = compile PS_50 WaterPS();
     }
 }

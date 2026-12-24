@@ -2,6 +2,8 @@
 //  Draw colored lines
 //  Either defined by vertex color or by GlobalColor
 
+#include "../Common/Platform.fxh"
+
 matrix WorldViewProj;
 float4 GlobalColor;
 
@@ -63,8 +65,8 @@ technique VertexColor
 {
 	pass Pass1
 	{
-		VertexShader = compile vs_5_0 VertexShaderFunction();
-		PixelShader = compile ps_5_0  PixelShaderFunction();
+		VertexShader = compile VS_50 VertexShaderFunction();
+		PixelShader = compile PS_50  PixelShaderFunction();
 	}
 }
 
@@ -72,7 +74,7 @@ technique GlobalColor
 {
     pass Pass1
     {
-        VertexShader = compile vs_5_0 VertexShaderFunctionColor();
-        PixelShader = compile ps_5_0 PixelShaderFunctionColor();
+        VertexShader = compile VS_50 VertexShaderFunctionColor();
+        PixelShader = compile PS_50 PixelShaderFunctionColor();
     }
 }

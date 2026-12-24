@@ -473,139 +473,139 @@
 
 #begin Shaders/BloomFilter/Bloom.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/BloomFilter/Bloom.fx
 
 #begin Shaders/Deferred/DeferredClear.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/Deferred/DeferredClear.fx
 
 #begin Shaders/Deferred/DeferredCompose.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/Deferred/DeferredCompose.fx
 
 #begin Shaders/Deferred/DeferredDecal.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/Deferred/DeferredDecal.fx
 
 #begin Shaders/Deferred/DeferredDirectionalLight.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/Deferred/DeferredDirectionalLight.fx
 
 #begin Shaders/Deferred/DeferredEnvironmentMap.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/Deferred/DeferredEnvironmentMap.fx
 
 #begin Shaders/Deferred/DeferredPointLight.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/Deferred/DeferredPointLight.fx
 
 #begin Shaders/Deferred/Lightmap.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/Deferred/Lightmap.fx
 
 #begin Shaders/Deferred/EnvironmentPrefilter.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/Deferred/EnvironmentPrefilter.fx
 
 #begin Shaders/Deferred/Froxel.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/Deferred/Froxel.fx
 
 #begin Shaders/Editor/BillboardEffect.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/Editor/BillboardEffect.fx
 
 #begin Shaders/Editor/DebugView.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/Editor/DebugView.fx
 
 #begin Shaders/Editor/Grid.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/Editor/Grid.fx
 
 #begin Shaders/Editor/IdRender.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/Editor/IdRender.fx
 
 #begin Shaders/Editor/LineEffect.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/Editor/LineEffect.fx
 
 #begin Shaders/Emissive/EmissiveDraw.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/Emissive/EmissiveDraw.fx
 
 #begin Shaders/Forward/Forward.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/Forward/Forward.fx
 
 #begin Shaders/Forward/Water.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/Forward/Water.fx
 
 #begin Shaders/Forward/Particles.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/Forward/Particles.fx
 
 #begin Shaders/Forward/Weather.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/Forward/Weather.fx
 
 #begin Shaders/GBufferSetup/ClearGBuffer.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/GBufferSetup/ClearGBuffer.fx
 
 #begin Shaders/GBufferSetup/Gbuffer.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/GBufferSetup/Gbuffer.fx
 
 #begin Shaders/Hologram/HologramEffect.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/Hologram/HologramEffect.fx
 
@@ -635,25 +635,25 @@
 
 #begin Shaders/PostProcessing/AutoExposure.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/PostProcessing/AutoExposure.fx
 
 #begin Shaders/PostProcessing/ColorGrading.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/PostProcessing/ColorGrading.fx
 
 #begin Shaders/PostProcessing/Fxaa.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/PostProcessing/Fxaa.fx
 
 #begin Shaders/PostProcessing/RetinaBurn.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/PostProcessing/RetinaBurn.fx
 
@@ -671,43 +671,43 @@
 
 #begin Shaders/PostProcessing/PostProcessing.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/PostProcessing/PostProcessing.fx
 
 #begin Shaders/ScreenSpace/GaussianBlur.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/ScreenSpace/GaussianBlur.fx
 
 #begin Shaders/ScreenSpace/ReconstructDepth.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/ScreenSpace/ReconstructDepth.fx
 
 #begin Shaders/ScreenSpace/ScreenSpaceAO.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/ScreenSpace/ScreenSpaceAO.fx
 
 #begin Shaders/ScreenSpace/ScreenSpaceReflections.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/ScreenSpace/ScreenSpaceReflections.fx
 
 #begin Shaders/Shadow/ShadowMap.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/Shadow/ShadowMap.fx
 
 #begin Shaders/Shadow/testShadow.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/Shadow/testShadow.fx
 
@@ -725,25 +725,25 @@
 
 #begin Shaders/SignedDistanceFields/volumeProjection.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/SignedDistanceFields/volumeProjection.fx
 
 #begin Shaders/SubsurfaceScattering/SubsurfaceScattering.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/SubsurfaceScattering/SubsurfaceScattering.fx
 
 #begin Shaders/TemporalAntiAliasing/TemporalAntiAliasing.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/TemporalAntiAliasing/TemporalAntiAliasing.fx
 
 #begin Shaders/Test/TexFilter.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/Test/TexFilter.fx
 
@@ -1096,67 +1096,67 @@
 
 #begin Shaders/UI/Aurora.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/UI/Aurora.fx
 
 #begin Shaders/UI/MeshGradient.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/UI/MeshGradient.fx
 
 #begin Shaders/UI/DotGrid.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/UI/DotGrid.fx
 
 #begin Shaders/UI/LightRays.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/UI/LightRays.fx
 
 #begin Shaders/UI/LiquidMetal.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/UI/LiquidMetal.fx
 
 #begin Shaders/UI/NoiseOverlay.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/UI/NoiseOverlay.fx
 
 #begin Shaders/UI/Dissolve.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/UI/Dissolve.fx
 
 #begin Shaders/UI/UIBox.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/UI/UIBox.fx
 
 #begin Shaders/UI/UIBlur.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/UI/UIBlur.fx
 
 #begin Shaders/UI/UITextGradient.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/UI/UITextGradient.fx
 
 #begin Shaders/UI/UIFx.fx
 /importer:EffectImporter
-/processor:EffectProcessor
+/processor:ObsidianEffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/UI/UIFx.fx
 

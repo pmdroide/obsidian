@@ -2,6 +2,8 @@
 // Engine/Renderer/RenderModules/ParticleRenderModule.cs after water, on the HDR image. Particles don't use a
 // depth buffer: like Weather.fx they read the linear G-buffer depth, which both hides them behind geometry and
 // fades them softly into it. Colours arrive as sRGB 0..1 and are linearised here; Brightness above 1 blooms.
+
+#include "../Common/Platform.fxh"
 float4x4 ViewProj;
 float4x4 View;
 float3 CameraPosition;
@@ -382,8 +384,8 @@ technique Particles
 {
     pass Pass0
     {
-        VertexShader = compile vs_5_0 ParticleVS();
-        PixelShader = compile ps_5_0 ParticlePS();
+        VertexShader = compile VS_50 ParticleVS();
+        PixelShader = compile PS_50 ParticlePS();
     }
 }
 
@@ -391,7 +393,7 @@ technique Volume
 {
     pass Pass0
     {
-        VertexShader = compile vs_5_0 VolumeVS();
-        PixelShader = compile ps_5_0 VolumePS();
+        VertexShader = compile VS_50 VolumeVS();
+        PixelShader = compile PS_50 VolumePS();
     }
 }

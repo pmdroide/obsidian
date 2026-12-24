@@ -76,7 +76,7 @@ namespace Engine.Renderer.RenderModules
 
         public void Load(ContentManager content, string shaderPath)
         {
-            _shader = content.Load<Effect>(shaderPath);
+            _shader = content.LoadEffect(shaderPath);
         }
 
         public void Draw(GraphicsDevice graphicsDevice, MeshMaterialLibrary meshMaterialLibrary, List<BasicEntity> entities, List<PointLight> pointLights, List<DirectionalLight> dirLights, Camera camera)

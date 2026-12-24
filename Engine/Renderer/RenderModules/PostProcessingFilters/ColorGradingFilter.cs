@@ -1,3 +1,4 @@
+using Engine.Recources;
 using System;
 using System.IO;
 using Engine.Renderer.Helper;
@@ -97,7 +98,7 @@ namespace Engine.Renderer.RenderModules.PostProcessingFilters
         /// <param name="shaderPath">the relative shader path needed for the content manager to load. For example "Shaders/ColorGrading/Colorgrading"</param>
         public ColorGradingFilter(ContentManager content, string shaderPath)
         {
-            _shaderEffect = content.Load<Effect>(shaderPath);
+            _shaderEffect = content.LoadEffect(shaderPath);
             _sizeParam = _shaderEffect.Parameters["Size"];
             _sizeRootParam = _shaderEffect.Parameters["SizeRoot"];
             _inputTextureParam = _shaderEffect.Parameters["InputTexture"];

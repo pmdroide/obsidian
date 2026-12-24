@@ -14,7 +14,7 @@ namespace Engine.Renderer.RenderModules
     public class HelperGeometryRenderModule
     {
         //Lines
-        private Effect _shader; //= Globals.content.Load<Effect>("Shaders/Editor/LineEffect");
+        private Effect _shader; //= Globals.content.LoadEffect("Shaders/Editor/LineEffect");
         private EffectParameter _worldViewProjParam;
         private EffectParameter _globalColorParam;
         private EffectPass _vertexColorPass;
@@ -33,7 +33,7 @@ namespace Engine.Renderer.RenderModules
 
         public HelperGeometryRenderModule(ContentManager content, string shaderPath)
         {
-            _shader = content.Load<Effect>(shaderPath);
+            _shader = content.LoadEffect(shaderPath);
         }
 
         public void Draw(GraphicsDevice graphics, Matrix viewProjection)

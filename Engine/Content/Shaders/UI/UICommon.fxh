@@ -1,4 +1,6 @@
 // Shared by the Vista UI shaders: pixel shaders run on a SpriteBatch quad. Output is premultiplied.
+
+#include "../Common/Platform.fxh"
 struct UIPixel
 {
     float4 Position : SV_Position;
@@ -48,4 +50,4 @@ float UIFbm(float2 p)
     return sum;
 }
 
-#define UI_TECHNIQUE technique UI { pass P0 { PixelShader = compile ps_4_0 Main(); } }
+#define UI_TECHNIQUE technique UI { pass P0 { PixelShader = compile PS_40 Main(); } }

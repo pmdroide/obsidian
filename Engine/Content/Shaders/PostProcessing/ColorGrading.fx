@@ -1,5 +1,7 @@
 ﻿//Color Grading Shader with LUTs, TheKosmonaut 2017 ( kosmonaut3d@googlemail.com )
 
+#include "../Common/Platform.fxh"
+
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////
 //  VARIABLES
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -61,7 +63,7 @@ VertexShaderFSQOutput VertexShaderFSQFunction(VertexShaderFSQInput input)
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 //Creating a LookUpTable texture with default values
-float4 PixelShaderCreateLUT(VertexShaderFSQOutput input) : COLOR0
+float4 PixelShaderCreateLUT(VertexShaderFSQOutput input) : SV_Target0
 {
 	//Size can be 16 or 32 for example
 	//16 will yield in 4x4 fields
@@ -82,7 +84,7 @@ float4 PixelShaderCreateLUT(VertexShaderFSQOutput input) : COLOR0
 	return float4(red, green, blue, 1);
 }
 
-float4 PixelShaderApplyLUT(VertexShaderFSQOutput input) : COLOR0
+float4 PixelShaderApplyLUT(VertexShaderFSQOutput input) : SV_Target0
 {
 
 	//Our input
@@ -220,7 +222,7 @@ float4 PixelShaderApplyLUT(VertexShaderFSQOutput input) : COLOR0
 Texture2D LUT2;
 float LutBlend = 0;
 
-float4 PixelShaderCombineLUT(VertexShaderFSQOutput input) : COLOR0
+float4 PixelShaderCombineLUT(VertexShaderFSQOutput input) : SV_Target0
 {
 	int3 texel = int3(input.Position.xy, 0);
 	return lerp(LUT.Load(texel), LUT2.Load(texel), LutBlend);
@@ -230,8 +232,8 @@ technique CombineLUT
 {
 	pass Pass1
 	{
-		VertexShader = compile vs_4_0 VertexShaderFSQFunction();
-		PixelShader = compile ps_4_0 PixelShaderCombineLUT();
+		VertexShader = compile VS_40 VertexShaderFSQFunction();
+		PixelShader = compile PS_40 PixelShaderCombineLUT();
 	}
 }
 
@@ -239,8 +241,8 @@ technique ApplyLUT
 {
 	pass Pass1
 	{
-		VertexShader = compile vs_4_0 VertexShaderFSQFunction();
-		PixelShader = compile ps_4_0 PixelShaderApplyLUT();
+		VertexShader = compile VS_40 VertexShaderFSQFunction();
+		PixelShader = compile PS_40 PixelShaderApplyLUT();
 	}
 }
 
@@ -248,7 +250,7 @@ technique CreateLUT
 {
     pass Pass1
     {
-		VertexShader = compile vs_4_0 VertexShaderFSQFunction();
-        PixelShader = compile ps_4_0 PixelShaderCreateLUT();
+		VertexShader = compile VS_40 VertexShaderFSQFunction();
+        PixelShader = compile PS_40 PixelShaderCreateLUT();
     }
 }

@@ -685,6 +685,7 @@ VoxelChecks.Run();
 DestructionChecks.Run();
 GridChecks.Run();
 RenderFeatureChecks.Run();
+ShaderDefaultsChecks.Run(Check);
 SaveDataChecks.Run();
 PersistenceChecks.Run();
 PrefabChecks.Run();

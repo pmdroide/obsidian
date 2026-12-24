@@ -231,7 +231,7 @@ namespace Engine.Renderer.Features
             var content = new FileContentManager(_services, Path.GetDirectoryName(compiledPath));
             try
             {
-                Effect effect = content.Load<Effect>(Path.GetFileNameWithoutExtension(compiledPath));
+                Effect effect = content.LoadEffect(Path.GetFileNameWithoutExtension(compiledPath));
                 UnloadEffect(feature);
                 feature.EffectContent = content;
                 feature.Effect = effect;
@@ -347,7 +347,10 @@ namespace Engine.Renderer.Features
             // Another feature may share the shader.
             if (deleteShader && !string.IsNullOrEmpty(feature.Shader) && _features.All(f => f.Shader != feature.Shader))
             {
-                foreach (string file in new[] { ShaderSourcePath(feature), RenderFeatureCompiler.CompiledPath(SourceRoot, feature.Shader) })
+                foreach (string file in GraphicsBackendInfo.AllContentPlatforms
+                             .Select(p => RenderFeatureCompiler.CompiledPath(SourceRoot, feature.Shader, p))
+                             .SelectMany(xnb => new[] { xnb, RenderFeatureCompiler.DefaultsPath(xnb) })
+                             .Prepend(ShaderSourcePath(feature)))
                 {
                     try
                     {
@@ -526,14 +529,5 @@ namespace Engine.Renderer.Features
         }
 
         #endregion
-
-        // Loads .xnb files from any folder: TitleContainer only opens files inside the game's folder.
-        private sealed class FileContentManager : ContentManager
-        {
-            public FileContentManager(IServiceProvider services, string folder) : base(services, folder) { }
-
-            protected override Stream OpenStream(string assetName) =>
-                File.OpenRead(Path.Combine(RootDirectory, assetName + ".xnb"));
-        }
     }
 }

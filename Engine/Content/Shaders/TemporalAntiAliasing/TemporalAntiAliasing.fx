@@ -1,4 +1,6 @@
-﻿
+﻿#include "../Common/Platform.fxh"
+
+
 float4x4 CurrentToPrevious;
 
 
@@ -55,8 +57,8 @@ struct VertexShaderOutput
 
 struct PixelShaderOutput
 {
-	float4 Combine : COLOR0;
-	//float4 Coherence : COLOR1;
+	float4 Combine : SV_Target0;
+	//float4 Coherence : SV_Target1;
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -322,8 +324,8 @@ technique TemporalAntialiasing
 {
     pass Pass1
     {
-        VertexShader = compile vs_4_0 VertexShaderFunction();
-        PixelShader = compile ps_5_0 PixelShaderFunction();
+        VertexShader = compile VS_40 VertexShaderFunction();
+        PixelShader = compile PS_50 PixelShaderFunction();
     }
 }
 
@@ -331,7 +333,7 @@ technique InverseTonemap
 {
 	pass Pass1
 	{
-		VertexShader = compile vs_4_0 VertexShaderFunction();
-		PixelShader = compile ps_5_0 InverseToneMapPixelShader();
+		VertexShader = compile VS_40 VertexShaderFunction();
+		PixelShader = compile PS_50 InverseToneMapPixelShader();
 	}
 }

@@ -160,7 +160,10 @@ internal static class RenderFeatureChecks
     public static void RunGraphics(GraphicsDevice graphics, ContentManager content)
     {
         string root = Path.Combine(Path.GetTempPath(), "obsidian-render-feature-gpu-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(root);
+        // The template includes the engine's backend macros, which every project's content folder has.
+        string platform = "Shaders/Common/Platform.fxh";
+        Directory.CreateDirectory(Path.Combine(root, "Shaders", "Common"));
+        File.Copy(Path.Combine(AssetImporter.LocateEngineContentRoot(), platform), Path.Combine(root, platform));
         RenderFeatures.SourceRootOverride = root;
         bool editor = GameSettings.e_enableeditor;
         try

@@ -5,6 +5,7 @@
 //  VARIABLES
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+#include "../Common/Platform.fxh"
 #include "../Common/helper.fx"
 
 float4x4  World;
@@ -84,7 +85,7 @@ bool isSSS(int3 texCoord)
 	return abs(a - 4) < 0.1f;
 }
 
-float4 PixelShaderFunction(VertexShaderOutput input) : COLOR
+float4 PixelShaderFunction(VertexShaderOutput input) : SV_Target
 {
 	//float2 texCoord = float2(input.TexCoord);
 
@@ -119,8 +120,8 @@ technique Default
 {
 	pass Pass1
 	{
-		VertexShader = compile vs_5_0 VertexShaderFunction();
-		PixelShader = compile ps_5_0 PixelShaderFunction();
+		VertexShader = compile VS_50 VertexShaderFunction();
+		PixelShader = compile PS_50 PixelShaderFunction();
 	}
 }
 

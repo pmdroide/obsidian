@@ -1,6 +1,8 @@
 // FXAA (after Timothy Lottes' FXAA 3.11, quality path, simplified): the "no TAA" anti-aliasing of the Source 2 look
 // (Docs/Research/Source2Look phase 1.6). Runs on the final LDR (sRGB) image when TAA is off and GameSettings.g_fxaa is on.
 
+#include "../Common/Platform.fxh"
+
 Texture2D ScreenTexture;
 float2 InverseResolution = float2(1.0f / 1280, 1.0f / 720);
 
@@ -159,7 +161,7 @@ technique Fxaa
 {
     pass Pass1
     {
-        VertexShader = compile vs_4_0 VertexShaderFunction();
-        PixelShader = compile ps_5_0 FxaaPS();
+        VertexShader = compile VS_40 VertexShaderFunction();
+        PixelShader = compile PS_50 FxaaPS();
     }
 }

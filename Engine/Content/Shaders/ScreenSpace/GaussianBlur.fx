@@ -1,3 +1,5 @@
+#include "../Common/Platform.fxh"
+
 static const int BlurKernelSize = 13;
 static const float2 BlurKernel[BlurKernelSize] =
 {
@@ -55,7 +57,7 @@ VO VS(VI input, uint id:SV_VERTEXID)
     return output;
 }
 
-float4 HorizontalPS(VO input) : COLOR0
+float4 HorizontalPS(VO input) : SV_Target0
 {
     float4 outputColor = float4(0, 0, 0, 0);
     
@@ -73,7 +75,7 @@ float4 HorizontalPS(VO input) : COLOR0
     return outputColor;
 }
 
-float4 VerticalPS(VO input) : COLOR0
+float4 VerticalPS(VO input) : SV_Target0
 {
     float4 outputColor = float4(0, 0, 0, 0);
     
@@ -95,13 +97,13 @@ technique GaussianBlur
 {
     pass Horizontal
     {
-        VertexShader = compile vs_4_0 VS();
-        PixelShader = compile ps_4_0 HorizontalPS();
+        VertexShader = compile VS_40 VS();
+        PixelShader = compile PS_40 HorizontalPS();
     }
 
     pass Vertical
     {
-        VertexShader = compile vs_4_0 VS();
-        PixelShader = compile ps_4_0 VerticalPS();
+        VertexShader = compile VS_40 VS();
+        PixelShader = compile PS_40 VerticalPS();
     }
 }

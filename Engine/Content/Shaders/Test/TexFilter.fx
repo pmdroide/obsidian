@@ -1,6 +1,8 @@
 ﻿//------------------------------ TEXTURE PROPERTIES ----------------------------
 // This is the texture that SpriteBatch will try to set before drawing
 
+#include "../Common/Platform.fxh"
+
 Texture2D ScreenTexture;
 float4x4 WorldViewProj;
 
@@ -253,7 +255,7 @@ technique Base
 	pass Pass1
 	{
 
-		VertexShader = compile vs_4_0 VertexShaderFunction();
-		PixelShader = compile ps_5_0 BasePixelShaderFunction();
+		VertexShader = compile VS_40 VertexShaderFunction();
+		PixelShader = compile PS_50 BasePixelShaderFunction();
 	}
 }

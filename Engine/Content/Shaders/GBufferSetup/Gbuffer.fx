@@ -7,6 +7,7 @@
 
 //#define TESTNORMALENCODING
 
+#include "../Common/Platform.fxh"
 #include "../Common/helper.fx"
 
 float4x4  World;
@@ -135,7 +136,7 @@ struct DrawNormals_VSOut
 struct Render_IN
 {
     float4 Position : SV_POSITION;
-    float4 Color : COLOR0;
+    float4 Color : SV_Target0;
     float3 Normal : TEXCOORD0;
     float2 Depth : DEPTH;
     float Metallic : TEXCOORD1;
@@ -149,10 +150,10 @@ struct Render_IN
 
 struct PixelShaderOutput
 {
-    float4 Color : COLOR0;
-    float4 Normal : COLOR1;
-    float4 Depth : COLOR2;
-    float4 Velocity : COLOR3;
+    float4 Color : SV_Target0;
+    float4 Normal : SV_Target1;
+    float4 Depth : SV_Target2;
+    float4 Velocity : SV_Target3;
 };
 
 float2 ScreenVelocity(float4 currentClip, float4 previousClip)
@@ -863,8 +864,8 @@ technique DrawBasic
 {
     pass Pass1
     {
-        VertexShader = compile vs_4_0 DrawBasic_VertexShader();
-        PixelShader = compile ps_5_0 DrawBasic_PixelShader();
+        VertexShader = compile VS_40 DrawBasic_VertexShader();
+        PixelShader = compile PS_50 DrawBasic_PixelShader();
     }
 }
 
@@ -872,8 +873,8 @@ technique DrawTexture
 {
     pass Pass1
     {
-        VertexShader = compile vs_4_0 DrawBasic_VertexShader();
-        PixelShader = compile ps_5_0 DrawTexture_PixelShader();
+        VertexShader = compile VS_40 DrawBasic_VertexShader();
+        PixelShader = compile PS_50 DrawTexture_PixelShader();
     }
 }
 
@@ -881,8 +882,8 @@ technique DrawTextureSpecular
 {
     pass Pass1
     {
-        VertexShader = compile vs_4_0 DrawBasic_VertexShader();
-        PixelShader = compile ps_5_0 DrawTextureSpecular_PixelShader();
+        VertexShader = compile VS_40 DrawBasic_VertexShader();
+        PixelShader = compile PS_50 DrawTextureSpecular_PixelShader();
     }
 }
 
@@ -890,8 +891,8 @@ technique DrawTextureSpecularMetallic
 {
     pass Pass1
     {
-        VertexShader = compile vs_4_0 DrawBasic_VertexShader();
-        PixelShader = compile ps_5_0 DrawTextureSpecularMetallic_PixelShader();
+        VertexShader = compile VS_40 DrawBasic_VertexShader();
+        PixelShader = compile PS_50 DrawTextureSpecularMetallic_PixelShader();
     }
 }
 
@@ -899,8 +900,8 @@ technique DrawTextureSpecularNormal
 {
     pass Pass1
     {
-        VertexShader = compile vs_4_0 DrawNormals_VertexShader();
-        PixelShader = compile ps_5_0 DrawTextureSpecularNormal_PixelShader();
+        VertexShader = compile VS_40 DrawNormals_VertexShader();
+        PixelShader = compile PS_50 DrawTextureSpecularNormal_PixelShader();
     }
 }
 
@@ -908,8 +909,8 @@ technique DrawTextureSpecularNormalMetallic
 {
     pass Pass1
     {
-        VertexShader = compile vs_4_0 DrawNormals_VertexShader();
-        PixelShader = compile ps_5_0 DrawTextureSpecularNormalMetallic_PixelShader();
+        VertexShader = compile VS_40 DrawNormals_VertexShader();
+        PixelShader = compile PS_50 DrawTextureSpecularNormalMetallic_PixelShader();
     }
 }
 
@@ -918,8 +919,8 @@ technique DrawTextureNormal
 {
     pass Pass1
     {
-        VertexShader = compile vs_4_0 DrawNormals_VertexShader();
-        PixelShader = compile ps_5_0 DrawTextureNormal_PixelShader();
+        VertexShader = compile VS_40 DrawNormals_VertexShader();
+        PixelShader = compile PS_50 DrawTextureNormal_PixelShader();
     }
 }
 
@@ -927,8 +928,8 @@ technique DrawNormal
 {
 	pass Pass1
 	{
-		VertexShader = compile vs_4_0 DrawNormals_VertexShader();
-		PixelShader = compile ps_5_0 DrawNormal_PixelShader();
+		VertexShader = compile VS_40 DrawNormals_VertexShader();
+		PixelShader = compile PS_50 DrawNormal_PixelShader();
 	}
 }
 
@@ -936,8 +937,8 @@ technique DrawTextureMask
 {
     pass Pass1
     {
-        VertexShader = compile vs_4_0 DrawBasic_VertexShader();
-        PixelShader = compile ps_4_0 DrawTextureMask_PixelShader();
+        VertexShader = compile VS_40 DrawBasic_VertexShader();
+        PixelShader = compile PS_40 DrawTextureMask_PixelShader();
     }
 }
 
@@ -945,8 +946,8 @@ technique DrawTextureSpecularMask
 {
     pass Pass1
     {
-        VertexShader = compile vs_4_0 DrawBasic_VertexShader();
-        PixelShader = compile ps_4_0 DrawTextureSpecularMask_PixelShader();
+        VertexShader = compile VS_40 DrawBasic_VertexShader();
+        PixelShader = compile PS_40 DrawTextureSpecularMask_PixelShader();
     }
 }
 
@@ -954,8 +955,8 @@ technique DrawTextureSpecularNormalMask
 {
     pass Pass1
     {
-        VertexShader = compile vs_4_0 DrawNormals_VertexShader();
-        PixelShader = compile ps_4_0 DrawTextureSpecularNormalMask_PixelShader();
+        VertexShader = compile VS_40 DrawNormals_VertexShader();
+        PixelShader = compile PS_40 DrawTextureSpecularNormalMask_PixelShader();
     }
 }
 
@@ -963,8 +964,8 @@ technique DrawTextureNormalMask
 {
     pass Pass1
     {
-        VertexShader = compile vs_4_0 DrawNormals_VertexShader();
-        PixelShader = compile ps_4_0 DrawTextureNormalMask_PixelShader();
+        VertexShader = compile VS_40 DrawNormals_VertexShader();
+        PixelShader = compile PS_40 DrawTextureNormalMask_PixelShader();
     }
 }
 
@@ -972,7 +973,7 @@ technique DrawTextureDisplacement
 {
     pass Pass1
     {
-        VertexShader = compile vs_4_0 DrawNormals_VertexShader();
-        PixelShader = compile ps_4_0 DrawTextureDisplacement_PixelShader();
+        VertexShader = compile VS_40 DrawNormals_VertexShader();
+        PixelShader = compile PS_40 DrawTextureDisplacement_PixelShader();
     }
 }

@@ -1,3 +1,4 @@
+using Engine.Recources;
 using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
@@ -27,7 +28,7 @@ namespace Engine.Renderer.RenderModules.Default
         
         public void Load(ContentManager content, string shaderPath)
         {
-            _shader = content.Load<Effect>(shaderPath);
+            _shader = content.LoadEffect(shaderPath);
 
         }
        

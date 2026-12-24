@@ -221,7 +221,7 @@ namespace Engine.Logic
             _uiFonts.Register("hero", content.Load<SpriteFont>("Fonts/UI/Hero"));
             foreach (string name in new[] { "UIBox", "UIBlur", "UITextGradient", "UIFx", "Dissolve", "Aurora", "MeshGradient",
                                             "DotGrid", "LightRays", "LiquidMetal", "NoiseOverlay" })
-                GameUI.Effects.Register(name, content.Load<Effect>("Shaders/UI/" + name));
+                GameUI.Effects.Register(name, content.LoadEffect("Shaders/UI/" + name));
         }
 
         public void Unload(ContentManager content)

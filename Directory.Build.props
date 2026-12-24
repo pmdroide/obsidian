@@ -1,0 +1,24 @@
+<Project>
+
+  <!-- The graphics backend MonoGame is built for: DX11 (default), Vulkan or DX12. MonoGame picks it by
+       package, so there is one backend per build:  dotnet build -p:ObsidianBackend=Vulkan -->
+  <PropertyGroup>
+    <ObsidianBackend Condition="'$(ObsidianBackend)' == ''">DX11</ObsidianBackend>
+  </PropertyGroup>
+
+  <!-- The other backends build into bin/<backend> and obj/<backend>, so they never overwrite the DX11 build.
+       ContentPipeline is loaded by mgcb from one fixed path and is the same for all of them. -->
+  <PropertyGroup Condition="'$(ObsidianBackend)' != 'DX11' And '$(MSBuildProjectName)' != 'ContentPipeline'">
+    <BaseOutputPath>bin\$(ObsidianBackend)\</BaseOutputPath>
+    <BaseIntermediateOutputPath>obj\$(ObsidianBackend)\</BaseIntermediateOutputPath>
+    <DefaultItemExcludes>$(DefaultItemExcludes);bin/**;obj/**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(ObsidianBackend)' == 'Vulkan'">
+    <DefineConstants>$(DefineConstants);VULKAN</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(ObsidianBackend)' == 'DX12'">
+    <DefineConstants>$(DefineConstants);DX12</DefineConstants>
+  </PropertyGroup>
+
+</Project>

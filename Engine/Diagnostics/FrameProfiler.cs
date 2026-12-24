@@ -1,10 +1,6 @@
 using System;
 using System.Diagnostics;
 using Microsoft.Xna.Framework.Graphics;
-using SharpDX.Direct3D11;
-using Device = SharpDX.Direct3D11.Device;
-using DeviceContext = SharpDX.Direct3D11.DeviceContext;
-using Query = SharpDX.Direct3D11.Query;
 
 namespace Engine.Diagnostics
 {
@@ -49,7 +45,8 @@ namespace Engine.Diagnostics
     /// <summary>
     /// CPU and GPU time of named parts of a frame. Game thread only. Off by default; then a scope costs one test.
     /// <code>using (FrameProfiler.Cpu("Physics")) { ... }</code>
-    /// GPU times come from D3D11 timestamp queries and arrive two or more frames later (<see cref="FrameCompleted"/>).
+    /// GPU times come from timestamp queries (<see cref="IGpuTimer"/>, DirectX 11 only; NaN elsewhere) and arrive two or more
+    /// frames later (<see cref="FrameCompleted"/>).
     /// </summary>
     public static class FrameProfiler
     {
@@ -61,18 +58,17 @@ namespace Engine.Diagnostics
         {
             public readonly FrameSample Sample = new FrameSample();
             public bool Pending;
+            public int Index;
             public long StartTicks;
-            public Query Disjoint;
-            public Query[] Begin, End;
             public readonly int[] PairScope = new int[MaxGpuPairs];
             public int Pairs;
             public bool Gpu;
         }
 
         private static readonly Slot[] Slots = CreateSlots();
-        private static Device _device;
-        private static DeviceContext _context;
+        private static IGpuTimer _timer;
         private static GraphicsDevice _graphics;
+        private static readonly double[] StartMs = new double[MaxGpuPairs], EndMs = new double[MaxGpuPairs];
 
         private static Slot _current;
         private static Slot _previous; // ended, waiting for the next frame's start to know its wall time
@@ -95,31 +91,11 @@ namespace Engine.Diagnostics
         private static Slot[] CreateSlots()
         {
             var slots = new Slot[Sets];
-            for (int i = 0; i < Sets; i++) slots[i] = new Slot();
+            for (int i = 0; i < Sets; i++) slots[i] = new Slot { Index = i };
             return slots;
         }
 
         public static void Initialize(GraphicsDevice device) => _graphics = device;
-
-        private static void CreateQueries()
-        {
-            if (_context != null || _graphics == null) return;
-            _device = (Device)_graphics.Handle;
-            _context = _device.ImmediateContext;
-            var disjoint = new QueryDescription { Type = QueryType.TimestampDisjoint };
-            var stamp = new QueryDescription { Type = QueryType.Timestamp };
-            foreach (Slot slot in Slots)
-            {
-                slot.Disjoint = new Query(_device, disjoint);
-                slot.Begin = new Query[MaxGpuPairs];
-                slot.End = new Query[MaxGpuPairs];
-                for (int i = 0; i < MaxGpuPairs; i++)
-                {
-                    slot.Begin[i] = new Query(_device, stamp);
-                    slot.End[i] = new Query(_device, stamp);
-                }
-            }
-        }
 
         /// <summary>
         /// Top of Engine.Update. A second Update before the frame ends (fixed time step catching up) is part of
@@ -146,7 +122,7 @@ namespace Engine.Diagnostics
             Slot slot = Slots[_next];
             if (slot.Pending) Complete(slot, gpuReady: false);
             _next = (_next + 1) % Sets;
-            CreateQueries();
+            _timer ??= GpuTimer.Create(_graphics, Sets, MaxGpuPairs);
 
             FrameSample sample = slot.Sample;
             sample.Frame = ++_frame;
@@ -156,8 +132,8 @@ namespace Engine.Diagnostics
             sample.Draws = sample.Primitives = sample.Targets = sample.Textures = sample.VertexShaders = sample.PixelShaders = 0;
             slot.StartTicks = now;
             slot.Pairs = 0;
-            slot.Gpu = _context != null;
-            if (slot.Gpu) _context.Begin(slot.Disjoint);
+            slot.Gpu = _timer != null;
+            if (slot.Gpu) _timer.BeginFrame(slot.Index);
 
             _current = slot;
             _depth = 0;
@@ -172,7 +148,7 @@ namespace Engine.Diagnostics
         public static void EndFrame()
         {
             if (_current == null) return;
-            if (_current.Gpu) _context.End(_current.Disjoint);
+            if (_current.Gpu) _timer.EndFrame(_current.Index);
             if (_current.Sample.TryGetScope("Present", out ScopeSample present)) _current.Sample.PresentMs = present.CpuMs;
             _previous = _current;
             _current = null;
@@ -216,7 +192,7 @@ namespace Engine.Diagnostics
             {
                 if (_scope == 0 || _current == null) return;
                 _current.Sample.Scopes[_scope - 1].CpuMs += Milliseconds(Stopwatch.GetTimestamp() - _start);
-                if (_pair != 0) _context.End(_current.End[_pair - 1]);
+                if (_pair != 0) _timer.End(_current.Index, _pair - 1);
                 _depth--;
             }
         }
@@ -242,7 +218,7 @@ namespace Engine.Diagnostics
             {
                 pair = ++_current.Pairs;
                 _current.PairScope[pair - 1] = index;
-                _context.End(_current.Begin[pair - 1]);
+                _timer.Begin(_current.Index, pair - 1);
             }
             return new Scope(index + 1, pair, Stopwatch.GetTimestamp());
         }
@@ -254,7 +230,7 @@ namespace Engine.Diagnostics
             {
                 Slot slot = Slots[(_next + i) % Sets];
                 if (!slot.Pending) continue;
-                if (slot.Gpu && !_context.GetData(slot.Disjoint, AsynchronousFlags.DoNotFlush, out QueryDataTimestampDisjoint _)) return;
+                if (slot.Gpu && !_timer.IsReady(slot.Index)) return;
                 Complete(slot, gpuReady: slot.Gpu);
             }
         }
@@ -269,25 +245,18 @@ namespace Engine.Diagnostics
 
         private static bool ReadGpu(Slot slot)
         {
-            if (!_context.GetData(slot.Disjoint, AsynchronousFlags.DoNotFlush, out QueryDataTimestampDisjoint clock) || clock.Disjoint)
-                return false;
+            if (!_timer.TryRead(slot.Index, slot.Pairs, StartMs, EndMs)) return false;
             FrameSample sample = slot.Sample;
-            long first = long.MaxValue, last = long.MinValue;
+            double first = double.MaxValue, last = double.MinValue;
             for (int i = 0; i < slot.Pairs; i++)
             {
-                if (!_context.GetData(slot.Begin[i], AsynchronousFlags.DoNotFlush, out long a) ||
-                    !_context.GetData(slot.End[i], AsynchronousFlags.DoNotFlush, out long b))
-                {
-                    for (int s = 0; s < sample.ScopeCount; s++) sample.Scopes[s].GpuMs = double.NaN;
-                    return false;
-                }
                 ref ScopeSample scope = ref sample.Scopes[slot.PairScope[i]];
-                double ms = (b - a) * 1000.0 / clock.Frequency;
+                double ms = EndMs[i] - StartMs[i];
                 scope.GpuMs = double.IsNaN(scope.GpuMs) ? ms : scope.GpuMs + ms;
-                first = Math.Min(first, a);
-                last = Math.Max(last, b);
+                first = Math.Min(first, StartMs[i]);
+                last = Math.Max(last, EndMs[i]);
             }
-            sample.GpuMs = slot.Pairs == 0 ? 0 : (last - first) * 1000.0 / clock.Frequency;
+            sample.GpuMs = slot.Pairs == 0 ? 0 : last - first;
             return true;
         }
 

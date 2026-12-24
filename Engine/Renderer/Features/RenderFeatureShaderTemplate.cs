@@ -24,6 +24,9 @@ namespace Engine.Renderer.Features
 // The feature's Blend decides how the output lands: Replace, Alpha Blend, Additive or Multiply.
 // Every pass of the technique (Technique field, empty = the first one) is drawn in order.
 
+// VS_50/PS_50 are the shader models of the backend the game is built for.
+#include ""../Shaders/Common/Platform.fxh""
+
 Texture2D ScreenTexture;
 Texture2D DepthMap;
 Texture2D NormalMap;
@@ -111,8 +114,8 @@ technique Main
 {
     pass P0
     {
-        VertexShader = compile vs_5_0 MainVS();
-        PixelShader = compile ps_5_0 MainPS();
+        VertexShader = compile VS_50 MainVS();
+        PixelShader = compile PS_50 MainPS();
     }
 }
 ";

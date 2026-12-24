@@ -22,7 +22,7 @@ public sealed class GridRenderModule : IDisposable
     private readonly Effect _shader;
 
     public GridRenderModule(ContentManager content) =>
-        _shader = content.Load<Effect>("Shaders/Editor/Grid");
+        _shader = content.LoadEffect("Shaders/Editor/Grid");
 
     /// <summary>Whether the grid is drawn this frame: edit mode with the grid switched on.</summary>
     public static bool IsVisible => GameSettings.e_enableeditor && GameSettings.e_showgrid;

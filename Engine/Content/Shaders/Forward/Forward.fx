@@ -8,6 +8,7 @@
 
 #define MAXLIGHTS 40
 
+#include "../Common/Platform.fxh"
 #include "../Common/helper.fx"
 #include "../Common/ProbeVolume.fx"
 #include "../Common/Reflections.fx"
@@ -301,7 +302,7 @@ float SunShadow(float3 positionWS, float3 normalWS, float ndotl)
     return 1;
 }
 
-float4 PixelShaderFunction(VertexShaderOutput input) : COLOR
+float4 PixelShaderFunction(VertexShaderOutput input) : SV_Target
 {
     [branch]
     if (ReflectionPass) clip(dot(ClipPlane.xyz, input.PositionWS) + ClipPlane.w);
@@ -483,8 +484,8 @@ technique Default
 {
     pass Pass1
     {
-        VertexShader = compile vs_5_0 VertexShaderFunction();
-        PixelShader = compile ps_5_0 PixelShaderFunction();
+        VertexShader = compile VS_50 VertexShaderFunction();
+        PixelShader = compile PS_50 PixelShaderFunction();
     }
 }
 
@@ -525,7 +526,7 @@ SkyVertexOutput SkyVertexShader(float2 position : POSITION0)
     return output;
 }
 
-float4 SkyPixelShader(SkyVertexOutput input) : COLOR
+float4 SkyPixelShader(SkyVertexOutput input) : SV_Target
 {
     float4 far = mul(float4(input.Ndc, 1, 1), InverseViewProjection);
     float3 direction = normalize(far.xyz / far.w - CameraPositionWS);
@@ -547,7 +548,7 @@ technique PlanarSky
 {
     pass Pass1
     {
-        VertexShader = compile vs_5_0 SkyVertexShader();
-        PixelShader = compile ps_5_0 SkyPixelShader();
+        VertexShader = compile VS_50 SkyVertexShader();
+        PixelShader = compile PS_50 SkyPixelShader();
     }
 }

@@ -28,7 +28,7 @@ namespace Engine.Renderer.RenderModules
 
         public LightmapRenderModule(ContentManager content, string shaderPath)
         {
-            _effect = content.Load<Effect>(shaderPath);
+            _effect = content.LoadEffect(shaderPath);
             _pass = _effect.Techniques["Lightmap"].Passes[0];
             _worldView = _effect.Parameters["WorldView"];
             _worldViewProj = _effect.Parameters["WorldViewProj"];

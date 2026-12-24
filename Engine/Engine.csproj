@@ -15,12 +15,17 @@
     <PackageReference Include="FmodForFoxes" Version="3.2.0" />
     <PackageReference Include="FmodForFoxes.Desktop" Version="3.2.0" />
     <PackageReference Include="LibVLCSharp" Version="3.8.5" />
-    <PackageReference Include="MonoGame.Framework.WindowsDX" Version="3.8.6.1" />
+    <PackageReference Include="MonoGame.Framework.WindowsDX" Version="3.8.6.1" Condition="'$(ObsidianBackend)' == 'DX11'" />
+    <PackageReference Include="MonoGame.Framework.Native" Version="3.8.6.1" Condition="'$(ObsidianBackend)' != 'DX11'" />
+    <PackageReference Include="MonoGame.Runtime.Windows.Vulkan" Version="3.8.6.1" Condition="'$(ObsidianBackend)' == 'Vulkan'" />
+    <PackageReference Include="MonoGame.Runtime.Windows.DX12" Version="3.8.6.1" Condition="'$(ObsidianBackend)' == 'DX12'" />
     <PackageReference Include="MonoGame.Content.Builder.Task" Version="3.8.6.1" />
     <PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.18" />
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Shared with the content pipeline: shaders compiled at run time need their default values read here. -->
+    <Compile Include="..\ContentPipeline\ShaderDefaultsFile.cs" Link="Recources\ShaderDefaultsFile.cs" />
     <InternalsVisibleTo Include="Components" />
     <ProjectReference Include="..\Vista\Vista.csproj" />
     <!-- Content pipeline extension (SkinnedModelProcessor): built before the content build, which
@@ -155,7 +160,16 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </None>
-    <None Update="Content\RenderFeatures\**\*.xnb">
+    <!-- A compiled effect only works on one backend: X.xnb is DirectX 11's, the others carry their platform's name. -->
+    <None Update="Content\RenderFeatures\**\*.xnb;Content\RenderFeatures\**\*.defaults" Condition="'$(ObsidianBackend)' == 'DX11'">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </None>
+    <None Update="Content\RenderFeatures\**\*.DesktopVK.*;Content\RenderFeatures\**\*.WindowsDX12.*" Condition="'$(ObsidianBackend)' == 'DX11'">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+      <CopyToPublishDirectory>Never</CopyToPublishDirectory>
+    </None>
+    <None Update="Content\RenderFeatures\**\*.$(MonoGamePlatform).xnb;Content\RenderFeatures\**\*.$(MonoGamePlatform).defaults" Condition="'$(ObsidianBackend)' != 'DX11'">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </None>

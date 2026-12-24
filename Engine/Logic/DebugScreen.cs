@@ -403,7 +403,7 @@ namespace Engine.Logic
             if (++_profilerCount < ProfilerFrames) return;
 
             _profilerLines.Clear();
-            _profilerLines.Add($"{"scope",-34}{"cpu ms",8}{"gpu ms",8}");
+            _profilerLines.Add($"{"scope",-34}{"cpu ms",8}{(GraphicsBackendInfo.IsDirectX11 ? "gpu ms" : "gpu n/a"),8}");
             for (int i = 0; i < frame.ScopeCount; i++)
             {
                 ScopeSample scope = frame.Scopes[i];

@@ -4,6 +4,7 @@
 //  VARIABLES
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+#include "../Common/Platform.fxh"
 #include "../Common/helper.fx"
 #include "../Common/sdf.fx"
 
@@ -77,7 +78,7 @@ float4 CreateSeededColor(float input)
 		//  BASE FUNCTIONS
 		////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-float4 PixelShaderFunctionVisualizeVolume(VertexShaderOutput input) : COLOR0
+float4 PixelShaderFunctionVisualizeVolume(VertexShaderOutput input) : SV_Target0
 {
 	float3 startPoint = CameraPosition;
 	float3 endPoint = CameraPosition + input.ViewDir;
@@ -115,7 +116,7 @@ float4 PixelShaderFunctionVisualizeVolume(VertexShaderOutput input) : COLOR0
 	return float4(0,0,0, 1);
 }
 
-float4 PixelShaderFunctionVisualizeVolume2(VertexShaderOutput input) : COLOR0
+float4 PixelShaderFunctionVisualizeVolume2(VertexShaderOutput input) : SV_Target0
 {
 	float3 startPoint = CameraPosition;
 	float3 endPoint = CameraPosition + input.ViewDir;
@@ -148,7 +149,7 @@ float4 PixelShaderFunctionVisualizeVolume2(VertexShaderOutput input) : COLOR0
 	return float4(0,0,0, 1);
 }
 
-float4 PixelShaderFunctionDrawShadow(VertexShaderOutput input) : COLOR0
+float4 PixelShaderFunctionDrawShadow(VertexShaderOutput input) : SV_Target0
 {
 	int3 texCoordInt = int3(input.Position.xy, 0);
 
@@ -230,7 +231,7 @@ float RayCast(float3 a, float3 b, float3 c, float3 origin, float3 dir)
 	return 0.0f;
 }
 
-float4 PixelShaderFunctionGenerateSDF(VertexShaderOutput input) : COLOR0
+float4 PixelShaderFunctionGenerateSDF(VertexShaderOutput input) : SV_Target0
 {
 	//Generate SDFs
 	float2 pixel = input.Position.xy;
@@ -333,8 +334,8 @@ technique Volume
 {
     pass Pass1
     {
-        VertexShader = compile vs_5_0 VertexShaderFunction();
-        PixelShader = compile ps_5_0 PixelShaderFunctionVisualizeVolume();
+        VertexShader = compile VS_50 VertexShaderFunction();
+        PixelShader = compile PS_50 PixelShaderFunctionVisualizeVolume();
     }
 }
 
@@ -342,8 +343,8 @@ technique Distance
 {
 	pass Pass1
 	{
-		VertexShader = compile vs_5_0 VertexShaderFunction();
-		PixelShader = compile ps_5_0 PixelShaderFunctionDrawShadow();
+		VertexShader = compile VS_50 VertexShaderFunction();
+		PixelShader = compile PS_50 PixelShaderFunctionDrawShadow();
 	}
 }
 
@@ -351,8 +352,8 @@ technique GenerateSDF
 {
 	pass Pass1
 	{
-		VertexShader = compile vs_5_0 VertexShaderFunction();
-		PixelShader = compile ps_5_0 PixelShaderFunctionGenerateSDF();
+		VertexShader = compile VS_50 VertexShaderFunction();
+		PixelShader = compile PS_50 PixelShaderFunctionGenerateSDF();
 	}
 }
 

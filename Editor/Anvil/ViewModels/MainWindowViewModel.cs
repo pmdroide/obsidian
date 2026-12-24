@@ -106,7 +106,7 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty] private string _projectName = Engine.Recources.GameInfo.Read().WindowTitle;
     [ObservableProperty] private string _sceneName = "SampleScene";
     [ObservableProperty] private string _platform = "PC, Mac & Linux";
-    [ObservableProperty] private string _graphicsApi = "DX11";
+    [ObservableProperty] private string _graphicsApi = Engine.Recources.GraphicsBackendInfo.Name;
     [ObservableProperty] private int _fps = 60;
 
     [ObservableProperty]

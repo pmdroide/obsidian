@@ -5,6 +5,7 @@
 //  VARIABLES
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+#include "../Common/Platform.fxh"
 #include "../Common/helper.fx"
 
 float4x4 ViewProjection;
@@ -111,8 +112,8 @@ struct VertexShaderOutput
 
 struct PixelShaderOutput
 {
-    float4 Diffuse : COLOR0;
-    float4 Specular : COLOR1;
+    float4 Diffuse : SV_Target0;
+    float4 Specular : SV_Target1;
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -348,8 +349,8 @@ technique Unshadowed
 {
     pass Pass1
     {
-        VertexShader = compile vs_5_0 VertexShaderFunction();
-        PixelShader = compile ps_5_0 PixelShaderUnshadowedFunction();
+        VertexShader = compile VS_50 VertexShaderFunction();
+        PixelShader = compile PS_50 PixelShaderUnshadowedFunction();
     }
 }
 
@@ -357,7 +358,7 @@ technique Shadowed
 {
     pass Pass1
     {
-        VertexShader = compile vs_5_0 VertexShaderFunction();
-        PixelShader = compile ps_5_0 PixelShaderShadowedFunction();
+        VertexShader = compile VS_50 VertexShaderFunction();
+        PixelShader = compile PS_50 PixelShaderShadowedFunction();
     }
 }

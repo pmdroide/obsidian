@@ -4,6 +4,7 @@
 //  VARIABLES
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+#include "../Common/Platform.fxh"
 #include "../Common/helper.fx"
 #include "../Common/sdf.fx"
 #include "../Common/clouds.fx"
@@ -115,16 +116,16 @@ struct VertexShaderOutput
 
 struct PixelShaderOutput
 {
-    float4 Diffuse : COLOR0;
-    float4 Specular : COLOR1;
+    float4 Diffuse : SV_Target0;
+    float4 Specular : SV_Target1;
 };
 
 //The main view's environment pass also keeps its indirect diffuse (rgb) and ambient occlusion (a) for the debug views
 struct PixelShaderOutputIndirect
 {
-    float4 Diffuse : COLOR0;
-    float4 Specular : COLOR1;
-    float4 Indirect : COLOR2;
+    float4 Diffuse : SV_Target0;
+    float4 Specular : SV_Target1;
+    float4 Indirect : SV_Target2;
 };
 
 
@@ -487,8 +488,8 @@ technique Basic
 {
     pass Pass1
     {
-        VertexShader = compile vs_5_0 VertexShaderFunction();
-        PixelShader = compile ps_5_0 PixelShaderFunctionBasic();
+        VertexShader = compile VS_50 VertexShaderFunction();
+        PixelShader = compile PS_50 PixelShaderFunctionBasic();
     }
 }
 
@@ -496,8 +497,8 @@ technique Sky
 {
 	pass Pass1
 	{
-		VertexShader = compile vs_5_0 VertexShaderFunction();
-		PixelShader = compile ps_5_0 PixelShaderFunctionSky();
+		VertexShader = compile VS_50 VertexShaderFunction();
+		PixelShader = compile PS_50 PixelShaderFunctionSky();
 	}
 }
 

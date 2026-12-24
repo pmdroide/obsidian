@@ -3,6 +3,7 @@
 // HDR Deferred Composition + True Froxel Volumetric Fog
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+#include "../Common/Platform.fxh"
 #include "../Common/helper.fx"
 #include "../Common/FroxelFog.fx"
 
@@ -138,7 +139,7 @@ VertexShaderOutput VertexShaderFunction(VertexShaderInput input, uint id : SV_VE
 // PIXEL SHADER
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-float4 PixelShaderFunction(VertexShaderOutput input) : COLOR0
+float4 PixelShaderFunction(VertexShaderOutput input) : SV_Target0
 {
     int3 texCoordInt =
         int3(input.Position.xy, 0);
@@ -262,10 +263,10 @@ technique TechniqueLinear
     pass Pass1
     {
         VertexShader =
-            compile vs_4_0 VertexShaderFunction();
+            compile VS_40 VertexShaderFunction();
 
         PixelShader =
-            compile ps_4_0 PixelShaderFunction();
+            compile PS_40 PixelShaderFunction();
     }
 }
 
@@ -274,9 +275,9 @@ technique TechniqueNonLinear
     pass Pass1
     {
         VertexShader =
-            compile vs_4_0 VertexShaderFunction();
+            compile VS_40 VertexShaderFunction();
 
         PixelShader =
-            compile ps_4_0 PixelShaderFunction();
+            compile PS_40 PixelShaderFunction();
     }
 }

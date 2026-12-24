@@ -75,18 +75,20 @@ namespace Engine.Recources
             public static Options ForThisCheckout()
             {
                 string root = AssetImporter.LocateEngineContentRoot();
-                var outputs = new List<string>
+                var outputs = new List<string> { Path.Combine(AppContext.BaseDirectory, "Content") };
+                foreach (string platform in GraphicsBackendInfo.AllContentPlatforms)
                 {
-                    Path.Combine(root, "bin", "Windows"),
-                    Path.Combine(root, "bin", "Windows", "Content"),
-                    Path.Combine(AppContext.BaseDirectory, "Content"),
-                };
+                    outputs.Add(Path.Combine(root, "bin", platform));
+                    outputs.Add(Path.Combine(root, "bin", platform, "Content"));
+                }
                 // The standalone engine's own output (Engine/bin/<config>/<framework>/Content).
                 string engineBin = Path.Combine(Path.GetDirectoryName(root) ?? root, "bin");
-                if (Directory.Exists(engineBin))
-                    foreach (string config in Directory.GetDirectories(engineBin))
-                        foreach (string framework in Directory.GetDirectories(config))
-                            outputs.Add(Path.Combine(framework, "Content"));
+                // Other backends build into bin/<backend>/<config>/<framework>.
+                foreach (string bin in new[] { engineBin, Path.Combine(engineBin, "Vulkan"), Path.Combine(engineBin, "DX12") })
+                    if (Directory.Exists(bin))
+                        foreach (string config in Directory.GetDirectories(bin))
+                            foreach (string framework in Directory.GetDirectories(config))
+                                outputs.Add(Path.Combine(framework, "Content"));
                 return new Options { ContentRoot = root, OutputRoots = outputs };
             }
         }

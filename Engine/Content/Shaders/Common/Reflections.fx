@@ -2,6 +2,8 @@
 // Reflection Probe components (box projected, priority blended, normalised), the split-sum BRDF lookup.
 // Shared by the environment pass and the forward pass. Include ProbeVolume.fx first (CaptureSH*).
 
+#include "Platform.fxh"
+
 TextureCube ReflectionCubeMap;
 SamplerState ReflectionCubeMapSampler
 {
@@ -119,7 +121,7 @@ float3 SampleReflections(float3 positionWS, float3 r, float3 normal, float rough
             //Box projection: where the reflection ray leaves the box, seen from the capture point
             float3 d = mul(float4(r, 0), ProbeWorldToBox[i]).xyz;
             bool3 moving = abs(d) > 1e-5f;
-            float3 planes = moving ? (sign(d) - p) / (moving ? d : 1) : 1e10;
+            float3 planes = SELECT(moving, (sign(d) - p) / SELECT(moving, d, 1), 1e10);
             float t = min(planes.x, min(planes.y, planes.z));
             float3 hit = p + d * max(t, 0);
             float3 local = hit - ProbeCaptureBox[i].xyz;

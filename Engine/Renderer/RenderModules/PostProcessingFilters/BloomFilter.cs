@@ -230,7 +230,7 @@ namespace Engine.Renderer.RenderModules.PostProcessingFilters
         public void Load( ContentManager content)
         {
             //Load the shader parameters and passes for cheap and easy access
-            _bloomEffect = content.Load<Effect>("Shaders/BloomFilter/Bloom");
+            _bloomEffect = content.LoadEffect("Shaders/BloomFilter/Bloom");
             _bloomInverseResolutionParameter = _bloomEffect.Parameters["InverseResolution"];
             _bloomRadiusParameter = _bloomEffect.Parameters["Radius"];
             _bloomStrengthParameter = _bloomEffect.Parameters["Strength"];

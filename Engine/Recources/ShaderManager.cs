@@ -101,7 +101,7 @@ namespace Engine.Recources
                 StartInfo =
                 {
                     FileName = mgcbPathExe,
-                    Arguments = "/importer:EffectImporter /processor:EffectProcessor /processorParam:DebugMode=Auto /build:"+name+".fx",
+                    Arguments = "/platform:" + GraphicsBackendInfo.ContentPlatform + " /importer:EffectImporter /processor:EffectProcessor /processorParam:DebugMode=Auto /build:"+name+".fx",
                     CreateNoWindow = true,
                     WorkingDirectory = contentBuiltPath,
                     UseShellExecute = false,
@@ -126,11 +126,13 @@ namespace Engine.Recources
                 string movePath = contentExecutablePath + name + ".xnb";
                 File.Copy(builtPath, movePath, true);
                 File.Delete(builtPath);
+                Obsidian.Shaders.ShaderDefaultsFile.Write(Path.ChangeExtension(movePath, ".defaults"),
+                    Obsidian.Shaders.ShaderDefaultsFile.Read(contentBuiltPath + "/" + name + ".fx"));
 
                 ContentManager newTemp = new ContentManager(TempContent.ServiceProvider, TempContent.RootDirectory);
                
                 shaderDefinition.Effect.Dispose();
-                shaderDefinition.Effect = newTemp.Load<Effect>(shaderDefinition.Path);
+                shaderDefinition.Effect = newTemp.LoadEffect(shaderDefinition.Path);
 
                 shaderDefinition.HasChanged = true;
 
@@ -177,7 +179,7 @@ namespace Engine.Recources
 
             if(!match)
             {
-                ShaderCollection.Add(new ShaderDefinition(Content.Load<Effect>(path), path, contentBuiltPath + path.ToLower() + ".fx"));
+                ShaderCollection.Add(new ShaderDefinition(Content.LoadEffect(path), path, contentBuiltPath + path.ToLower() + ".fx"));
 
                 return ShaderCollection.Count - 1;
             }

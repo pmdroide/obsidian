@@ -1,3 +1,4 @@
+using Engine.Recources;
 using Engine.Components;
 using Engine.Entities;
 using Engine.Particles;
@@ -92,7 +93,7 @@ public sealed class ParticleRenderModule : IDisposable
     }
 
     public ParticleRenderModule(ContentManager content) =>
-        _shader = content.Load<Effect>("Shaders/Forward/Particles");
+        _shader = content.LoadEffect("Shaders/Forward/Particles");
 
     /// <summary>Particles drawn last frame, for stats and tests.</summary>
     public int LastParticleCount { get; private set; }

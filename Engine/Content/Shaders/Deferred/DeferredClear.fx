@@ -1,6 +1,8 @@
 ﻿////////////////////////////////////////////////////////////////////////////////////////////////////////////
 //  STRUCT DEFINITIONS
 
+#include "../Common/Platform.fxh"
+
 struct VertexShaderInput
 {
 	float2 Position : POSITION0;
@@ -38,7 +40,7 @@ technique Base
 	pass Pass1
 	{
 
-		VertexShader = compile vs_4_0 VertexShaderFunction();
-		PixelShader = compile ps_5_0 BasePixelShaderFunction();
+		VertexShader = compile VS_40 VertexShaderFunction();
+		PixelShader = compile PS_50 BasePixelShaderFunction();
 	}
 }

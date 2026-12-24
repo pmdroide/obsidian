@@ -1,5 +1,17 @@
 # Changelog
 
+## Changed: ready for Vulkan and DirectX 12 (2026-12-24)
+
+Phase 2 of `Docs/Research/MonoGameUpgrade/PLAN.md`. The game still runs on DirectX 11 only, and looks the same.
+
+- Build property `ObsidianBackend` (`DX11`, `Vulkan`, `DX12`) chooses the MonoGame packages and content platform.
+- Shaders use macros from `Common/Platform.fxh`; shader default values are written to `.defaults` files and set on load where MonoGame loses them. New render features start from the same macros.
+- Window handle, window icon, GPU timers and loading from absolute folders no longer assume DirectX 11 and Windows Forms.
+- Checks: parsed shader defaults equal what MonoGame loads on DirectX 11.
+- Versions: Obsidian 1.38.1, Editor 1.28.1.
+
+- Claude
+
 ## Changed: MonoGame 3.8.6.1 (2026-12-24)
 
 Phase 1 of `Docs/Research/MonoGameUpgrade/PLAN.md`. Still DirectX 11.

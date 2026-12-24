@@ -392,7 +392,7 @@ namespace Engine.Renderer.RenderModules
         
         public void Load(ContentManager content, string shaderPath)
         {
-            _deferredEnvironmentShader = content.Load<Effect>(shaderPath);
+            _deferredEnvironmentShader = content.LoadEffect(shaderPath);
 
         }
 

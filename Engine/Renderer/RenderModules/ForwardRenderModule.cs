@@ -112,7 +112,7 @@ namespace Engine.Renderer.RenderModules
 
         public void Load(ContentManager content, string shaderPath)
         {
-            _shader = content.Load<Effect>(shaderPath);
+            _shader = content.LoadEffect(shaderPath);
         }
 
         /// <summary>Draws the forward shaded materials into <paramref name="output"/> (its depth must hold the opaque scene).</summary>

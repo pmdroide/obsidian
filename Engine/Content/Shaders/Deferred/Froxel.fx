@@ -17,6 +17,7 @@
 // DeferredCompose.fx samples the prefix before a pixel's slice and integrates the partial slice up to it.
 // ===================================================================================
 
+#include "../Common/Platform.fxh"
 #include "../Common/helper.fx"
 
 #define PI 3.14159265
@@ -376,7 +377,7 @@ float ProbeVisibility(float3 toPoint, float3 distPos, float3 distNeg)
     float d = length(toPoint);
     if (d < 0.0001f) return 1;
     float3 dir = toPoint / d;
-    float3 axisDistance = max(dir >= 0 ? distPos : distNeg, 0.0001f);
+    float3 axisDistance = max(SELECT(dir >= 0, distPos, distNeg), 0.0001f);
     float free = 1.0f / max(dot(dir * dir, 1.0f / axisDistance), 0.000001f);
     if (d <= free) return 1;
     float ratio = free / d;
@@ -455,7 +456,7 @@ VertexShaderOutput FullscreenVS(VertexShaderInput input)
 // ----------------------------------------------------------------------------------
 // PASS 1 — medium per froxel, evaluated at a jittered point inside the cell
 // ----------------------------------------------------------------------------------
-float4 PixelShaderBuildFroxels(VertexShaderOutput input) : COLOR0
+float4 PixelShaderBuildFroxels(VertexShaderOutput input) : SV_Target0
 {
     int3 froxel = AtlasCoordinate(input.Position.xy);
     int fz = froxel.z;
@@ -562,7 +563,7 @@ bool PreviousFroxelCoordinate(float3 worldPosition, out float2 previousUV, out f
     return true;
 }
 
-float4 PixelShaderResolveFroxels(VertexShaderOutput input) : COLOR0
+float4 PixelShaderResolveFroxels(VertexShaderOutput input) : SV_Target0
 {
     int3 froxel = AtlasCoordinate(input.Position.xy);
     int2 pixel = AtlasPixel(froxel);
@@ -609,7 +610,7 @@ float4 PixelShaderResolveFroxels(VertexShaderOutput input) : COLOR0
 // ----------------------------------------------------------------------------------
 // PASS 3 — one segment per froxel: its slice's view-Z range along this column's ray, in metres.
 // ----------------------------------------------------------------------------------
-float4 PixelShaderSeedTransport(VertexShaderOutput input) : COLOR0
+float4 PixelShaderSeedTransport(VertexShaderOutput input) : SV_Target0
 {
     int3 froxel = AtlasCoordinate(input.Position.xy);
     float2 screenUV = (float2(froxel.xy) + 0.5) / GridDimensions.xy;
@@ -622,7 +623,7 @@ float4 PixelShaderSeedTransport(VertexShaderOutput input) : COLOR0
 // PASS 4 — prefix scan step (Hillis-Steele): combine with the prefix ScanStride slices nearer.
 // After strides 1, 2, 4 .. Nz/2, texel k holds the transport from the camera to SliceDepth(k + 1).
 // ----------------------------------------------------------------------------------
-float4 PixelShaderScanTransport(VertexShaderOutput input) : COLOR0
+float4 PixelShaderScanTransport(VertexShaderOutput input) : SV_Target0
 {
     int3 froxel = AtlasCoordinate(input.Position.xy);
     int2 pixel = AtlasPixel(froxel);
@@ -637,8 +638,8 @@ technique BuildFroxels
 {
     pass Pass1
     {
-        VertexShader = compile vs_4_0 FullscreenVS();
-        PixelShader = compile ps_4_0 PixelShaderBuildFroxels();
+        VertexShader = compile VS_40 FullscreenVS();
+        PixelShader = compile PS_40 PixelShaderBuildFroxels();
     }
 }
 
@@ -646,8 +647,8 @@ technique ResolveFroxels
 {
     pass Pass1
     {
-        VertexShader = compile vs_4_0 FullscreenVS();
-        PixelShader = compile ps_4_0 PixelShaderResolveFroxels();
+        VertexShader = compile VS_40 FullscreenVS();
+        PixelShader = compile PS_40 PixelShaderResolveFroxels();
     }
 }
 
@@ -655,8 +656,8 @@ technique SeedTransport
 {
     pass Pass1
     {
-        VertexShader = compile vs_4_0 FullscreenVS();
-        PixelShader = compile ps_4_0 PixelShaderSeedTransport();
+        VertexShader = compile VS_40 FullscreenVS();
+        PixelShader = compile PS_40 PixelShaderSeedTransport();
     }
 }
 
@@ -664,7 +665,7 @@ technique ScanTransport
 {
     pass Pass1
     {
-        VertexShader = compile vs_4_0 FullscreenVS();
-        PixelShader = compile ps_4_0 PixelShaderScanTransport();
+        VertexShader = compile VS_40 FullscreenVS();
+        PixelShader = compile PS_40 PixelShaderScanTransport();
     }
 }

@@ -1,4 +1,6 @@
-﻿
+﻿#include "../Common/Platform.fxh"
+
+
 //Depth Reconstruction from linear depth buffer, TheKosmonaut 2016
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -73,7 +75,7 @@ float TransformDepth(float depth, matrix trafoMatrix)
 		//  Main function
 		////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-float PixelShaderFunction(VertexShaderOutput input) : DEPTH
+float PixelShaderFunction(VertexShaderOutput input) : SV_Depth
 {
 	float2 texCoord = float2(input.TexCoord);
 
@@ -90,8 +92,8 @@ technique RestoreDepth
 {
 	pass Pass1
 	{
-		VertexShader = compile vs_5_0 VertexShaderFunction();
-		PixelShader = compile ps_5_0 PixelShaderFunction();
+		VertexShader = compile VS_50 VertexShaderFunction();
+		PixelShader = compile PS_50 PixelShaderFunction();
 	}
 }
 

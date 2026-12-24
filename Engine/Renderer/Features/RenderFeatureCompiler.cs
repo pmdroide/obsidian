@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using Engine.Recources;
+using Obsidian.Shaders;
 
 namespace Engine.Renderer.Features
 {
@@ -40,7 +41,7 @@ namespace Engine.Renderer.Features
                 string intermediateDir = Path.Combine(temp, "obj");
                 var (exe, prefix) = AssetImporter.LocateMgcb();
                 string args = prefix
-                              + "/platform:Windows /profile:HiDef"
+                              + "/platform:" + GraphicsBackendInfo.ContentPlatform + " /profile:HiDef"
                               + " /workingDir:" + AssetImporter.EscapeArg(sourceContentRoot)
                               + " /outputDir:" + AssetImporter.EscapeArg(outputDir)
                               + " /intermediateDir:" + AssetImporter.EscapeArg(intermediateDir)
@@ -78,8 +79,14 @@ namespace Engine.Renderer.Features
                 if (process.ExitCode != 0 || !File.Exists(built))
                     return new Result { Error = ExtractErrors(log, sourceContentRoot) };
 
-                File.Copy(built, CompiledPath(sourceContentRoot, shaderRelPath), overwrite: true);
+                string compiled = CompiledPath(sourceContentRoot, shaderRelPath);
+                ShaderDefaultsFile.Write(DefaultsPath(compiled), ShaderDefaultsFile.Read(sourceFile));
+                File.Copy(built, compiled, overwrite: true);
                 return new Result { Success = true };
+            }
+            catch (InvalidDataException ex) // a default value that can't be read
+            {
+                return new Result { Error = ExtractErrors(ex.Message, sourceContentRoot) };
             }
             catch (Exception ex)
             {
@@ -91,9 +98,17 @@ namespace Engine.Renderer.Features
             }
         }
 
+        /// <summary>The default values file that goes with a compiled .xnb (see <see cref="ShaderDefaults"/>).</summary>
+        public static string DefaultsPath(string compiledPath) => Path.ChangeExtension(compiledPath, ShaderDefaultsFile.Extension);
+
         /// <summary>Absolute path of the compiled .xnb for a Content-relative .fx under <paramref name="contentRoot"/>.</summary>
+        /// <remarks>An effect only works on one backend: DirectX 11 has X.xnb, the others X.&lt;platform&gt;.xnb.</remarks>
         public static string CompiledPath(string contentRoot, string shaderRelPath) =>
-            Path.Combine(contentRoot, Path.ChangeExtension(shaderRelPath, ".xnb").Replace('/', Path.DirectorySeparatorChar));
+            CompiledPath(contentRoot, shaderRelPath, GraphicsBackendInfo.ContentPlatform);
+
+        public static string CompiledPath(string contentRoot, string shaderRelPath, string platform) =>
+            Path.Combine(contentRoot, Path.ChangeExtension(shaderRelPath, platform == "Windows" ? ".xnb" : "." + platform + ".xnb")
+                .Replace('/', Path.DirectorySeparatorChar));
 
         // "C:/.../Engine/Content/RenderFeatures/X.fx(12,5): error X3004: ..." -> "RenderFeatures/X.fx(12,5): error X3004: ..."
         private static string ExtractErrors(string log, string contentRoot)

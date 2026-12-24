@@ -11,6 +11,7 @@ matrix ViewProjection;
 float4 ColorId = float4(0.8f, 0.8f, 0.8f, 1);
 float OutlineSize = 0.4f;
 
+#include "../Common/Platform.fxh"
 #include "../Common/FoliageWind.fx"
 
 // Clip position of a vertex, swaying with the Foliage Wind component (no flutter: this pass has no UVs).
@@ -110,8 +111,8 @@ technique DrawId
 {
     pass Pass1
     {
-        VertexShader = compile vs_4_0 DrawBasic_VertexShader();
-        PixelShader = compile ps_4_0 Id_PixelShader();
+        VertexShader = compile VS_40 DrawBasic_VertexShader();
+        PixelShader = compile PS_40 Id_PixelShader();
     }
 }
 
@@ -119,7 +120,7 @@ technique DrawOutline
 {
     pass Pass1
     {
-        VertexShader = compile vs_4_0 DrawOutline_VertexShader();
-        PixelShader = compile ps_4_0 Outline_PixelShader();
+        VertexShader = compile VS_40 DrawOutline_VertexShader();
+        PixelShader = compile PS_40 Outline_PixelShader();
     }
 }

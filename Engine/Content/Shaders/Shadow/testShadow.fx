@@ -1,4 +1,6 @@
-﻿
+﻿#include "../Common/Platform.fxh"
+
+
 float4x4 CurrentToPrevious;
 
 
@@ -97,7 +99,7 @@ technique TAA
 {
     pass Pass1
     {
-        VertexShader = compile vs_4_0 VertexShaderFunction();
-        PixelShader = compile ps_5_0 PixelShaderFunction();
+        VertexShader = compile VS_40 VertexShaderFunction();
+        PixelShader = compile PS_50 PixelShaderFunction();
     }
 }

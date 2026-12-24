@@ -1,3 +1,4 @@
+using Engine.Recources;
 using System;
 using Engine.Renderer.Helper;
 using Engine.Renderer.RenderModules.Default;
@@ -54,7 +55,7 @@ namespace Engine.Renderer.RenderModules
 
         public void Load(ContentManager content, string shaderPath)
         {
-            _shader = content.Load<Effect>(shaderPath);
+            _shader = content.LoadEffect(shaderPath);
 
         }
 

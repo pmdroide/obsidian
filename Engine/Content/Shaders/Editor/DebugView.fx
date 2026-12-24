@@ -1,6 +1,8 @@
 // Debug views of the Source 2 look buffers (Renderer.RenderModes IndirectDiffuse / AmbientOcclusion / ShadowCascades),
 // drawn full screen by Renderer.DrawDebugChannel. See Docs/markdown/Source2_Look.md.
 
+#include "../Common/Platform.fxh"
+
 Texture2D InputTexture;
 Texture2D DepthMap; //linear G-buffer depth, view Z / FarClip
 
@@ -69,8 +71,8 @@ technique Color
 {
     pass Pass1
     {
-        VertexShader = compile vs_4_0 VertexShaderFunction();
-        PixelShader = compile ps_4_0 ColorPS();
+        VertexShader = compile VS_40 VertexShaderFunction();
+        PixelShader = compile PS_40 ColorPS();
     }
 }
 
@@ -78,8 +80,8 @@ technique Alpha
 {
     pass Pass1
     {
-        VertexShader = compile vs_4_0 VertexShaderFunction();
-        PixelShader = compile ps_4_0 AlphaPS();
+        VertexShader = compile VS_40 VertexShaderFunction();
+        PixelShader = compile PS_40 AlphaPS();
     }
 }
 
@@ -87,7 +89,7 @@ technique Cascades
 {
     pass Pass1
     {
-        VertexShader = compile vs_4_0 VertexShaderFunction();
-        PixelShader = compile ps_4_0 CascadePS();
+        VertexShader = compile VS_40 VertexShaderFunction();
+        PixelShader = compile PS_40 CascadePS();
     }
 }

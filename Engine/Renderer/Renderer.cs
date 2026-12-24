@@ -296,10 +296,10 @@ namespace Engine.Renderer
             _autoExposureFilter = new AutoExposureFilter(content, "Shaders/PostProcessing/AutoExposure");
 
             _lut = content.Load<Texture2D>("Shaders/PostProcessing/lut");
-            _debugViewEffect = content.Load<Effect>("Shaders/Editor/DebugView");
+            _debugViewEffect = content.LoadEffect("Shaders/Editor/DebugView");
             _environmentPrefilter = new EnvironmentPrefilter(content);
-            _fxaaEffect = content.Load<Effect>("Shaders/PostProcessing/Fxaa");
-            _retinaBurnEffect = content.Load<Effect>("Shaders/PostProcessing/RetinaBurn");
+            _fxaaEffect = content.LoadEffect("Shaders/PostProcessing/Fxaa");
+            _retinaBurnEffect = content.LoadEffect("Shaders/PostProcessing/RetinaBurn");
         }
 
         /// <summary>
