@@ -118,7 +118,7 @@ namespace Engine.Recources
 
         public static readonly Effect ScreenSpaceEffect = Globals.content.LoadEffect("Shaders/ScreenSpace/ScreenSpaceAO");
 
-        public static readonly EffectParameter ScreenSpaceEffectParameter_SSAOMap = ScreenSpaceEffect.Parameters["SSAOMap"];
+        public static readonly TextureParameter ScreenSpaceEffectParameter_SSAOMap = new(ScreenSpaceEffect, "SSAOMap");
         public static readonly EffectParameter ScreenSpaceEffectParameter_NormalMap = ScreenSpaceEffect.Parameters["NormalMap"];
         public static readonly EffectParameter ScreenSpaceEffectParameter_DepthMap = ScreenSpaceEffect.Parameters["DepthMap"];
         public static readonly EffectParameter ScreenSpaceEffectParameter_CameraPosition = ScreenSpaceEffect.Parameters["CameraPosition"];

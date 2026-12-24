@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using Engine.Editor;
 using Microsoft.Xna.Framework;
@@ -28,7 +29,7 @@ namespace Engine.Recources
         }
 
         /// <summary>The values built with an effect; empty when it has no file.</summary>
-        internal static Dictionary<string, float[]> Read(string contentRoot, string asset)
+        internal static Dictionary<string, ShaderDefaultsFile.Default> Read(string contentRoot, string asset)
         {
             string path = Path.Combine(contentRoot, asset + ShaderDefaultsFile.Extension);
             try
@@ -39,16 +40,22 @@ namespace Engine.Recources
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
                 EditorBridge.Log($"ShaderDefaults: no default values for '{asset}': {e.Message}");
-                return new Dictionary<string, float[]>();
+                return new Dictionary<string, ShaderDefaultsFile.Default>();
             }
         }
 
-        private static void Apply(Effect effect, Dictionary<string, float[]> defaults)
+        // MonoGame's Vulkan effects call a bool an int, and SetValue(bool) then throws. There is no public way
+        // to say otherwise; the value is stored as an int either way.
+        private static readonly PropertyInfo ParameterType = typeof(EffectParameter).GetProperty(nameof(EffectParameter.ParameterType));
+
+        private static void Apply(Effect effect, Dictionary<string, ShaderDefaultsFile.Default> defaults)
         {
-            foreach ((string name, float[] values) in defaults)
+            foreach ((string name, (float[] values, bool isBool)) in defaults)
             {
                 EffectParameter parameter = effect.Parameters[name];
                 if (parameter == null) continue; // compiled out
+                if (isBool && parameter.ParameterType == EffectParameterType.Int32)
+                    ParameterType.SetValue(parameter, EffectParameterType.Bool);
                 if (parameter.Elements.Count == 0) Set(parameter, values, 0);
                 else
                 {

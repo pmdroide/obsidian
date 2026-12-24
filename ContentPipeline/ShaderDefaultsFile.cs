@@ -21,16 +21,22 @@ namespace Obsidian.Shaders
 
         private static readonly Regex Declaration = new Regex(
             @"^\s*(?:(?:uniform|extern|shared|const|row_major|column_major)\s+)*" +
-            @"(?<type>(?:float|half|double|min16float|int|uint|bool)(?:[1-4](?:x[1-4])?)?|matrix)\s+(?<rest>[^(]*=.*)$",
+            @"(?<type>(?:float|half|double|min16float|int|uint|bool)(?:[1-4](?:x[1-4])?)?|matrix)\s+(?<rest>[^(=]*(?:=.*)?)$",
             RegexOptions.Singleline);
 
         private static readonly Regex Declarator = new Regex(
-            @"^\s*(?<name>\w+)\s*(?:\[\s*(?<array>\w*)\s*\])?\s*(?::\s*[\w()]+\s*)?(?:=\s*(?<value>.+?))?\s*$",
+            @"^\s*(?<name>\w+)\s*(?:\[\s*(?<array>[^\]]*?)\s*\])?\s*(?::\s*[\w()]+\s*)?(?:=\s*(?<value>.+?))?\s*$",
             RegexOptions.Singleline);
 
-        /// <summary>Parameter name to its values, row by row and element by element. Parameters that are all 0 are left out.</summary>
+        /// <summary>A parameter's default: its values row by row and element by element.</summary>
+        public readonly record struct Default(float[] Values, bool IsBool);
+
+        /// <summary>
+        /// Parameter name to its default. Parameters that are all 0 are left out, but every <c>bool</c> is listed:
+        /// Vulkan loads a bool as an int, so the engine has to be told which they are.
+        /// </summary>
         /// <exception cref="InvalidDataException">A default value this cannot read; the message names the file and line.</exception>
-        public static Dictionary<string, float[]> Read(string shaderFile)
+        public static Dictionary<string, Default> Read(string shaderFile)
         {
             var text = new StringBuilder();
             var lines = new List<(string File, int Line)>(); // where each line of the text came from
@@ -38,20 +44,24 @@ namespace Obsidian.Shaders
             return Parse(text.ToString(), lines);
         }
 
-        public static void Write(string path, Dictionary<string, float[]> defaults) =>
+        // One line a parameter: "Name 1 0.5", or "bool Name 1".
+        public static void Write(string path, Dictionary<string, Default> defaults) =>
             File.WriteAllLines(path, defaults.OrderBy(d => d.Key, StringComparer.Ordinal)
-                .Select(d => d.Key + " " + string.Join(" ", d.Value.Select(v => v.ToString("R", CultureInfo.InvariantCulture)))));
+                .Select(d => (d.Value.IsBool ? "bool " : "") + d.Key + " " +
+                             string.Join(" ", d.Value.Values.Select(v => v.ToString("R", CultureInfo.InvariantCulture)))));
 
-        public static Dictionary<string, float[]> Load(Stream stream)
+        public static Dictionary<string, Default> Load(Stream stream)
         {
-            var result = new Dictionary<string, float[]>(StringComparer.Ordinal);
+            var result = new Dictionary<string, Default>(StringComparer.Ordinal);
             using var reader = new StreamReader(stream);
             string line;
             while ((line = reader.ReadLine()) != null)
             {
                 string[] parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                if (parts.Length > 1)
-                    result[parts[0]] = parts.Skip(1).Select(p => float.Parse(p, CultureInfo.InvariantCulture)).ToArray();
+                bool isBool = parts.Length > 0 && parts[0] == "bool";
+                int name = isBool ? 1 : 0;
+                if (parts.Length > name + 1)
+                    result[parts[name]] = new Default(parts.Skip(name + 1).Select(p => float.Parse(p, CultureInfo.InvariantCulture)).ToArray(), isBool);
             }
             return result;
         }
@@ -80,9 +90,9 @@ namespace Obsidian.Shaders
             }
         }
 
-        private static Dictionary<string, float[]> Parse(string text, List<(string File, int Line)> lines)
+        private static Dictionary<string, Default> Parse(string text, List<(string File, int Line)> lines)
         {
-            var result = new Dictionary<string, float[]>(StringComparer.Ordinal);
+            var result = new Dictionary<string, Default>(StringComparer.Ordinal);
             var statement = new StringBuilder();
             int parentheses = 0, line = 0, start = 0;
             bool assigns = false;
@@ -130,7 +140,7 @@ namespace Obsidian.Shaders
             return result;
         }
 
-        private static void Read(string statement, (string File, int Line) at, Dictionary<string, float[]> result)
+        private static void Read(string statement, (string File, int Line) at, Dictionary<string, Default> result)
         {
             Match declaration = Declaration.Match(statement);
             if (!declaration.Success) return;
@@ -144,7 +154,12 @@ namespace Obsidian.Shaders
             foreach (string part in SplitAtCommas(declaration.Groups["rest"].Value))
             {
                 Match declarator = Declarator.Match(part);
-                if (declarator.Success && !declarator.Groups["value"].Success) continue;
+                if (!declarator.Success && !part.Contains('=')) continue; // no default
+                if (declarator.Success && !declarator.Groups["value"].Success)
+                {
+                    if (type == "bool") result[declarator.Groups["name"].Value] = new Default(new float[1], true);
+                    continue;
+                }
                 string name = declarator.Success ? declarator.Groups["name"].Value : part.Trim();
                 var values = new List<float>();
                 bool array = declarator.Success && declarator.Groups["array"].Success;
@@ -159,7 +174,7 @@ namespace Obsidian.Shaders
                 if (!readable)
                     throw new InvalidDataException($"{at.File}({at.Line},1): error : the default value of shader parameter " +
                         $"'{name}' cannot be read. Use plain numbers, such as float4(1, 1, 1, 1), or set it from C#.");
-                if (values.Any(v => v != 0)) result[name] = values.ToArray();
+                if (type == "bool" || values.Any(v => v != 0)) result[name] = new Default(values.ToArray(), type == "bool");
             }
         }
 

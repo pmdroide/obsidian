@@ -50,3 +50,35 @@ Surprises:
 - mgcb defines `SM4` on DirectX 11, `SM6` on Vulkan (with `VULKAN`) and DX12 (with `HLSL`).
 - **The `menu` picture is not deterministic**: several variants from one build (the dancing figure's pose), up to mean 1.6. Compare against more than one capture before blaming a change.
 - Git Bash rewrites mgcb's `/switch` arguments: run mgcb by hand from the `Content` folder with relative paths, or from PowerShell.
+
+## Phase 3: the game on Vulkan (started 2026-12-24, stopped at a decision)
+
+No Vulkan frame has been shown yet. DirectX 11 is unchanged: shaders byte-identical, all `--graphics` checks pass.
+
+Fixed or worked around so far:
+
+- Shader resources without `register` get slot -32 (shown as 224). `ShaderRegisters` adds registers when building for Vulkan or DX12.
+- A vertex shader using `SV_VertexID` is listed as wanting `TEXCOORD0`. The full-screen triangle declares a dummy one on Vulkan.
+- Bool parameters are typed `Int32`, so `SetValue(bool)` and `GetValueBoolean` throw. `ShaderDefaults` retypes them; defaults lists every bool.
+- A `Load`-only texture named in an unused `sampler_state` is dropped. Those bindings are left out under `SM6`.
+- A texture with two samplers becomes two parameters, `sampler+texture`. `TextureParameter` sets both.
+
+**MonoGame 3.8.6.1 only binds a texture and its sampler when both have the same slot** (slot 0 may be shared).
+Separate samplers are not implemented in `MGG_Vulkan.cpp`, and `develop` has the same code. Chosen on 2026-12-24
+(**[HUMAN]**): fit our shaders to it. `ShaderRegisters` does that when building for Vulkan or DX12: a sampler per texture,
+and a second texture declaration where one texture has two samplers. All 49 shaders build and follow the rule.
+`Forward` (15 textures) and `DeferredEnvironmentMap` (16) are at or near the limit of 16.
+
+**Now stopped: the GPU faults.** The game runs and off-screen targets have content, but the window is black.
+
+- Windows logged `nvlddmkm` event 153 (NVIDIA driver error) 23 times while the Vulkan build was being run, none before.
+- With early returns in `Renderer.Draw` the screen stays good until the environment cube capture, and stays good when
+  its `DrawGBuffer` call is skipped. The cause inside that draw is not known.
+- With the Vulkan SDK's validation layer (installed 2026-12-24) the device is lost (`VK_ERROR_DEVICE_LOST`). Before
+  that: render targets sampled in the wrong layout and an image view destroyed while in use, both inside MonoGame.
+  The problems are listed in `MONOGAME_BUGS.md`; the log is `reference/vulkan-validation.log`.
+
+Phase 3 cannot be finished from the engine's side on 3.8.6.1. It needs a fixed or patched MonoGame.
+
+Also found: `Texture2D.GetData` on a render target only flushes when the target was also sampled, so it can return old
+pixels. Distance field generation reads targets this way.

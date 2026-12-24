@@ -60,11 +60,12 @@ NuGet dependencies that matter at runtime: `MonoGame.Framework.WindowsDX 3.8.6.1
 
 ### Graphics backends
 
-The MSBuild property `ObsidianBackend` is `DX11` (default), `Vulkan` or `DX12` (`Directory.Build.props`/`.targets`). MonoGame picks its backend by package, so there is one backend per build. Vulkan and DX12 build into `bin/<backend>` and `obj/<backend>`. **Only DX11 runs today**; the plan and state are in `Docs/Research/MonoGameUpgrade/`.
+The MSBuild property `ObsidianBackend` is `DX11` (default), `Vulkan` or `DX12` (`Directory.Build.props`/`.targets`). MonoGame picks its backend by package, so there is one backend per build. Vulkan and DX12 build into `bin/<backend>` and `obj/<backend>`. **Only DX11 runs today**: Vulkan builds and starts but faults the GPU and shows black. The plan and state are in `Docs/Research/MonoGameUpgrade/`.
 
 - `Recources/GraphicsBackendInfo.cs` is the one place in C# that knows the backend: its name and mgcb's `/platform` (`Windows`, `DesktopVK`, `WindowsDX12`), which also names the folder under `Content/bin`.
 - **Shaders** include `Content/Shaders/Common/Platform.fxh` and compile with `VS_40`/`PS_40`/`VS_50`/`PS_50` (4.0/5.0 on DX11, 6.0 elsewhere). Pixel outputs use `SV_Target`/`SV_Depth`; a vector `? :` is `SELECT(condition, a, b)`.
 - **Default values** (`float Intensity = 1;`, and `const` without `static`) load as 0 on the other backends (MonoGame #9471). `ContentPipeline/ShaderDefaultsFile.cs` reads them from the source into a `.defaults` file beside each effect (`ObsidianEffectProcessor` at build time; `RenderFeatureCompiler` and `ShaderManager` at run time), and `ShaderDefaults.LoadEffect` applies it. **Load every effect with `content.LoadEffect`**, not `Load<Effect>`.
+- **Registers:** on Vulkan and DX12, `ObsidianEffectProcessor` builds a copy of each shader with `register(tN/sN)` on every texture and sampler, the same slot for a texture and the sampler it is read with (`ContentPipeline/ShaderRegisters.cs`). Samples must be written `Texture.Sample(Sampler, ...)` with the two names. A texture read with two samplers is declared twice; `TextureParameter` sets both.
 - **Window:** use `NativeWindow.Hwnd(Window)`, on the game thread, never `Window.Handle` for Win32 calls.
 - **GPU timers** sit behind `IGpuTimer`; only DX11 has one (`D3D11GpuTimer`).
 - A compiled render feature is `X.xnb` for DX11 and `X.<platform>.xnb` for the others.

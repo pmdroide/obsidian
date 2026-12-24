@@ -1,5 +1,18 @@
 # Changelog
 
+## Changed: first fixes for Vulkan (2026-12-24)
+
+Phase 3 of `Docs/Research/MonoGameUpgrade/PLAN.md`, not finished. The game still runs on DirectX 11 only, and looks the same.
+
+- Shaders built for Vulkan and DirectX 12 get explicit texture and sampler registers.
+- Bool shader parameters, dropped `Load`-only textures, two-sampler textures and the full-screen triangle are handled on Vulkan.
+- Every texture gets a sampler in its own slot when building for Vulkan or DirectX 12, which MonoGame 3.8.6.1 needs.
+- The game runs on Vulkan but shows black and loses the GPU device. The MonoGame problems are listed in `Docs/Research/MonoGameUpgrade/MONOGAME_BUGS.md`.
+- Added older crashes to `ISSUES.md`.
+- Version: Obsidian 1.38.2.
+
+- Claude
+
 ## Changed: ready for Vulkan and DirectX 12 (2026-12-24)
 
 Phase 2 of `Docs/Research/MonoGameUpgrade/PLAN.md`. The game still runs on DirectX 11 only, and looks the same.

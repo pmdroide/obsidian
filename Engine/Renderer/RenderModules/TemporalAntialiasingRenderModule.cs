@@ -93,7 +93,9 @@ namespace Engine.Renderer.RenderModules
             _paramFrustumCorners = _taaShader.Parameters["FrustumCorners"];
             _paramUseTonemap = _taaShader.Parameters["UseTonemap"];
 
-            _useTonemap = _paramUseTonemap.GetValueBoolean();
+            // Set rather than read back: GetValueBoolean throws on Vulkan.
+            _useTonemap = true;
+            _paramUseTonemap.SetValue(_useTonemap);
 
             _taaPass = _taaShader.Techniques["TemporalAntialiasing"].Passes[0];
             _invTonemapPass = _taaShader.Techniques["InverseTonemap"].Passes[0];

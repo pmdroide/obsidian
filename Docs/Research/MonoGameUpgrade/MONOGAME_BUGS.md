@@ -1,0 +1,32 @@
+# MonoGame 3.8.6.1 Vulkan problems (draft report, not sent)
+
+Windows 11, NVIDIA RTX 3060 (driver 621.47), Vulkan SDK 1.4.370.0. Found while porting a deferred renderer.
+Line references are to the `v3.8.6` tag; `develop` had the same sampler code on 2026-12-24.
+
+## Effects
+
+1. A texture or sampler without `register` is compiled to slot -32; the first draw throws.
+2. A texture and sampler in different slots do not bind. `ShaderProfile.Vulkan.cs` emits a `SAMPLER` binding in the
+   same range as textures (both shifts are 32), and `MGVK_UpdateDescriptors` handles only combined and sampled images.
+   Black output or an access violation.
+3. A `Load`-only texture in slot 0 gets no binding; one named by an unused `sampler_state` is dropped.
+4. `SV_VertexID` is listed as a `TEXCOORD0` vertex input, so the draw throws without one.
+5. `bool` parameters are typed `Int32`; `SetValue(bool)` and `GetValueBoolean` throw.
+6. Parameter default values load as 0 (known, #9471).
+
+## Runtime, seen with the validation layer
+
+7. New render targets stay in `COLOR_ATTACHMENT_OPTIMAL` until first rendered to, but are sampled as
+   `SHADER_READ_ONLY_OPTIMAL` (`VUID-vkCmdDraw-None-09600`). Cube faces likewise
+   (`VUID-VkImageMemoryBarrier-oldLayout-01197`).
+8. A render target disposed in the frame that used it has its image view destroyed while in use
+   (`VUID-vkDestroyImageView-imageView-01026`).
+9. `vkCmdBindDescriptorSets` is called with `descriptorSetCount` 0.
+10. `GetBackBufferData` leaves the swapchain semaphores unbalanced (`pWaitSemaphores-03238`, `pSignalSemaphores-00067`,
+    `pImageIndices-01430`).
+11. `Texture2D.GetData` on a render target only flushes when the target was also sampled, so it returns old pixels
+    after the first frame.
+12. Rendering an environment cube map (six faces of a G-buffer, then a prefilter) ends in `VK_ERROR_DEVICE_LOST`.
+
+From reading the code, not shown by a test: `MGVK_UpdateDescriptors` returns early when nothing is dirty without
+writing its entry in `device->descriptorSets`, which can then hold another shader's set.
