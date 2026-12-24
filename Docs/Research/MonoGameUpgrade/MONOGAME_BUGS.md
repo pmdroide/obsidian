@@ -36,4 +36,5 @@ writing its entry in `device->descriptorSets`, which can then hold another shade
 - A texture that is only read with `Load` fails the effect build: "Sample name is empty". Worked around by rewriting the `Load` to name a sampler.
 - `ShaderProfile.DirectX12` reads DXC's reflection with regexes that fail on `name;; Offset` and on offsets of five or more digits, and parameters go missing. Worked around by replacing the two regexes by reflection.
 - `MGG_GraphicsDevice_Draw*` adds a vertex binding's offset to the buffer address as bytes, not vertices times stride (`MGG_DX12.cpp`, `vbv.BufferLocation`). Instanced particles went missing. Worked around in `ParticleRenderModule`.
+- There is no way to pass DXC options such as `/Gis`, and a `precise` vertex shader output fails in `DirectX12ShaderProfile.CreateShader` (`Substring`, start index -1).
 - Not yet traced to MonoGame: the crash in `weather`, and invalid values appearing after a few hundred frames.

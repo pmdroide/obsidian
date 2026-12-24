@@ -42,7 +42,7 @@ namespace Obsidian.Shaders
             var source = new StringBuilder();
             Expand(Path.GetFullPath(shaderFile), source, new HashSet<string>(StringComparer.OrdinalIgnoreCase), included);
             var pairs = new List<(string Texture, string Sampler)>();
-            string text = ScreenPosition(source.ToString());
+            string text = Precise(ScreenPosition(source.ToString()));
             if (samplerForLoads) text = SampleInsteadOfLoadNever(text);
             text = Pair(text, pairs);
             string code = Blank(text);
@@ -144,6 +144,23 @@ namespace Obsidian.Shaders
         // Same length as the text, so positions match: comments and strings (the #line paths) blanked.
         private static string Blank(string text) => Regex.Replace(text, @"//[^\n]*|/\*.*?\*/|""[^""\n]*""",
             m => Regex.Replace(m.Value, @"[^\n]", " "), RegexOptions.Singleline);
+
+        // DXC reorders floating-point maths unless told not to, which DirectX 11's compiler does not: noise cells stop
+        // lining up and guards against invalid values stop working. "precise" on an entry function's result applies to
+        // everything that result is computed from. Pixel shaders only: MonoGame cannot read a precise vertex shader. MonoGame gives no way to pass DXC's own switch for this (/Gis).
+        private static string Precise(string text)
+        {
+            string code = Blank(text);
+            var at = new HashSet<int>();
+            foreach (string entry in Regex.Matches(code, @"\bcompile\s+PS\w*\s+(\w+)\s*\(").Select(m => m.Groups[1].Value).Distinct())
+            foreach (Match function in Regex.Matches(code, @"^[ \t]*(\w+)\s+" + entry + @"\s*\(", RegexOptions.Multiline))
+                at.Add(function.Groups[1].Index);
+
+            var result = new StringBuilder(text);
+            foreach (int index in at.OrderByDescending(i => i))
+                result.Insert(index, "precise ");
+            return result.ToString();
+        }
 
         private static string ScreenPosition(string text)
         {

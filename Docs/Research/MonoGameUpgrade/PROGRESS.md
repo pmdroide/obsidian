@@ -101,8 +101,10 @@ Against the DirectX 11 pictures in `reference/p1` (mean difference out of 255, t
 | godrays | 0.5 | materials | 1.8 |
 | glass | 0.9 | animation | 2.6 |
 | source2 | 0.9 | particles | 1.4 (was 4.7 to 7.9 before the vertex offset fix) |
-| lookdev | 1.2 | uishowcase | 7.8 (stripes in the background) |
+| lookdev | 1.2 | uishowcase | 7.8 before the fix below |
 | menu | 1.3 | foliage, water | 30, 57 (geometry black) |
+
+`uishowcase` is now 3.3 to 3.4 without stripes: DXC reorders floating-point maths, which broke the noise hash. Pixel shader results are now `precise` on DirectX 12 and Vulkan (`ShaderRegisters`). It does not fix the black geometry.
 
 `weather` crashed (`SEHException` in a draw) and the NVIDIA driver logged 12 errors (`nvlddmkm` 153 and 13) at that moment. Do not run it on DirectX 12 until that is understood. No other run logged errors.
 
