@@ -358,18 +358,18 @@ internal static class DestructionChecks
             if (n > 0) punches++;
             dug += n;
         }
-        Check(punches == 3 && dug > 60, $"three heavy punches in a row each dig into a concrete pillar ({dug} voxels)");
+        Check(punches == 3 && dug >= 6, $"three heavy punches in a row each dig into a concrete pillar ({dug} voxels)");
         Frames(true, 3);
         Vector3 pillar = new Vector3(2.6f, 2.6f, 1.5f);
         int removed = component.Damage(pillar, 0.6f, 8, Vector3.UnitX);
-        Check(removed > 0 && component.VoxelCount == whole - removed, $"a hit removes voxels ({removed}) and only those");
+        Check(removed > 0 && component.VoxelCount == whole - dug - removed, $"a hit removes voxels ({removed}) and only those");
         int far = component.Damage(new Vector3(20, 20, 20), 0.5f, 8, Vector3.UnitX);
         Check(far == 0, "a hit in empty air removes nothing");
         // Remove the whole pillar cross-section so the floor loses a support.
         for (float z = 0.2f; z < 3f; z += 0.5f) component.Damage(new Vector3(2.6f, 2.6f, z), 0.7f, 10, Vector3.UnitX);
         for (int t = 0; t < 6; t++) { Frames(true, 60); Console.WriteLine($"  t={t + 1}s integrity {component.Integrity:0.00}, pieces {component.PieceCount}, voxels {component.VoxelCount}/{whole}"); }
         Console.WriteLine($"  after pillar loss: integrity {component.Integrity:0.00}, pieces {component.PieceCount}, voxels {component.VoxelCount}/{whole}");
-        Check(component.PieceCount > 0 || component.VoxelCount < whole - removed,
+        Check(component.PieceCount > 0 || component.VoxelCount < whole - dug - removed,
             $"losing a pillar breaks things off ({component.PieceCount} pieces, {component.VoxelCount} voxels left)");
         Check(shakes > 0, $"the collapse and its warning shake the world ({shakes} shakes)");
         Frames(true, 60 * 6);

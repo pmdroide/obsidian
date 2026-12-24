@@ -236,7 +236,7 @@ internal static class PauseChecks
                   layer.Query("#pause-screen")!.ClassList.Contains("active") &&
                   layer.Query("#pause-list .option.selected")?.GetAttribute("data-action") == "resume",
                 "pausing opens the menu's layer on top, on the pause page with Resume selected");
-            Check(layer.QueryAll("#settings-list .setting").Count() == 9 &&
+            Check(layer.QueryAll("#settings-list .setting").Count() == MenuSettings.Audio().Count + MenuSettings.Graphics().Count &&
                   layer.Query("#scene-line")!.TextContent.StartsWith("PersistenceTest") &&
                   layer.Query("#session-note")!.TextContent.Contains("persistent Player"),
                 "the document is filled in: settings rows, scene line, and the session card");
@@ -244,9 +244,10 @@ internal static class PauseChecks
             Tap(Keys.Down);
             Tap(Keys.Down);
             Tap(Keys.Enter); // Settings
-            Tap(Keys.Down);  // Performance overlay
+            // The volume rows come first.
+            for (int i = 0; i < MenuSettings.Audio().Count; i++) Tap(Keys.Down); // Performance overlay
             Tap(Keys.Right);
-            var row = layer.QueryAll("#settings-list .setting").ElementAt(1);
+            var row = layer.QueryAll("#settings-list .setting").ElementAt(MenuSettings.Audio().Count);
             Check(layer.Query("#settings-screen")!.ClassList.Contains("active") && (GameSettings.u_showdisplayinfo > 0) != overlay &&
                   row.QuerySelector(".value")!.TextContent == (overlay ? "Off" : "On"),
                 "Settings changes a value in place and shows it");
