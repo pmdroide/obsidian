@@ -76,6 +76,9 @@ namespace Engine.Logic
         /// </summary>
         public bool AllowSceneActivation { get; set; } = true;
 
+        /// <summary>Building time per frame for this load; null uses <see cref="GameFlow.LoadBudgetMs"/>.</summary>
+        internal float? BudgetMs { get; set; }
+
         /// <summary>Line the loading screen shows while the load waits for <see cref="AllowSceneActivation"/>.</summary>
         public string ReadyMessage { get; set; } = "Ready";
 
@@ -201,7 +204,7 @@ namespace Engine.Logic
                 if (Status == SceneLoadStatus.Building)
                 {
                     long start = _clock.ElapsedTicks;
-                    long budget = (long)(Math.Max(0.5f, GameFlow.LoadBudgetMs) * Stopwatch.Frequency / 1000.0);
+                    long budget = (long)(Math.Max(0.5f, BudgetMs ?? GameFlow.LoadBudgetMs) * Stopwatch.Frequency / 1000.0);
                     while (_clock.ElapsedTicks - start < budget && _builder.Step()) { }
                     BuildMs += Ms(_clock.ElapsedTicks - start);
                     // The swap is heavy too, so it gets a frame of its own.

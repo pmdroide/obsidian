@@ -1115,14 +1115,38 @@ namespace Engine.Editor
             Log($"EnqueueLoadScene path='{path}'");
             _pendingOps.Enqueue(() =>
             {
-                if (_scene == null) { Log("LoadScene: scene-logic null"); return; }
-                try
+                if (_scene == null || _assets == null) { Log("LoadScene: scene-logic null"); return; }
+                if (!File.Exists(path)) { Log($"LoadScene: scene file '{path}' not found"); return; }
+                _sceneLoad = new Logic.SceneLoadOperation(path, carryPersistent: false, blocking: false, loadingScreen: false)
                 {
-                    Logic.Scene loaded = _scene.SceneManager.LoadScene(path);
-                    if (loaded == null) Log("LoadScene returned null");
-                }
-                catch (Exception ex) { Log("LoadScene threw: " + ex); }
+                    // The editor has no frame rate to protect, only the window to keep answering.
+                    BudgetMs = EditorLoadBudgetMs,
+                };
+                ReportSceneLoad(_sceneLoad.SceneName, 0f);
             });
+        }
+
+        public event Action<string, float> SceneLoadProgress;
+
+        private const float EditorLoadBudgetMs = 30f;
+        private Logic.SceneLoadOperation _sceneLoad;
+
+        private void AdvanceSceneLoad()
+        {
+            Logic.SceneLoadOperation load = _sceneLoad;
+            load.Update(_assets, (_, loaded) =>
+            {
+                _scene.SceneManager.SetActiveScene(loaded);
+                return ReferenceEquals(_scene.ActiveScene, loaded);
+            }, covered: true);
+            if (load.IsDone) _sceneLoad = null;
+            ReportSceneLoad(load.IsDone ? null : load.SceneName, load.IsDone ? 0f : load.Progress);
+        }
+
+        private void ReportSceneLoad(string sceneName, float progress)
+        {
+            try { SceneLoadProgress?.Invoke(sceneName, progress); }
+            catch (Exception ex) { Log("SceneLoadProgress handler threw: " + ex); }
         }
 
         public void EnqueueSaveScene(string path)
@@ -1195,14 +1219,16 @@ namespace Engine.Editor
         {
             if (_scene == null || _editor == null) return;
 
-            // 1. Drain queued operations.
-            while (_pendingOps.TryDequeue(out Action op))
+            // 1. Drain queued operations. A scene load holds everything queued behind it (and automation),
+            // so nothing edits the scene that is about to be replaced.
+            if (_sceneLoad != null) AdvanceSceneLoad();
+            while (_sceneLoad == null && _pendingOps.TryDequeue(out Action op))
             {
                 try { op(); }
                 catch (Exception ex) { Log("op threw: " + ex); }
             }
 
-            DrainAutomation();
+            if (_sceneLoad == null) DrainAutomation();
 
             try { WatchMapEdits(); }
             catch (Exception ex) { Log("WatchMapEdits threw: " + ex); }

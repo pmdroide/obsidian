@@ -344,7 +344,16 @@ namespace Engine.Editor
         // Scene file ops — queued. SceneChanged fires (on the game thread) after a
         // load/new completes; UI consumers must marshal to the UI thread.
         void EnqueueNewScene();
+        /// <summary>
+        /// Opens a scene over several frames, so the host window stays responsive. Ops queued after it
+        /// wait until it has loaded.
+        /// </summary>
         void EnqueueLoadScene(string path);
+        /// <summary>
+        /// (scene name, 0 - 1) while <see cref="EnqueueLoadScene"/> is loading, then (null, 0) when it ends.
+        /// Fires on the game thread.
+        /// </summary>
+        event Action<string, float> SceneLoadProgress;
         void EnqueueSaveScene(string path);
         /// <summary>
         /// Edit > Project Settings > Delete Project: swaps in an empty scene, forgets imported models,

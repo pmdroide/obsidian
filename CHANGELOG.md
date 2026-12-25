@@ -1,5 +1,13 @@
 # Changelog
 
+## Added: scene loading bar in Anvil (2026-12-25)
+
+- Opening a scene in Anvil now shows a loading bar with the scene name and percentage along the bottom of the window.
+- The scene loads over several frames instead of all in one, so the window keeps answering while it loads. Actions taken during the load (such as Play) run after it.
+- Version: Obsidian 1.45.0, Editor 1.33.0.
+
+- Claude
+
 ## Added: editing points on the model in the Model Editor (2026-12-25)
 
 - **Points** (dots button in the toolbar, or **V**): the selected part's points show on the model. Drag one to move it, click a line to add one, **Delete** removes the chosen one. Works on lathe profiles, extrude outlines and holes, sweep paths and cross sections, and mesh vertices. One drag is one undo, formulas in unmoved numbers are kept, and the 2D panel stays in step.
