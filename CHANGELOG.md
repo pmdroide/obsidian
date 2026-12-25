@@ -1,5 +1,34 @@
 # Changelog
 
+## Added: plan for the tool fixes (2026-12-25)
+
+- `Docs/Research/ToolFixes/PLAN.md`: turns the 31 entries of the Punch Dungeon `TOOL_FEEDBACK.md` into work, with the cause of each checked in the code. Nothing is built yet.
+- `ISSUES.md`: removed the map `structure` problem, which is fixed; added the character physics and editor driver problems.
+- Version: Obsidian 1.39.1.
+
+- Claude
+
+## Added: Punch Dungeon, a playable dungeon scene (2026-12-25)
+
+- `Scenes/PunchDungeon.obsc`: a top-down city level (`BoneCity.omap`) with four fights, chests, 12 guns, 7 melee weapons, 15 attachments, rarity, a boss, a HUD and an inventory with pixel-art icons. See `Docs/markdown/Punch_Dungeon.md`.
+- Engine: `--record` writes a scene's frames for videos. Vista: a `<pixel-image>` element draws pixel art.
+- Fixed: a map's `structure` node gave the Destructible the file path instead of the structure's name.
+- `PunchEnemyScript` gained armour, thrown-bone attacks and unstaggerable enemies; `PunchTest` is unchanged by default.
+- Demo clips without sound: `Docs/Research/PunchDungeon/videos/`.
+- Not done: nobody has played it by hand yet.
+- Version: Obsidian 1.39.0.
+
+- Claude
+
+## Added: plan for a dungeon game scene (2026-12-25)
+
+- `Docs/Research/PunchDungeon/PLAN.md`: a Minecraft Dungeons style level that joins the mechanics of `PunchTest` and `PunchDemolition` and adds chests, rarity, 12 guns, 6 melee weapons and 15 attachments. Not built yet. The level is a small city, to be built in the Map Editor; a blockout (`BoneCity.omap`) was compiled and looked at.
+- `TOOL_FEEDBACK.md` beside it: the implementer writes down what would make the engine's tools easier. It starts with six entries.
+- `ISSUES.md`: three map problems found on the way.
+- Versions: Obsidian 1.38.4.
+
+- Claude
+
 ## Changed: first fixes for DirectX 12 (2026-12-24)
 
 Phase 5 of `Docs/Research/MonoGameUpgrade/PLAN.md`, not finished. DirectX 11 shaders are unchanged.

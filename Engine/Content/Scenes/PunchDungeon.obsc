@@ -1,0 +1,1893 @@
+{
+ "Version": 2,
+ "Name": "PunchDungeon",
+ "Entities": [
+  {
+   "Id": 1,
+   "Name": "Gate South",
+   "ModelKey": "dg_gate",
+   "Position": [
+    0,
+    20,
+    -3.4
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "5a4c4bb7-fc40-58a2-9822-1d8f30b128db",
+     "Data": {
+      "BodyType": "Static",
+      "Mass": 1.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 2,
+   "Name": "Gate South Block",
+   "ModelKey": "Cube",
+   "Position": [
+    0,
+    20,
+    -1.8
+   ],
+   "Scale": [
+    4.0,
+    0.3,
+    1.6
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "2407f19f-d289-5afa-bb36-4c17394903c0",
+     "Data": {
+      "BodyType": "Static",
+      "Mass": 1.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 3,
+   "Name": "Gate Bridge",
+   "ModelKey": "dg_gate",
+   "Position": [
+    0,
+    44,
+    -3.4
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "8902533a-e99d-58f2-b69e-c3778c61adeb",
+     "Data": {
+      "BodyType": "Static",
+      "Mass": 1.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 4,
+   "Name": "Gate Bridge Block",
+   "ModelKey": "Cube",
+   "Position": [
+    0,
+    44,
+    -1.8
+   ],
+   "Scale": [
+    4.0,
+    0.3,
+    1.6
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "97036c45-aa83-5f5f-93e3-33de20894a28",
+     "Data": {
+      "BodyType": "Static",
+      "Mass": 1.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 5,
+   "Name": "Gate Plaza",
+   "ModelKey": "dg_gate",
+   "Position": [
+    0,
+    60,
+    -3.4
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "92872578-d7b6-5ef1-865a-87843e9a9f94",
+     "Data": {
+      "BodyType": "Static",
+      "Mass": 1.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 6,
+   "Name": "Gate Plaza Block",
+   "ModelKey": "Cube",
+   "Position": [
+    0,
+    60,
+    -1.8
+   ],
+   "Scale": [
+    4.0,
+    0.3,
+    1.6
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "ede08e85-e5cf-5f84-a383-9d26f47ba412",
+     "Data": {
+      "BodyType": "Static",
+      "Mass": 1.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 7,
+   "Name": "Gate Hall",
+   "ModelKey": "dg_gate",
+   "Position": [
+    0,
+    92,
+    -3.4
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "b5270f94-1102-576f-9fba-67137aab167c",
+     "Data": {
+      "BodyType": "Static",
+      "Mass": 1.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 8,
+   "Name": "Gate Hall Block",
+   "ModelKey": "Cube",
+   "Position": [
+    0,
+    92,
+    -1.8
+   ],
+   "Scale": [
+    4.0,
+    0.3,
+    1.6
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "9c16a887-2fb5-5c49-8ee0-1e5888f2c2da",
+     "Data": {
+      "BodyType": "Static",
+      "Mass": 1.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 9,
+   "Name": "Bakery Chest",
+   "ModelKey": "dg_chest_wood",
+   "Position": [
+    -10.5,
+    9.0,
+    0.0
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "37ec25b9-8139-581a-ab70-dea8cd692e4c",
+     "Data": {
+      "BodyType": "Static",
+      "Mass": 1.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "interactable",
+     "InstanceId": "24f4cc92-3b87-5108-a72a-4546be9e1865",
+     "Data": {
+      "Prompt": "E  Open",
+      "Range": 2.0,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "script-behaviour",
+     "InstanceId": "b53b7aa6-5bc6-5a2e-accc-a8d7ec03571e",
+     "Data": {
+      "ScriptId": "dungeon-chest",
+      "Enabled": true,
+      "Fields": {
+       "Tier": "Wood",
+       "Locked": false
+      }
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 10,
+   "Name": "Bakery Chest Lid",
+   "ModelKey": "dg_chest_wood_lid",
+   "Position": [
+    -10.5,
+    9.36,
+    0.55
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "Components": [],
+   "IsEnabled": true
+  },
+  {
+   "Id": 11,
+   "Name": "Inn Chest",
+   "ModelKey": "dg_chest_wood",
+   "Position": [
+    -16.0,
+    38.0,
+    0.0
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "592f1603-219d-53e2-8c13-857c7a9b0604",
+     "Data": {
+      "BodyType": "Static",
+      "Mass": 1.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "interactable",
+     "InstanceId": "70f28206-2eff-5231-8294-eebb4267eb39",
+     "Data": {
+      "Prompt": "E  Open",
+      "Range": 2.0,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "script-behaviour",
+     "InstanceId": "4f56d8e9-ee2c-574c-af1b-9dfb20f12781",
+     "Data": {
+      "ScriptId": "dungeon-chest",
+      "Enabled": true,
+      "Fields": {
+       "Tier": "Wood",
+       "Locked": true
+      }
+     }
+    }
+   ],
+   "IsEnabled": true,
+   "Rotation": [
+    0.0,
+    0.0,
+    0.7071067811865476,
+    0.7071067811865476
+   ]
+  },
+  {
+   "Id": 12,
+   "Name": "Inn Chest Lid",
+   "ModelKey": "dg_chest_wood_lid",
+   "Position": [
+    -16.36,
+    38.0,
+    0.55
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "Components": [],
+   "IsEnabled": true,
+   "Rotation": [
+    0.0,
+    0.0,
+    0.7071067811865476,
+    0.7071067811865476
+   ]
+  },
+  {
+   "Id": 13,
+   "Name": "Bank Chest",
+   "ModelKey": "dg_chest_gold",
+   "Position": [
+    17.6,
+    32.0,
+    0.0
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "95b73878-96ff-5ce9-b4c6-9bf5b87dc35a",
+     "Data": {
+      "BodyType": "Static",
+      "Mass": 1.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "interactable",
+     "InstanceId": "d475e10a-61bf-5794-9eb4-20e675c3cfb1",
+     "Data": {
+      "Prompt": "E  Open",
+      "Range": 2.0,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "script-behaviour",
+     "InstanceId": "57ac48ef-16b7-5c70-95e5-62e0578a6849",
+     "Data": {
+      "ScriptId": "dungeon-chest",
+      "Enabled": true,
+      "Fields": {
+       "Tier": "Gold",
+       "Locked": false
+      }
+     }
+    }
+   ],
+   "IsEnabled": true,
+   "Rotation": [
+    0.0,
+    0.0,
+    -0.7071067811865476,
+    0.7071067811865476
+   ]
+  },
+  {
+   "Id": 14,
+   "Name": "Bank Chest Lid",
+   "ModelKey": "dg_chest_gold_lid",
+   "Position": [
+    17.96,
+    32.0,
+    0.55
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "Components": [],
+   "IsEnabled": true,
+   "Rotation": [
+    0.0,
+    0.0,
+    -0.7071067811865476,
+    0.7071067811865476
+   ]
+  },
+  {
+   "Id": 15,
+   "Name": "Plaza Chest",
+   "ModelKey": "dg_chest_iron",
+   "Position": [
+    -17.0,
+    83.0,
+    0.0
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "8ee2bea8-15e6-5e3a-8bcf-38274caa3147",
+     "Data": {
+      "BodyType": "Static",
+      "Mass": 1.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "interactable",
+     "InstanceId": "548cbeb7-7146-5cd6-a19e-f165ded4012f",
+     "Data": {
+      "Prompt": "E  Open",
+      "Range": 2.0,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "script-behaviour",
+     "InstanceId": "2a36ed42-7c86-5fb1-9648-248b0ae1bbb9",
+     "Data": {
+      "ScriptId": "dungeon-chest",
+      "Enabled": true,
+      "Fields": {
+       "Tier": "Iron",
+       "Locked": true
+      }
+     }
+    }
+   ],
+   "IsEnabled": true,
+   "Rotation": [
+    0.0,
+    0.0,
+    0.7071067811865476,
+    0.7071067811865476
+   ]
+  },
+  {
+   "Id": 16,
+   "Name": "Plaza Chest Lid",
+   "ModelKey": "dg_chest_iron_lid",
+   "Position": [
+    -17.36,
+    83.0,
+    0.55
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "Components": [],
+   "IsEnabled": true,
+   "Rotation": [
+    0.0,
+    0.0,
+    0.7071067811865476,
+    0.7071067811865476
+   ]
+  },
+  {
+   "Id": 17,
+   "Name": "Boss Chest",
+   "ModelKey": "dg_chest_gold",
+   "Position": [
+    -3.0,
+    106.5,
+    0.0
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "3f1647cd-3e10-59f2-993b-46a23d305d41",
+     "Data": {
+      "BodyType": "Static",
+      "Mass": 1.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "interactable",
+     "InstanceId": "5c745351-985f-560e-ad40-33a431727391",
+     "Data": {
+      "Prompt": "E  Open",
+      "Range": 2.0,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "script-behaviour",
+     "InstanceId": "804433b5-65e6-5e2a-b459-1f9abaeb32ce",
+     "Data": {
+      "ScriptId": "dungeon-chest",
+      "Enabled": true,
+      "Fields": {
+       "Tier": "Boss",
+       "Locked": true
+      }
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 18,
+   "Name": "Boss Chest Lid",
+   "ModelKey": "dg_chest_gold_lid",
+   "Position": [
+    -3.0,
+    106.86,
+    0.55
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "Components": [],
+   "IsEnabled": true
+  },
+  {
+   "Id": 19,
+   "Name": "Street Skeleton",
+   "ModelKey": "skeleton",
+   "Position": [
+    0.5,
+    15.0,
+    0.02
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "e3de91f0-6c7b-51c0-91e3-c8b12683126f",
+     "Data": {
+      "BodyType": "Dynamic",
+      "Mass": 80.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": true,
+      "Enabled": true,
+      "ColliderSizeX": 0.5,
+      "ColliderSizeY": 0.4,
+      "ColliderSizeZ": 1.8
+     }
+    },
+    {
+     "Type": "animator",
+     "InstanceId": "d2a65d32-580d-5858-b2bc-61cc1eea4cc5",
+     "Data": {
+      "ClipSource": "GameObjects/Player/Walking",
+      "ClipName": "",
+      "Speed": 0.25,
+      "Loop": true,
+      "InPlace": true,
+      "Enabled": true,
+      "FrameRate": 8.0
+     }
+    },
+    {
+     "Type": "ragdoll",
+     "InstanceId": "2a336c7a-765f-5f58-b7c6-253aa053840e",
+     "Data": {
+      "Mass": 70.0,
+      "ActiveOnStart": false,
+      "ImpactThreshold": 0.0,
+      "JointFriction": 0.2,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "npc",
+     "InstanceId": "a851a936-563b-5ffb-8b91-f7618c78845f",
+     "Data": {
+      "WalkSpeed": 2.2,
+      "RunSpeed": 4.0,
+      "TurnSpeed": 360.0,
+      "Acceleration": 20.0,
+      "Radius": 0.0,
+      "Idle": "Stand",
+      "WanderRadius": 4.0,
+      "WaitTime": 1.0,
+      "PatrolPoints": "",
+      "Target": "Player",
+      "SightRange": 12.0,
+      "FieldOfView": 100.0,
+      "HearingRange": 3.0,
+      "EyeHeight": 1.6,
+      "ModelYaw": 180.0,
+      "ReactionTime": 0.3,
+      "MemoryTime": 30.0,
+      "Reaction": "Chase",
+      "AttackRange": 1.8,
+      "AttackCooldown": 1.4,
+      "AttackForce": 0.0,
+      "FollowDistance": 2.5,
+      "FleeDistance": 12.0,
+      "SearchTime": 4.0,
+      "ShowDebug": false,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "dismember",
+     "InstanceId": "98ee21bf-4ee7-5fc6-b02d-a8bb7e135381",
+     "Data": {
+      "PiecesPerPart": 4,
+      "BreakForce": 4.0,
+      "DebrisLifetime": 5.0,
+      "FallBurstSpeed": 11.0,
+      "ChainTime": 0.25,
+      "InteriorColor": [
+       52,
+       18,
+       122,
+       255
+      ],
+      "Effect": "Dust",
+      "EffectColor": [
+       150,
+       110,
+       235,
+       255
+      ],
+      "EffectAmount": 1.0,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "script-behaviour",
+     "InstanceId": "51e3752b-1eae-5f14-89ba-c876a3691382",
+     "Data": {
+      "ScriptId": "punch-enemy",
+      "Enabled": true,
+      "Fields": {
+       "Damage": 10.0,
+       "Armor": 0.0,
+       "HeadToughness": 4.0,
+       "ArmToughness": 8.0,
+       "LegToughness": 10.0,
+       "TorsoToughness": 14.0
+      }
+     }
+    }
+   ],
+   "IsEnabled": true,
+   "Rotation": [
+    0.0,
+    0.0,
+    1.0,
+    6.123233995736766e-17
+   ]
+  },
+  {
+   "Id": 20,
+   "Name": "Barrel 1",
+   "ModelKey": "dg_barrel",
+   "Position": [
+    6.0,
+    29.0,
+    0.02
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "6af031d6-8954-5a8a-a94b-d5e80fbf7d9f",
+     "Data": {
+      "BodyType": "Dynamic",
+      "Mass": 30.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "script-behaviour",
+     "InstanceId": "1c70ffbd-5d65-560f-93af-92f41c1228f7",
+     "Data": {
+      "ScriptId": "dungeon-barrel",
+      "Enabled": true,
+      "Fields": {}
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 21,
+   "Name": "Barrel 2",
+   "ModelKey": "dg_barrel",
+   "Position": [
+    -4.0,
+    63.5,
+    0.02
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "fc972238-e422-5cbf-be7b-c9816ca5b567",
+     "Data": {
+      "BodyType": "Dynamic",
+      "Mass": 30.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "script-behaviour",
+     "InstanceId": "3d60e97b-52ad-5baf-9c22-6395f4e5679f",
+     "Data": {
+      "ScriptId": "dungeon-barrel",
+      "Enabled": true,
+      "Fields": {}
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 22,
+   "Name": "Barrel 3",
+   "ModelKey": "dg_barrel",
+   "Position": [
+    5.0,
+    72.0,
+    0.02
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "7767d994-6ab4-5a12-b9f2-d67d2af91874",
+     "Data": {
+      "BodyType": "Dynamic",
+      "Mass": 30.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "script-behaviour",
+     "InstanceId": "489e8efe-623e-50a5-8b47-e53a60fbff44",
+     "Data": {
+      "ScriptId": "dungeon-barrel",
+      "Enabled": true,
+      "Fields": {}
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 23,
+   "Name": "Barrel 4",
+   "ModelKey": "dg_barrel",
+   "Position": [
+    6.5,
+    96.0,
+    0.02
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "156950db-b627-5c48-b2fb-d4b574339996",
+     "Data": {
+      "BodyType": "Dynamic",
+      "Mass": 30.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "script-behaviour",
+     "InstanceId": "ffc15fe9-71ac-5566-a1ef-387c4f533a37",
+     "Data": {
+      "ScriptId": "dungeon-barrel",
+      "Enabled": true,
+      "Fields": {}
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 24,
+   "Name": "Barrel 5",
+   "ModelKey": "dg_barrel",
+   "Position": [
+    -6.5,
+    97.0,
+    0.02
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "58d30cc5-ccf4-560d-8a64-1707b95ac72b",
+     "Data": {
+      "BodyType": "Dynamic",
+      "Mass": 30.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "script-behaviour",
+     "InstanceId": "bbafd8ad-f889-5406-ae90-d3ae182ee281",
+     "Data": {
+      "ScriptId": "dungeon-barrel",
+      "Enabled": true,
+      "Fields": {}
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 25,
+   "Name": "Crate 1",
+   "ModelKey": "dg_crate",
+   "Position": [
+    -3.0,
+    27.0,
+    0.04
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "4ac074b0-bdc2-5157-a3ae-d651bee40601",
+     "Data": {
+      "BodyType": "Dynamic",
+      "Mass": 14.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 26,
+   "Name": "Crate 2",
+   "ModelKey": "dg_crate",
+   "Position": [
+    -2.0,
+    27.8,
+    0.04
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "815624e2-b1f9-50f5-a3f3-5372ddc42c34",
+     "Data": {
+      "BodyType": "Dynamic",
+      "Mass": 14.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true,
+   "Rotation": [
+    0.0,
+    0.0,
+    0.21643961393810288,
+    0.9762960071199334
+   ]
+  },
+  {
+   "Id": 27,
+   "Name": "Crate 3",
+   "ModelKey": "dg_crate",
+   "Position": [
+    4.0,
+    37.0,
+    0.04
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "f488de5b-8c2d-5d88-a3b4-8acadd3f34a6",
+     "Data": {
+      "BodyType": "Dynamic",
+      "Mass": 14.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true,
+   "Rotation": [
+    0.0,
+    0.0,
+    0.42261826174069944,
+    0.9063077870366499
+   ]
+  },
+  {
+   "Id": 28,
+   "Name": "Crate 4",
+   "ModelKey": "dg_crate",
+   "Position": [
+    -7.0,
+    62.5,
+    0.04
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "6e84e650-ac8c-5093-8946-baea6a06b591",
+     "Data": {
+      "BodyType": "Dynamic",
+      "Mass": 14.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true,
+   "Rotation": [
+    0.0,
+    0.0,
+    0.6087614290087207,
+    0.7933533402912352
+   ]
+  },
+  {
+   "Id": 29,
+   "Name": "Crate 5",
+   "ModelKey": "dg_crate",
+   "Position": [
+    3.0,
+    12.0,
+    0.04
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "a9167b29-1f42-5cd5-9b8e-24356abc1914",
+     "Data": {
+      "BodyType": "Dynamic",
+      "Mass": 14.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": false,
+      "Enabled": true
+     }
+    }
+   ],
+   "IsEnabled": true,
+   "Rotation": [
+    0.0,
+    0.0,
+    0.766044443118978,
+    0.6427876096865394
+   ]
+  },
+  {
+   "Id": 30,
+   "Name": "Market Room",
+   "ModelKey": "Cube",
+   "Position": [
+    0.0,
+    32.75,
+    -30.0
+   ],
+   "Scale": [
+    8.5,
+    10.25,
+    0.1
+   ],
+   "Components": [
+    {
+     "Type": "script-behaviour",
+     "InstanceId": "e5640c59-6a78-5583-a46f-2ab7795b693e",
+     "Data": {
+      "ScriptId": "dungeon-room",
+      "Enabled": true,
+      "Fields": {
+       "Title": "Market",
+       "Waves": "DungeonSkeleton*4; DungeonRunner*3, DungeonSkeleton*2",
+       "Gates": "Gate South,Gate Bridge",
+       "Chest": "Inn Chest"
+      }
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 31,
+   "Name": "Market Spawn 1.1",
+   "ModelKey": "Cube",
+   "Position": [
+    -7,
+    40,
+    0.0
+   ],
+   "Scale": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "Components": [],
+   "IsEnabled": false
+  },
+  {
+   "Id": 32,
+   "Name": "Market Spawn 1.2",
+   "ModelKey": "Cube",
+   "Position": [
+    7,
+    40,
+    0.0
+   ],
+   "Scale": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "Components": [],
+   "IsEnabled": false
+  },
+  {
+   "Id": 33,
+   "Name": "Market Spawn 1.3",
+   "ModelKey": "Cube",
+   "Position": [
+    -6.5,
+    34,
+    0.0
+   ],
+   "Scale": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "Components": [],
+   "IsEnabled": false
+  },
+  {
+   "Id": 34,
+   "Name": "Market Spawn 1.4",
+   "ModelKey": "Cube",
+   "Position": [
+    7,
+    30,
+    0.0
+   ],
+   "Scale": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "Components": [],
+   "IsEnabled": false
+  },
+  {
+   "Id": 35,
+   "Name": "Market Spawn 2.1",
+   "ModelKey": "Cube",
+   "Position": [
+    -11,
+    33,
+    0.0
+   ],
+   "Scale": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "Components": [],
+   "IsEnabled": false
+  },
+  {
+   "Id": 36,
+   "Name": "Market Spawn 2.2",
+   "ModelKey": "Cube",
+   "Position": [
+    -11,
+    37,
+    0.0
+   ],
+   "Scale": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "Components": [],
+   "IsEnabled": false
+  },
+  {
+   "Id": 37,
+   "Name": "Market Spawn 2.3",
+   "ModelKey": "Cube",
+   "Position": [
+    -14,
+    34,
+    0.0
+   ],
+   "Scale": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "Components": [],
+   "IsEnabled": false
+  },
+  {
+   "Id": 38,
+   "Name": "Market Spawn 2.4",
+   "ModelKey": "Cube",
+   "Position": [
+    -12,
+    40.5,
+    0.0
+   ],
+   "Scale": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "Components": [],
+   "IsEnabled": false
+  },
+  {
+   "Id": 39,
+   "Name": "Market Spawn 2.5",
+   "ModelKey": "Cube",
+   "Position": [
+    -10.5,
+    30,
+    0.0
+   ],
+   "Scale": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "Components": [],
+   "IsEnabled": false
+  },
+  {
+   "Id": 40,
+   "Name": "Bridge Room",
+   "ModelKey": "Cube",
+   "Position": [
+    0.0,
+    52.25,
+    -30.0
+   ],
+   "Scale": [
+    4.0,
+    5.75,
+    0.1
+   ],
+   "Components": [
+    {
+     "Type": "script-behaviour",
+     "InstanceId": "00abc720-e6c6-54c4-bbf7-d183d4920146",
+     "Data": {
+      "ScriptId": "dungeon-room",
+      "Enabled": true,
+      "Fields": {
+       "Title": "Bridge",
+       "Waves": "DungeonSkeleton*3, DungeonArcher*1",
+       "Gates": "",
+       "Chest": ""
+      }
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 41,
+   "Name": "Bridge Spawn 1.1",
+   "ModelKey": "Cube",
+   "Position": [
+    -2.5,
+    58,
+    0.0
+   ],
+   "Scale": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "Components": [],
+   "IsEnabled": false
+  },
+  {
+   "Id": 42,
+   "Name": "Bridge Spawn 1.2",
+   "ModelKey": "Cube",
+   "Position": [
+    2.5,
+    58,
+    0.0
+   ],
+   "Scale": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "Components": [],
+   "IsEnabled": false
+  },
+  {
+   "Id": 43,
+   "Name": "Bridge Spawn 1.3",
+   "ModelKey": "Cube",
+   "Position": [
+    0,
+    56,
+    0.0
+   ],
+   "Scale": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "Components": [],
+   "IsEnabled": false
+  },
+  {
+   "Id": 44,
+   "Name": "Bridge Spawn 1.4",
+   "ModelKey": "Cube",
+   "Position": [
+    0,
+    62,
+    0.0
+   ],
+   "Scale": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "Components": [],
+   "IsEnabled": false
+  },
+  {
+   "Id": 45,
+   "Name": "Plaza Room",
+   "ModelKey": "Cube",
+   "Position": [
+    0.0,
+    76.0,
+    -30.0
+   ],
+   "Scale": [
+    9.5,
+    14.0,
+    0.1
+   ],
+   "Components": [
+    {
+     "Type": "script-behaviour",
+     "InstanceId": "5ac6247a-9860-503a-9176-03b47250af37",
+     "Data": {
+      "ScriptId": "dungeon-room",
+      "Enabled": true,
+      "Fields": {
+       "Title": "Plaza",
+       "Waves": "DungeonSkeleton*4; DungeonBrute*1, DungeonRunner*2",
+       "Gates": "Gate Plaza,Gate Hall",
+       "Chest": "Plaza Chest"
+      }
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 46,
+   "Name": "Plaza Spawn 1.1",
+   "ModelKey": "Cube",
+   "Position": [
+    -7,
+    80,
+    0.0
+   ],
+   "Scale": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "Components": [],
+   "IsEnabled": false
+  },
+  {
+   "Id": 47,
+   "Name": "Plaza Spawn 1.2",
+   "ModelKey": "Cube",
+   "Position": [
+    -4,
+    87,
+    0.0
+   ],
+   "Scale": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "Components": [],
+   "IsEnabled": false
+  },
+  {
+   "Id": 48,
+   "Name": "Plaza Spawn 1.3",
+   "ModelKey": "Cube",
+   "Position": [
+    -6,
+    85,
+    0.0
+   ],
+   "Scale": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "Components": [],
+   "IsEnabled": false
+  },
+  {
+   "Id": 49,
+   "Name": "Plaza Spawn 1.4",
+   "ModelKey": "Cube",
+   "Position": [
+    6,
+    68,
+    0.0
+   ],
+   "Scale": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "Components": [],
+   "IsEnabled": false
+  },
+  {
+   "Id": 50,
+   "Name": "Plaza Spawn 2.1",
+   "ModelKey": "Cube",
+   "Position": [
+    0,
+    88,
+    0.0
+   ],
+   "Scale": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "Components": [],
+   "IsEnabled": false
+  },
+  {
+   "Id": 51,
+   "Name": "Plaza Spawn 2.2",
+   "ModelKey": "Cube",
+   "Position": [
+    -8,
+    70,
+    0.0
+   ],
+   "Scale": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "Components": [],
+   "IsEnabled": false
+  },
+  {
+   "Id": 52,
+   "Name": "Plaza Spawn 2.3",
+   "ModelKey": "Cube",
+   "Position": [
+    8,
+    67,
+    0.0
+   ],
+   "Scale": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "Components": [],
+   "IsEnabled": false
+  },
+  {
+   "Id": 53,
+   "Name": "Plaza Perch 1",
+   "ModelKey": "Cube",
+   "Position": [
+    6.2,
+    82.0,
+    3.5
+   ],
+   "Scale": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "Components": [],
+   "IsEnabled": false
+  },
+  {
+   "Id": 54,
+   "Name": "Plaza Perch 2",
+   "ModelKey": "Cube",
+   "Position": [
+    8.2,
+    82.0,
+    3.5
+   ],
+   "Scale": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "Components": [],
+   "IsEnabled": false
+  },
+  {
+   "Id": 55,
+   "Name": "Plaza Perch 3",
+   "ModelKey": "Cube",
+   "Position": [
+    7.2,
+    84.0,
+    3.5
+   ],
+   "Scale": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "Components": [],
+   "IsEnabled": false
+  },
+  {
+   "Id": 56,
+   "Name": "Town Hall Room",
+   "ModelKey": "Cube",
+   "Position": [
+    0.0,
+    102.0,
+    -30.0
+   ],
+   "Scale": [
+    9.5,
+    7.0,
+    0.1
+   ],
+   "Components": [
+    {
+     "Type": "script-behaviour",
+     "InstanceId": "e78cd640-858f-5a44-8c60-00ddfe3ba2af",
+     "Data": {
+      "ScriptId": "dungeon-room",
+      "Enabled": true,
+      "Fields": {
+       "Title": "Town Hall",
+       "Waves": "DungeonBoss*1",
+       "Gates": "Gate Hall",
+       "Chest": "Boss Chest"
+      }
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 57,
+   "Name": "Town Hall Spawn 1.1",
+   "ModelKey": "Cube",
+   "Position": [
+    0,
+    106,
+    0.0
+   ],
+   "Scale": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "Components": [],
+   "IsEnabled": false
+  },
+  {
+   "Id": 58,
+   "Name": "Player",
+   "ModelKey": "Capsule",
+   "Position": [
+    0.0,
+    2.0,
+    1.05
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "Components": [
+    {
+     "Type": "physics",
+     "InstanceId": "24574801-b4f2-59b8-9470-f5245bc82292",
+     "Data": {
+      "BodyType": "Dynamic",
+      "Mass": 80.0,
+      "Buoyancy": false,
+      "BuoyancyStrength": 2.0,
+      "WaterDrag": 3.0,
+      "IsTrigger": false,
+      "FreezeRotation": true,
+      "Enabled": true
+     }
+    },
+    {
+     "Type": "script-behaviour",
+     "InstanceId": "2dbafce5-ed54-548e-9eba-7597bf924abf",
+     "Data": {
+      "ScriptId": "dungeon-player",
+      "Enabled": true,
+      "Fields": {}
+     }
+    },
+    {
+     "Type": "script-behaviour",
+     "InstanceId": "c483b92b-a2b6-594c-8760-3a32cddc5542",
+     "Data": {
+      "ScriptId": "dungeon-weapon",
+      "Enabled": true,
+      "Fields": {}
+     }
+    },
+    {
+     "Type": "script-behaviour",
+     "InstanceId": "af6cdfdc-24f3-5ac3-ace3-e2001f0ffe10",
+     "Data": {
+      "ScriptId": "pause-menu",
+      "Enabled": true,
+      "Fields": {}
+     }
+    }
+   ],
+   "IsEnabled": true
+  },
+  {
+   "Id": 59,
+   "Name": "Game Manager",
+   "ModelKey": "Cube",
+   "Position": [
+    0,
+    0,
+    -30.0
+   ],
+   "Scale": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "Components": [
+    {
+     "Type": "script-behaviour",
+     "InstanceId": "ea462e82-b0ed-5736-909e-3f471517f26a",
+     "Data": {
+      "ScriptId": "dungeon-effects",
+      "Enabled": true,
+      "Fields": {}
+     }
+    },
+    {
+     "Type": "script-behaviour",
+     "InstanceId": "28ace760-7c52-5a80-aec1-83dec1a6d899",
+     "Data": {
+      "ScriptId": "dungeon-pickup",
+      "Enabled": true,
+      "Fields": {}
+     }
+    },
+    {
+     "Type": "script-behaviour",
+     "InstanceId": "b7fa0591-7095-593b-a199-633fd949a751",
+     "Data": {
+      "ScriptId": "dungeon-game",
+      "Enabled": true,
+      "Fields": {}
+     }
+    },
+    {
+     "Type": "script-behaviour",
+     "InstanceId": "a5e1a66f-e729-5288-aa76-28c3184b9ffd",
+     "Data": {
+      "ScriptId": "dungeon-hud",
+      "Enabled": true,
+      "Fields": {
+       "ShowInventoryAt": 0.0
+      }
+     }
+    }
+   ],
+   "IsEnabled": true
+  }
+ ],
+ "PointLights": [],
+ "DirectionalLights": [
+  {
+   "Id": 100,
+   "Name": "Moon",
+   "Direction": [
+    0.4,
+    0.55,
+    -0.73
+   ],
+   "Position": [
+    0,
+    50,
+    40
+   ],
+   "Color": [
+    160,
+    180,
+    255,
+    255
+   ],
+   "Intensity": 28,
+   "CastShadows": true,
+   "ShadowSize": 40,
+   "ShadowDepth": 90,
+   "ShadowResolution": 2048,
+   "ShadowFiltering": 1
+  }
+ ],
+ "Decals": [],
+ "EnvironmentSample": {
+  "Position": [
+   0.0,
+   2.0,
+   4
+  ],
+  "SpecularStrength": 0.2,
+  "DiffuseStrength": 0.4,
+  "AutoUpdate": false
+ },
+ "Environment": {
+  "DayNightCycle": false,
+  "TimeOfDay": 22,
+  "GroundFog": 0.5,
+  "GroundFogHeight": 4.0,
+  "GroundFogBase": -14.0
+ },
+ "MainCamera": {
+  "Position": [
+   0.0,
+   -7.5,
+   12.55
+  ],
+  "Forward": [
+   0,
+   0.64,
+   -0.77
+  ],
+  "FieldOfView": 0.698,
+  "NearPlane": 0.5,
+  "Components": []
+ },
+ "Map": {
+  "Path": "Maps/BoneCity.omap",
+  "Hash": ""
+ }
+}

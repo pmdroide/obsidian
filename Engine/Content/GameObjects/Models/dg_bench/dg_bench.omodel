@@ -1,0 +1,145 @@
+{
+ "version": 1,
+ "name": "dg_bench",
+ "key": "dg_bench",
+ "pivot": "base",
+ "smoothAngle": 40,
+ "texture": {
+  "style": "pixel",
+  "density": 32,
+  "palette": [
+   "#A06C3E",
+   "#3B2415",
+   "#1B120C"
+  ]
+ },
+ "materials": {
+  "seat": {
+   "color": "#A06C3E",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#1B120C",
+     "width": 0.03125
+    }
+   ]
+  },
+  "leg": {
+   "color": "#3B2415",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#1B120C",
+     "width": 0.03125
+    }
+   ]
+  }
+ },
+ "parts": [
+  {
+   "shape": "box",
+   "size": [
+    1.7,
+    0.48,
+    0.1
+   ],
+   "position": [
+    0,
+    0,
+    0.5
+   ],
+   "material": "seat",
+   "bevel": 0.02,
+   "name": "box0"
+  },
+  {
+   "shape": "box",
+   "size": [
+    1.7,
+    0.08,
+    0.34
+   ],
+   "position": [
+    0,
+    0.24,
+    0.92
+   ],
+   "material": "seat",
+   "bevel": 0.02,
+   "rotation": [
+    -10,
+    0,
+    0
+   ],
+   "name": "box1"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.12,
+    0.42,
+    0.46
+   ],
+   "position": [
+    -0.72,
+    0,
+    0.23
+   ],
+   "material": "leg",
+   "bevel": 0.02,
+   "name": "box2"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.1,
+    0.09,
+    0.6
+   ],
+   "position": [
+    -0.72,
+    0.24,
+    0.75
+   ],
+   "material": "leg",
+   "bevel": 0.02,
+   "name": "box3"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.12,
+    0.42,
+    0.46
+   ],
+   "position": [
+    0.72,
+    0,
+    0.23
+   ],
+   "material": "leg",
+   "bevel": 0.02,
+   "name": "box4"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.1,
+    0.09,
+    0.6
+   ],
+   "position": [
+    0.72,
+    0.24,
+    0.75
+   ],
+   "material": "leg",
+   "bevel": 0.02,
+   "name": "box5"
+  }
+ ]
+}

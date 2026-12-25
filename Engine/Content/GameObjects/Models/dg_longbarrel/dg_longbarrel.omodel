@@ -1,0 +1,155 @@
+{
+ "version": 1,
+ "name": "dg_longbarrel",
+ "key": "dg_longbarrel",
+ "pivot": "origin",
+ "smoothAngle": 40,
+ "texture": {
+  "style": "pixel",
+  "density": 64,
+  "palette": [
+   "#14161F",
+   "#2B3042",
+   "#4A5270",
+   "#8C94AE",
+   "#D9D2C5",
+   "#4FC7B8"
+  ]
+ },
+ "materials": {
+  "dark": {
+   "color": "#14161F",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#4A5270",
+     "width": 0.016,
+     "opacity": 1.0
+    }
+   ]
+  },
+  "mid": {
+   "color": "#2B3042",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#14161F",
+     "width": 0.016,
+     "opacity": 1.0
+    }
+   ]
+  },
+  "body": {
+   "color": "#4A5270",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#14161F",
+     "width": 0.016,
+     "opacity": 1.0
+    }
+   ]
+  },
+  "light": {
+   "color": "#8C94AE",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#14161F",
+     "width": 0.016,
+     "opacity": 1.0
+    }
+   ]
+  },
+  "bone": {
+   "color": "#D9D2C5",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#14161F",
+     "width": 0.016,
+     "opacity": 1.0
+    }
+   ]
+  },
+  "accent": {
+   "color": "#4FC7B8",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#14161F",
+     "width": 0.016,
+     "opacity": 1.0
+    }
+   ]
+  }
+ },
+ "parts": [
+  {
+   "name": "tube0",
+   "shape": "cylinder",
+   "radius": 0.028,
+   "height": 0.26,
+   "position": [
+    0,
+    0.13,
+    0
+   ],
+   "material": "mid",
+   "segments": 10,
+   "rotation": [
+    -90,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "tube1",
+   "shape": "cylinder",
+   "radius": 0.042,
+   "height": 0.06,
+   "position": [
+    0,
+    0.03,
+    0
+   ],
+   "material": "accent",
+   "segments": 10,
+   "rotation": [
+    -90,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "tube2",
+   "shape": "cylinder",
+   "radius": 0.038,
+   "height": 0.04,
+   "position": [
+    0,
+    0.255,
+    0
+   ],
+   "material": "dark",
+   "segments": 10,
+   "rotation": [
+    -90,
+    0,
+    0
+   ]
+  }
+ ]
+}

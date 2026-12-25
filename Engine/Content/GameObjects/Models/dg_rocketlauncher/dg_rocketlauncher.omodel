@@ -1,0 +1,270 @@
+{
+ "version": 1,
+ "name": "dg_rocketlauncher",
+ "key": "dg_rocketlauncher",
+ "pivot": "origin",
+ "smoothAngle": 40,
+ "texture": {
+  "style": "pixel",
+  "density": 64,
+  "palette": [
+   "#14161F",
+   "#2B3042",
+   "#4A5270",
+   "#8C94AE",
+   "#D9D2C5",
+   "#CC4FC0"
+  ]
+ },
+ "materials": {
+  "dark": {
+   "color": "#14161F",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#4A5270",
+     "width": 0.016,
+     "opacity": 1.0
+    }
+   ]
+  },
+  "mid": {
+   "color": "#2B3042",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#14161F",
+     "width": 0.016,
+     "opacity": 1.0
+    }
+   ]
+  },
+  "body": {
+   "color": "#4A5270",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#14161F",
+     "width": 0.016,
+     "opacity": 1.0
+    }
+   ]
+  },
+  "light": {
+   "color": "#8C94AE",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#14161F",
+     "width": 0.016,
+     "opacity": 1.0
+    }
+   ]
+  },
+  "bone": {
+   "color": "#D9D2C5",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#14161F",
+     "width": 0.016,
+     "opacity": 1.0
+    }
+   ]
+  },
+  "accent": {
+   "color": "#CC4FC0",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#14161F",
+     "width": 0.016,
+     "opacity": 1.0
+    }
+   ]
+  }
+ },
+ "parts": [
+  {
+   "name": "grip0",
+   "shape": "box",
+   "size": [
+    0.07,
+    0.1,
+    0.2
+   ],
+   "position": [
+    0,
+    -0.02,
+    -0.035
+   ],
+   "material": "mid",
+   "bevel": 0.012,
+   "rotation": [
+    -15,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "tube1",
+   "shape": "cylinder",
+   "radius": 0.12,
+   "height": 1.05,
+   "position": [
+    0,
+    0.1,
+    0.15
+   ],
+   "material": "body",
+   "segments": 12,
+   "rotation": [
+    -90,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "tube2",
+   "shape": "cylinder",
+   "height": 0.09,
+   "position": [
+    0,
+    0.66,
+    0.15
+   ],
+   "material": "dark",
+   "segments": 12,
+   "radiusBottom": 0.12,
+   "radiusTop": 0.175,
+   "rotation": [
+    -90,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "tube3",
+   "shape": "cylinder",
+   "height": 0.11,
+   "position": [
+    0,
+    -0.47,
+    0.15
+   ],
+   "material": "dark",
+   "segments": 12,
+   "radiusBottom": 0.19,
+   "radiusTop": 0.12,
+   "rotation": [
+    -90,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "tube4",
+   "shape": "cylinder",
+   "radius": 0.135,
+   "height": 0.07,
+   "position": [
+    0,
+    0.42,
+    0.15
+   ],
+   "material": "accent",
+   "segments": 12,
+   "rotation": [
+    -90,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "tube5",
+   "shape": "cylinder",
+   "radius": 0.135,
+   "height": 0.07,
+   "position": [
+    0,
+    -0.22,
+    0.15
+   ],
+   "material": "accent",
+   "segments": 12,
+   "rotation": [
+    -90,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "tube6",
+   "shape": "cylinder",
+   "height": 0.14,
+   "position": [
+    0,
+    0.73,
+    0.15
+   ],
+   "material": "accent",
+   "segments": 10,
+   "radiusBottom": 0.085,
+   "radiusTop": 0.01,
+   "rotation": [
+    -90,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "box7",
+   "shape": "box",
+   "size": [
+    0.05,
+    0.06,
+    0.15
+   ],
+   "position": [
+    0,
+    0.24,
+    -0.02
+   ],
+   "material": "mid",
+   "bevel": 0.006,
+   "rotation": [
+    -12,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "box8",
+   "shape": "box",
+   "size": [
+    0.035,
+    0.16,
+    0.07
+   ],
+   "position": [
+    0.13,
+    0.06,
+    0.21
+   ],
+   "material": "light",
+   "bevel": 0.006
+  }
+ ]
+}

@@ -1,4 +1,4 @@
-{"version":1,"name":"skeleton","smoothAngle":75,"texture":{"style":"pixel","density":64,"palette":["#12042E","#220A55","#33117F","#4619AB","#5722CF","#6A2EEA","#8449F7","#A677FF","#D6C2FF"]},"materials":{"bone":{"color":"#6A2EEA","roughness":0.55}},"rig":{"falloff":5,"bones":[
+{"version":1,"name":"skeleton","smoothAngle":75,"texture":{"style":"pixel","density":64,"palette":["#12042E","#220A55","#33117F","#4619AB","#5722CF","#6A2EEA","#8449F7","#A677FF","#D6C2FF"]},"materials":{"bone":{"color":"#6A2EEA","roughness":0.95}},"rig":{"falloff":5,"bones":[
 {"name":"mixamorig:Hips","position":[0,0.02,0.9]},
 {"name":"mixamorig:Spine","parent":"mixamorig:Hips","position":[0,0.025,0.975]},
 {"name":"mixamorig:Spine1","parent":"mixamorig:Spine","position":[0,0.025,1.055]},

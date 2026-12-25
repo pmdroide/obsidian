@@ -1,0 +1,200 @@
+{
+ "version": 1,
+ "name": "dg_streetlamp",
+ "key": "dg_streetlamp",
+ "pivot": "base",
+ "smoothAngle": 40,
+ "texture": {
+  "style": "pixel",
+  "density": 32,
+  "palette": [
+   "#2B3042",
+   "#14161F",
+   "#F2D27A"
+  ]
+ },
+ "materials": {
+  "post": {
+   "color": "#2B3042",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#14161F",
+     "width": 0.03125
+    }
+   ]
+  },
+  "cap": {
+   "color": "#14161F",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#14161F",
+     "width": 0.03125
+    }
+   ]
+  },
+  "glass": {
+   "color": "#F2D27A",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#14161F",
+     "width": 0.03125
+    }
+   ]
+  }
+ },
+ "parts": [
+  {
+   "shape": "box",
+   "size": [
+    0.34,
+    0.34,
+    0.24
+   ],
+   "position": [
+    0,
+    0,
+    0.12
+   ],
+   "material": "cap",
+   "bevel": 0.02,
+   "name": "box0"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.13,
+    0.13,
+    2.65
+   ],
+   "position": [
+    0,
+    0,
+    1.55
+   ],
+   "material": "post",
+   "bevel": 0.02,
+   "name": "box1"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.3,
+    0.3,
+    0.38
+   ],
+   "position": [
+    0,
+    0,
+    3.08
+   ],
+   "material": "glass",
+   "bevel": 0.02,
+   "name": "box2"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.05,
+    0.05,
+    0.44
+   ],
+   "position": [
+    -0.16,
+    -0.16,
+    3.08
+   ],
+   "material": "cap",
+   "bevel": 0.02,
+   "name": "box3"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.05,
+    0.05,
+    0.44
+   ],
+   "position": [
+    -0.16,
+    0.16,
+    3.08
+   ],
+   "material": "cap",
+   "bevel": 0.02,
+   "name": "box4"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.05,
+    0.05,
+    0.44
+   ],
+   "position": [
+    0.16,
+    -0.16,
+    3.08
+   ],
+   "material": "cap",
+   "bevel": 0.02,
+   "name": "box5"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.05,
+    0.05,
+    0.44
+   ],
+   "position": [
+    0.16,
+    0.16,
+    3.08
+   ],
+   "material": "cap",
+   "bevel": 0.02,
+   "name": "box6"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.46,
+    0.46,
+    0.12
+   ],
+   "position": [
+    0,
+    0,
+    3.34
+   ],
+   "material": "cap",
+   "bevel": 0.02,
+   "name": "box7"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.4,
+    0.4,
+    0.07
+   ],
+   "position": [
+    0,
+    0,
+    2.86
+   ],
+   "material": "cap",
+   "bevel": 0.02,
+   "name": "box8"
+  }
+ ]
+}

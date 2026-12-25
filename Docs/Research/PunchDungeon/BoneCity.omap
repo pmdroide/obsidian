@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "name": "BoneCity",
+  "materials": {
+    "stone": {
+      "color": "#3D4668",
+      "roughness": 0.95
+    },
+    "street": {
+      "color": "#232A45",
+      "roughness": 0.95
+    },
+    "trim": {
+      "color": "#4A5478",
+      "roughness": 0.95
+    },
+    "canal": {
+      "color": "#0B0D18",
+      "roughness": 0.95
+    },
+    "plaster": {
+      "color": "#5A6690",
+      "roughness": 0.95
+    },
+    "brick": {
+      "color": "#4B4A6E",
+      "roughness": 0.95
+    },
+    "boards": {
+      "color": "#2E2F48",
+      "roughness": 0.95
+    },
+    "roof": {
+      "color": "#2A2140",
+      "roughness": 0.95
+    }
+  },
+  "defaults": {
+    "wallHeight": 3,
+    "wallThickness": 0.4,
+    "wall": "plaster",
+    "floor": "boards"
+  },
+  "nodes": [
+    {"id": "south_side", "type": "floor", "rect": [-22, 0, 22, 44], "level": 0, "thickness": 0.4, "material": "street"},
+    {"id": "bridge", "type": "floor", "rect": [-4, 44, 4, 60], "level": 0, "thickness": 0.4, "material": "trim"},
+    {"id": "north_side", "type": "floor", "rect": [-22, 60, 22, 118], "level": 0, "thickness": 0.4, "material": "street"},
+    {"id": "canal", "type": "floor", "rect": [-60, -10, 60, 130], "level": -14, "thickness": 0.4, "material": "canal"},
+    {"id": "edge_s", "type": "wall", "points": [[-22, 0], [22, 0]], "height": 0.9, "thickness": 0.4, "material": "stone"},
+    {"id": "edge_w1", "type": "wall", "points": [[-22, 0], [-22, 44]], "height": 3.0, "thickness": 0.4, "material": "stone"},
+    {"id": "edge_e1", "type": "wall", "points": [[22, 0], [22, 44]], "height": 3.0, "thickness": 0.4, "material": "stone"},
+    {"id": "quay_s1", "type": "wall", "points": [[-22, 44], [-4, 44]], "height": 0.9, "thickness": 0.4, "material": "stone"},
+    {"id": "quay_s2", "type": "wall", "points": [[4, 44], [22, 44]], "height": 0.9, "thickness": 0.4, "material": "stone"},
+    {"id": "quay_n1", "type": "wall", "points": [[-22, 60], [-4, 60]], "height": 0.9, "thickness": 0.4, "material": "stone"},
+    {"id": "quay_n2", "type": "wall", "points": [[4, 60], [22, 60]], "height": 0.9, "thickness": 0.4, "material": "stone"},
+    {"id": "edge_w2", "type": "wall", "points": [[-22, 60], [-22, 118]], "height": 3.0, "thickness": 0.4, "material": "stone"},
+    {"id": "edge_e2", "type": "wall", "points": [[22, 60], [22, 118]], "height": 3.0, "thickness": 0.4, "material": "stone"},
+    {"id": "edge_n", "type": "wall", "points": [[-22, 118], [22, 118]], "height": 3.0, "thickness": 0.4, "material": "stone"},
+    {"id": "bar_a1", "type": "wall", "points": [[-22, 20], [-4, 20]], "height": 0.9, "thickness": 0.4, "material": "stone"},
+    {"id": "bar_a2", "type": "wall", "points": [[4, 20], [22, 20]], "height": 0.9, "thickness": 0.4, "material": "stone"},
+    {"id": "bar_b1", "type": "wall", "points": [[-22, 92], [-4, 92]], "height": 0.9, "thickness": 0.4, "material": "stone"},
+    {"id": "bar_b2", "type": "wall", "points": [[4, 92], [22, 92]], "height": 0.9, "thickness": 0.4, "material": "stone"},
+    {"id": "bakery", "type": "room", "rect": [-16, 3, -4, 13], "height": 3.0, "wall": "plaster", "floor": "boards", "ceiling": false},
+    {"id": "bakery_in", "type": "opening", "in": "bakery", "wall": "east", "at": 0.5, "width": 2.0, "height": 3.0},
+    {"id": "bakery_win", "type": "window", "in": "bakery", "wall": "north", "at": 0.3, "width": 1.6},
+    {"id": "tailor", "type": "room", "rect": [4, 3, 16, 13], "height": 3.0, "wall": "plaster", "floor": "boards", "ceiling": false},
+    {"id": "tailor_in", "type": "opening", "in": "tailor", "wall": "west", "at": 0.5, "width": 2.0, "height": 3.0},
+    {"id": "tailor_win", "type": "window", "in": "tailor", "wall": "north", "at": 0.7, "width": 1.6},
+    {"id": "inn", "type": "room", "rect": [-20, 28, -9, 42], "height": 3.0, "wall": "brick", "floor": "boards", "ceiling": false},
+    {"id": "inn_in", "type": "opening", "in": "inn", "wall": "east", "at": 0.5, "width": 2.4, "height": 3.0},
+    {"id": "inn_win", "type": "window", "in": "inn", "wall": "south", "at": 0.5, "width": 1.6},
+    {"id": "inn_wall", "type": "wall", "points": [[-20, 35], [-15, 35]], "height": 3, "thickness": 0.2, "material": "plaster"},
+    {"id": "bank", "type": "room", "rect": [9, 25, 20, 39], "height": 3.0, "wall": "brick", "floor": "boards", "ceiling": false, "walls": ["north", "south", "east"]},
+    {"id": "bank_w1", "type": "wall", "points": [[9, 25], [9, 29]], "height": 3, "thickness": 0.4, "material": "brick"},
+    {"id": "bank_w2", "type": "wall", "points": [[9, 35], [9, 39]], "height": 3, "thickness": 0.4, "material": "brick"},
+    {"id": "house_nw1", "type": "room", "rect": [-20, 64, -10, 74], "height": 6.0, "wall": "plaster", "floor": "boards", "ceiling": "roof"},
+    {"id": "house_nw2", "type": "room", "rect": [-20, 78, -10, 88], "height": 3.0, "wall": "brick", "floor": "boards", "ceiling": false},
+    {"id": "house_nw2_in", "type": "opening", "in": "house_nw2", "wall": "east", "at": 0.5, "width": 2.4, "height": 3.0},
+    {"id": "house_ne1", "type": "room", "rect": [10, 63, 20, 71], "height": 6.0, "wall": "brick", "floor": "boards", "ceiling": "roof"},
+    {"id": "town_hall", "type": "room", "rect": [-12, 110, 12, 117.5], "height": 8.0, "wall": "plaster", "floor": "boards", "ceiling": "roof"},
+    {"id": "chapel", "type": "room", "rect": [-20, 98, -11, 108], "height": 4.5, "wall": "brick", "floor": "boards", "ceiling": "roof"},
+    {"id": "archive", "type": "room", "rect": [11, 98, 20, 108], "height": 4.5, "wall": "brick", "floor": "boards", "ceiling": "roof"},
+    {"id": "lamp_1", "type": "light", "kind": "point", "at": [0, 8], "height": 3.0, "color": "#FFB060", "intensity": 14, "radius": 10},
+    {"id": "lamp_2", "type": "light", "kind": "point", "at": [-3, 19], "height": 3.0, "color": "#FFB060", "intensity": 14, "radius": 10},
+    {"id": "lamp_3", "type": "light", "kind": "point", "at": [3, 19], "height": 3.0, "color": "#FFB060", "intensity": 14, "radius": 10},
+    {"id": "lamp_4", "type": "light", "kind": "point", "at": [-9, 38], "height": 3.0, "color": "#FFB060", "intensity": 14, "radius": 10},
+    {"id": "lamp_5", "type": "light", "kind": "point", "at": [8, 38], "height": 3.0, "color": "#FFB060", "intensity": 14, "radius": 10},
+    {"id": "lamp_6", "type": "light", "kind": "point", "at": [-8, 24], "height": 3.0, "color": "#FFB060", "intensity": 14, "radius": 10},
+    {"id": "lamp_7", "type": "light", "kind": "point", "at": [0, 52], "height": 3.0, "color": "#FFB060", "intensity": 14, "radius": 10},
+    {"id": "lamp_8", "type": "light", "kind": "point", "at": [-8, 64], "height": 3.0, "color": "#FFB060", "intensity": 14, "radius": 10},
+    {"id": "lamp_9", "type": "light", "kind": "point", "at": [8, 72], "height": 3.0, "color": "#FFB060", "intensity": 14, "radius": 10},
+    {"id": "lamp_10", "type": "light", "kind": "point", "at": [-8, 90], "height": 3.0, "color": "#FFB060", "intensity": 14, "radius": 10},
+    {"id": "lamp_11", "type": "light", "kind": "point", "at": [-6, 96], "height": 3.0, "color": "#FFB060", "intensity": 14, "radius": 10},
+    {"id": "lamp_12", "type": "light", "kind": "point", "at": [6, 96], "height": 3.0, "color": "#FFB060", "intensity": 14, "radius": 10},
+    {"id": "lamp_13", "type": "light", "kind": "point", "at": [-4, 108], "height": 3.0, "color": "#FFB060", "intensity": 14, "radius": 10},
+    {"id": "lamp_14", "type": "light", "kind": "point", "at": [4, 108], "height": 3.0, "color": "#FFB060", "intensity": 14, "radius": 10},
+    {"id": "moon", "type": "light", "kind": "sun", "intensity": 40, "color": "#B9A8FF"},
+    {"id": "zone_market", "type": "zone", "rect": [-8.5, 21, 8.5, 43], "height": 3},
+    {"id": "zone_plaza", "type": "zone", "rect": [-9.5, 61, 9.5, 91], "height": 3},
+    {"id": "zone_boss", "type": "zone", "rect": [-9.5, 93, 9.5, 109], "height": 3},
+    {"id": "bank_front", "type": "structure", "structure": "Structures/brick_wall.structure", "at": [9.2, 29], "rotate": 90},
+    {"id": "watchtower", "type": "structure", "structure": "Structures/pillar_building.structure", "at": [1.5, 75]},
+    {"id": "shed", "type": "structure", "structure": "Structures/shed.structure", "at": [-8.5, 84]},
+    {"id": "fountain", "type": "block", "at": [0, 31], "size": [3, 3, 0.7], "material": "trim"},
+    {"id": "stall_1", "type": "block", "at": [-6, 25], "size": [2.4, 1.2, 1.0], "material": "brick"},
+    {"id": "stall_2", "type": "block", "at": [5.5, 24], "size": [2.4, 1.2, 1.0], "material": "brick"},
+    {"id": "stall_3", "type": "block", "at": [-5.5, 38], "size": [2.4, 1.2, 1.0], "material": "brick"},
+    {"id": "stall_4", "type": "block", "at": [5.5, 40], "size": [2.4, 1.2, 1.0], "material": "brick"},
+    {"id": "cover_1", "type": "block", "at": [-2.8, 10], "size": [1.8, 0.8, 1.0], "material": "trim"},
+    {"id": "cover_2", "type": "block", "at": [-6, 66], "size": [1.8, 0.8, 1.0], "material": "trim"},
+    {"id": "cover_3", "type": "block", "at": [3, 66], "size": [1.8, 0.8, 1.0], "material": "trim"},
+    {"id": "cover_4", "type": "block", "at": [-3, 72], "size": [1.8, 0.8, 1.0], "material": "trim"},
+    {"id": "cover_5", "type": "block", "at": [-6, 99], "size": [1.8, 0.8, 1.0], "material": "trim"},
+    {"id": "cover_6", "type": "block", "at": [6, 99], "size": [1.8, 0.8, 1.0], "material": "trim"},
+    {"id": "cover_7", "type": "block", "at": [-6, 105], "size": [1.8, 0.8, 1.0], "material": "trim"},
+    {"id": "cover_8", "type": "block", "at": [6, 105], "size": [1.8, 0.8, 1.0], "material": "trim"}
+  ]
+}

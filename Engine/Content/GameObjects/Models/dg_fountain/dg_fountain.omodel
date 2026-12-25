@@ -1,0 +1,304 @@
+{
+ "version": 1,
+ "name": "dg_fountain",
+ "key": "dg_fountain",
+ "pivot": "base",
+ "smoothAngle": 40,
+ "texture": {
+  "style": "pixel",
+  "density": 32,
+  "palette": [
+   "#5A6690",
+   "#7E8BB5",
+   "#232A45",
+   "#161B2E"
+  ]
+ },
+ "materials": {
+  "stone": {
+   "color": "#5A6690",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#161B2E",
+     "width": 0.03125
+    }
+   ]
+  },
+  "light": {
+   "color": "#7E8BB5",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#161B2E",
+     "width": 0.03125
+    }
+   ]
+  },
+  "water": {
+   "color": "#232A45",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#161B2E",
+     "width": 0.03125
+    }
+   ]
+  }
+ },
+ "parts": [
+  {
+   "shape": "box",
+   "size": [
+    0.35,
+    1.32,
+    0.66
+   ],
+   "position": [
+    1.55,
+    0.0,
+    0.33
+   ],
+   "material": "stone",
+   "bevel": 0.05,
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "name": "box0"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.35,
+    1.32,
+    0.66
+   ],
+   "position": [
+    1.0960155108391487,
+    1.0960155108391487,
+    0.33
+   ],
+   "material": "stone",
+   "bevel": 0.05,
+   "rotation": [
+    0,
+    0,
+    45
+   ],
+   "name": "box1"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.35,
+    1.32,
+    0.66
+   ],
+   "position": [
+    9.491012693391987e-17,
+    1.55,
+    0.33
+   ],
+   "material": "stone",
+   "bevel": 0.05,
+   "rotation": [
+    0,
+    0,
+    90
+   ],
+   "name": "box2"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.35,
+    1.32,
+    0.66
+   ],
+   "position": [
+    -1.0960155108391485,
+    1.0960155108391487,
+    0.33
+   ],
+   "material": "stone",
+   "bevel": 0.05,
+   "rotation": [
+    0,
+    0,
+    135
+   ],
+   "name": "box3"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.35,
+    1.32,
+    0.66
+   ],
+   "position": [
+    -1.55,
+    1.8982025386783975e-16,
+    0.33
+   ],
+   "material": "stone",
+   "bevel": 0.05,
+   "rotation": [
+    0,
+    0,
+    180
+   ],
+   "name": "box4"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.35,
+    1.32,
+    0.66
+   ],
+   "position": [
+    -1.096015510839149,
+    -1.0960155108391485,
+    0.33
+   ],
+   "material": "stone",
+   "bevel": 0.05,
+   "rotation": [
+    0,
+    0,
+    225
+   ],
+   "name": "box5"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.35,
+    1.32,
+    0.66
+   ],
+   "position": [
+    -2.847303808017596e-16,
+    -1.55,
+    0.33
+   ],
+   "material": "stone",
+   "bevel": 0.05,
+   "rotation": [
+    0,
+    0,
+    270
+   ],
+   "name": "box6"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.35,
+    1.32,
+    0.66
+   ],
+   "position": [
+    1.0960155108391485,
+    -1.096015510839149,
+    0.33
+   ],
+   "material": "stone",
+   "bevel": 0.05,
+   "rotation": [
+    0,
+    0,
+    315
+   ],
+   "name": "box7"
+  },
+  {
+   "shape": "cylinder",
+   "height": 0.5,
+   "position": [
+    0,
+    0,
+    0.25
+   ],
+   "material": "water",
+   "segments": 8,
+   "radius": 1.5,
+   "rotation": [
+    0,
+    0,
+    22.5
+   ],
+   "name": "cylinder8"
+  },
+  {
+   "shape": "cylinder",
+   "height": 1.3,
+   "position": [
+    0,
+    0,
+    0.9
+   ],
+   "material": "stone",
+   "segments": 8,
+   "radius": 0.3,
+   "name": "cylinder9"
+  },
+  {
+   "shape": "cylinder",
+   "height": 0.22,
+   "position": [
+    0,
+    0,
+    1.62
+   ],
+   "material": "light",
+   "segments": 8,
+   "radiusBottom": 0.4,
+   "radiusTop": 0.75,
+   "name": "cylinder10"
+  },
+  {
+   "shape": "cylinder",
+   "height": 0.5,
+   "position": [
+    0,
+    0,
+    1.95
+   ],
+   "material": "light",
+   "segments": 8,
+   "radius": 0.14,
+   "name": "cylinder11"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.28,
+    0.28,
+    0.28
+   ],
+   "position": [
+    0,
+    0,
+    2.3
+   ],
+   "material": "light",
+   "bevel": 0.06,
+   "rotation": [
+    0,
+    45,
+    45
+   ],
+   "name": "box12"
+  }
+ ]
+}

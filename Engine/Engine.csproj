@@ -61,7 +61,7 @@
        and GameUI layers) and scenes, which the standalone game opens through the scene list
        (Content/System/SceneList.json, below). Dev runs read the source copies directly. -->
   <ItemGroup>
-    <None Update="Content\UI\**\*.xml;Content\UI\**\*.css">
+    <None Update="Content\UI\**\*.xml;Content\UI\**\*.css;Content\UI\**\*.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </None>

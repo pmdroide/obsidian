@@ -1,0 +1,146 @@
+{
+ "Version": 1,
+ "GameObject": {
+  "Id": 1,
+  "Name": "DungeonBoss",
+  "ModelKey": "skeleton",
+  "Position": [
+   0,
+   0,
+   0
+  ],
+  "Scale": [
+   1.8,
+   1.8,
+   1.8
+  ],
+  "Components": [
+   {
+    "Type": "physics",
+    "InstanceId": "6da8336c-4cf8-5fbb-81a0-8fa968c91571",
+    "Data": {
+     "BodyType": "Dynamic",
+     "Mass": 80.0,
+     "Buoyancy": false,
+     "BuoyancyStrength": 2.0,
+     "WaterDrag": 3.0,
+     "IsTrigger": false,
+     "FreezeRotation": true,
+     "Enabled": true,
+     "ColliderSizeX": 0.5,
+     "ColliderSizeY": 0.4,
+     "ColliderSizeZ": 1.8
+    }
+   },
+   {
+    "Type": "animator",
+    "InstanceId": "14d473d8-3a67-5882-8614-cbb9a54dfe0f",
+    "Data": {
+     "ClipSource": "GameObjects/Player/Walking",
+     "ClipName": "",
+     "Speed": 0.25,
+     "Loop": true,
+     "InPlace": true,
+     "Enabled": true,
+     "FrameRate": 8.0
+    }
+   },
+   {
+    "Type": "ragdoll",
+    "InstanceId": "338e1254-2f95-572b-862b-079e03bccc63",
+    "Data": {
+     "Mass": 70.0,
+     "ActiveOnStart": false,
+     "ImpactThreshold": 0.0,
+     "JointFriction": 0.2,
+     "Enabled": true
+    }
+   },
+   {
+    "Type": "npc",
+    "InstanceId": "dc4e145b-69a2-5bf0-8e96-6969327a51e6",
+    "Data": {
+     "WalkSpeed": 1.6500000000000001,
+     "RunSpeed": 3.0,
+     "TurnSpeed": 360.0,
+     "Acceleration": 20.0,
+     "Radius": 0.0,
+     "Idle": "Stand",
+     "WanderRadius": 4.0,
+     "WaitTime": 1.0,
+     "PatrolPoints": "",
+     "Target": "Player",
+     "SightRange": 30.0,
+     "FieldOfView": 360.0,
+     "HearingRange": 30.0,
+     "EyeHeight": 1.6,
+     "ModelYaw": 180.0,
+     "ReactionTime": 0.3,
+     "MemoryTime": 30.0,
+     "Reaction": "Chase",
+     "AttackRange": 2.6,
+     "AttackCooldown": 2.0,
+     "AttackForce": 0.0,
+     "FollowDistance": 2.5,
+     "FleeDistance": 12.0,
+     "SearchTime": 4.0,
+     "ShowDebug": false,
+     "Enabled": true
+    }
+   },
+   {
+    "Type": "dismember",
+    "InstanceId": "bbf973e9-addd-5371-a2d8-12fb452095d6",
+    "Data": {
+     "PiecesPerPart": 4,
+     "BreakForce": 4.0,
+     "DebrisLifetime": 5.0,
+     "FallBurstSpeed": 11.0,
+     "ChainTime": 0.25,
+     "InteriorColor": [
+      52,
+      18,
+      122,
+      255
+     ],
+     "Effect": "Dust",
+     "EffectColor": [
+      150,
+      110,
+      235,
+      255
+     ],
+     "EffectAmount": 1.0,
+     "Enabled": true
+    }
+   },
+   {
+    "Type": "script-behaviour",
+    "InstanceId": "5e8b3b27-ec3f-5ba6-88af-31cc32992ad1",
+    "Data": {
+     "ScriptId": "punch-enemy",
+     "Enabled": true,
+     "Fields": {
+      "Damage": 28.0,
+      "Armor": 260.0,
+      "HeadToughness": 20.0,
+      "ArmToughness": 40.0,
+      "LegToughness": 100000.0,
+      "TorsoToughness": 100000.0,
+      "Unstaggerable": true
+     }
+    }
+   },
+   {
+    "Type": "script-behaviour",
+    "InstanceId": "cb74d704-69c0-5d32-bc1e-fd1cefa4fd80",
+    "Data": {
+     "ScriptId": "dungeon-boss",
+     "Enabled": true,
+     "Fields": {}
+    }
+   }
+  ],
+  "IsEnabled": true
+ }
+}

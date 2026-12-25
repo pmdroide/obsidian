@@ -19,6 +19,20 @@ using Microsoft.Xna.Framework.Input;
 using GameComponent = Engine.Components.GameComponent;
 
 // Integration checks without a graphics device or a test-framework dependency.
+if (args.Contains("--map"))
+{
+    // Compile errors and playability issues of one .omap, as maps_check reports them.
+    var map = Engine.Maps.MapCompiler.Compile(File.ReadAllText(args[Array.IndexOf(args, "--map") + 1]));
+    foreach (var issue in Engine.Maps.MapCheck.Run(map))
+        Console.WriteLine($"{issue.Severity} {issue.Id} {issue.Position}: {issue.Message} {issue.Suggestion}");
+    Console.WriteLine("Map checked.");
+    return;
+}
+if (args.Contains("--dungeon"))
+{
+    DungeonItemChecks.Run();
+    return;
+}
 if (args.Contains("--networking"))
 {
     NetworkingChecks.Run();

@@ -222,7 +222,8 @@ namespace Engine.Maps
                 else if (made.Asset.StartsWith("structure:", StringComparison.Ordinal))
                 {
                     entity = new BasicEntity(assets.Cube, null, made.Position, Matrix.CreateFromQuaternion(turn), new Vector3(0.1f));
-                    entity.AddComponent(new DestructibleComponent { Source = DestructibleSource.StructureFile, Structure = name });
+                    // The map names the file (Structures/x.structure); the component wants the bare name.
+                    entity.AddComponent(new DestructibleComponent { Source = DestructibleSource.StructureFile, Structure = Path.GetFileNameWithoutExtension(name) });
                 }
                 else
                 {

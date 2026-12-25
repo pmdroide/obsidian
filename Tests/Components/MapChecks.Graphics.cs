@@ -155,6 +155,15 @@ internal static partial class MapChecks
             int rebuilt = MapScene.Sync(logic, assets, nudged);
             Console.WriteLine($"  {count} objects: compile {compileLarge:0} ms, create {createLarge:0} ms, " +
                               $"one more item {clock.Elapsed.TotalMilliseconds:0.0} ms ({rebuilt} changed)");
+
+            // A structure node makes a Destructible that knows the structure by its bare name.
+            logic.SceneManager.NewScene();
+            MapBuildResult wall = MapCompiler.Compile("{\"name\":\"s\",\"nodes\":[{\"id\":\"w\",\"type\":\"structure\"," +
+                "\"structure\":\"Structures/brick_wall.structure\",\"at\":[0,0]}]}", MapScene.Sources(assets));
+            Check(wall.Ok && wall.Warnings.Count == 0, "a structure node compiles: " + string.Join("; ", wall.Errors.Concat(wall.Warnings)));
+            MapScene.Sync(logic, assets, wall);
+            var destructible = logic.ActiveScene.BasicEntities.Single(e => e.MapNode == "w").GetComponent<Engine.Components.DestructibleComponent>();
+            Check(destructible?.Structure == "brick_wall", "the Destructible gets the bare name: " + destructible?.Structure);
             logic.SceneManager.NewScene();
         }
         finally

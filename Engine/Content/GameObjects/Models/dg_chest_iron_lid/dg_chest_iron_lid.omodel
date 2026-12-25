@@ -1,0 +1,150 @@
+{
+ "version": 1,
+ "name": "dg_chest_iron_lid",
+ "key": "dg_chest_iron_lid",
+ "pivot": "origin",
+ "smoothAngle": 40,
+ "texture": {
+  "style": "pixel",
+  "density": 32,
+  "palette": [
+   "#5A6690",
+   "#3D4668",
+   "#8C94AE",
+   "#D9D2C5",
+   "#1B120C"
+  ]
+ },
+ "materials": {
+  "main": {
+   "color": "#5A6690",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#1B120C",
+     "width": 0.03125
+    }
+   ]
+  },
+  "main2": {
+   "color": "#3D4668",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#1B120C",
+     "width": 0.03125
+    }
+   ]
+  },
+  "band": {
+   "color": "#8C94AE",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#1B120C",
+     "width": 0.03125
+    }
+   ]
+  },
+  "lock": {
+   "color": "#D9D2C5",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#1B120C",
+     "width": 0.03125
+    }
+   ]
+  }
+ },
+ "parts": [
+  {
+   "shape": "box",
+   "size": [
+    1.19,
+    0.76,
+    0.17
+   ],
+   "position": [
+    0,
+    -0.36,
+    0.085
+   ],
+   "material": "main",
+   "bevel": 0.05,
+   "name": "box0"
+  },
+  {
+   "shape": "box",
+   "size": [
+    1.13,
+    0.52,
+    0.09
+   ],
+   "position": [
+    0,
+    -0.36,
+    0.21
+   ],
+   "material": "main2",
+   "bevel": 0.036,
+   "name": "box1"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.1,
+    0.79,
+    0.23
+   ],
+   "position": [
+    -0.38,
+    -0.36,
+    0.13
+   ],
+   "material": "band",
+   "bevel": 0.03,
+   "name": "box2"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.1,
+    0.79,
+    0.23
+   ],
+   "position": [
+    0.38,
+    -0.36,
+    0.13
+   ],
+   "material": "band",
+   "bevel": 0.03,
+   "name": "box3"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.2,
+    0.05,
+    0.1
+   ],
+   "position": [
+    0,
+    -0.755,
+    0.03
+   ],
+   "material": "lock",
+   "bevel": 0.02,
+   "name": "box4"
+  }
+ ]
+}

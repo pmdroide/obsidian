@@ -1,0 +1,171 @@
+{
+ "version": 1,
+ "name": "dg_chest_gold",
+ "key": "dg_chest_gold",
+ "pivot": "base",
+ "smoothAngle": 40,
+ "texture": {
+  "style": "pixel",
+  "density": 32,
+  "palette": [
+   "#C99B35",
+   "#8E6A22",
+   "#F2D27A",
+   "#C24A36",
+   "#1B120C"
+  ]
+ },
+ "materials": {
+  "main": {
+   "color": "#C99B35",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#1B120C",
+     "width": 0.03125
+    }
+   ]
+  },
+  "main2": {
+   "color": "#8E6A22",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#1B120C",
+     "width": 0.03125
+    }
+   ]
+  },
+  "band": {
+   "color": "#F2D27A",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#1B120C",
+     "width": 0.03125
+    }
+   ]
+  },
+  "lock": {
+   "color": "#C24A36",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#1B120C",
+     "width": 0.03125
+    }
+   ]
+  }
+ },
+ "parts": [
+  {
+   "shape": "box",
+   "size": [
+    1.15,
+    0.72,
+    0.55
+   ],
+   "position": [
+    0,
+    0,
+    0.275
+   ],
+   "material": "main",
+   "bevel": 0.04,
+   "name": "box0"
+  },
+  {
+   "shape": "box",
+   "size": [
+    1.17,
+    0.74,
+    0.12
+   ],
+   "position": [
+    0,
+    0,
+    0.06
+   ],
+   "material": "main2",
+   "bevel": 0.02,
+   "name": "box1"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.09,
+    0.77,
+    0.5700000000000001
+   ],
+   "position": [
+    -0.38,
+    0,
+    0.275
+   ],
+   "material": "band",
+   "bevel": 0.02,
+   "name": "box2"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.09,
+    0.77,
+    0.5700000000000001
+   ],
+   "position": [
+    0.38,
+    0,
+    0.275
+   ],
+   "material": "band",
+   "bevel": 0.02,
+   "name": "box3"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.18,
+    0.06,
+    0.2
+   ],
+   "position": [
+    0,
+    -0.385,
+    0.43000000000000005
+   ],
+   "material": "lock",
+   "bevel": 0.02,
+   "name": "box4"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.07,
+    0.03,
+    0.07
+   ],
+   "position": [
+    0,
+    -0.42,
+    0.43000000000000005
+   ],
+   "material": "lock",
+   "bevel": 0.012,
+   "rotation": [
+    0,
+    45,
+    0
+   ],
+   "name": "box5"
+  }
+ ]
+}

@@ -132,6 +132,33 @@ namespace Vista
 
         public Effect Effect(string name) => _effects.Get(name);
 
+        private readonly Dictionary<string, Texture2D> _images = new();
+
+        /// <summary>An image file, loaded once; null when it cannot be read.</summary>
+        public Texture2D Image(string path)
+        {
+            if (_images.TryGetValue(path, out Texture2D texture)) return texture;
+            try
+            {
+                using var stream = System.IO.File.OpenRead(path);
+                texture = Texture2D.FromStream(_device, stream);
+            }
+            catch (Exception e) { UIManager.Log?.Invoke($"Vista: no image '{path}': {e.Message}"); }
+            return _images[path] = texture;
+        }
+
+        /// <summary>A texture with hard pixel edges (pixel art).</summary>
+        public void PixelQuad(Texture2D texture, Vector4 rect, Color color)
+        {
+            Flush();
+            if (_clip is Rectangle clip) _device.ScissorRectangle = clip;
+            Batch.Begin(SpriteSortMode.Deferred, BlendState.NonPremultiplied, SamplerState.PointClamp, DepthStencilState.None,
+                        _clip == null ? Plain : Scissor, null, Matrix_);
+            Batch.Draw(texture, new Vector2(rect.X, rect.Y), null, color, 0, Vector2.Zero,
+                       new Vector2(rect.Z / texture.Width, rect.W / texture.Height), SpriteEffects.None, 0);
+            Batch.End();
+        }
+
         ////////////////////////////////////////////////////////////////////////////////
         //  SHAPES
         ////////////////////////////////////////////////////////////////////////////////
@@ -469,6 +496,8 @@ namespace Vista
         public void Dispose()
         {
             foreach (Texture2D texture in _gradients.Values) texture.Dispose();
+            foreach (Texture2D texture in _images.Values) texture?.Dispose();
+            _images.Clear();
             foreach (RenderTarget2D target in _pool) target.Dispose();
             foreach (RenderTarget2D target in _taken) target.Dispose();
             _gradients.Clear();

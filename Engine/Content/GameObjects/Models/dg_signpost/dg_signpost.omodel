@@ -1,0 +1,137 @@
+{
+ "version": 1,
+ "name": "dg_signpost",
+ "key": "dg_signpost",
+ "pivot": "base",
+ "smoothAngle": 40,
+ "texture": {
+  "style": "pixel",
+  "density": 32,
+  "palette": [
+   "#5C3A20",
+   "#A06C3E",
+   "#3B2415",
+   "#1B120C"
+  ]
+ },
+ "materials": {
+  "post": {
+   "color": "#5C3A20",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#1B120C",
+     "width": 0.03125
+    }
+   ]
+  },
+  "board": {
+   "color": "#A06C3E",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#1B120C",
+     "width": 0.03125
+    }
+   ]
+  },
+  "mark": {
+   "color": "#3B2415",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#1B120C",
+     "width": 0.03125
+    }
+   ]
+  }
+ },
+ "parts": [
+  {
+   "shape": "box",
+   "size": [
+    0.14,
+    0.14,
+    2.2
+   ],
+   "position": [
+    0,
+    0,
+    1.1
+   ],
+   "material": "post",
+   "bevel": 0.02,
+   "name": "box0"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.95,
+    0.09,
+    0.3
+   ],
+   "position": [
+    0.42,
+    0,
+    1.95
+   ],
+   "material": "board",
+   "bevel": 0.02,
+   "name": "box1"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.8,
+    0.09,
+    0.28
+   ],
+   "position": [
+    -0.34,
+    0,
+    1.55
+   ],
+   "material": "board",
+   "bevel": 0.02,
+   "name": "box2"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.55,
+    0.02,
+    0.06
+   ],
+   "position": [
+    0.42,
+    -0.05,
+    1.95
+   ],
+   "material": "mark",
+   "bevel": 0.008,
+   "name": "box3"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.45,
+    0.02,
+    0.06
+   ],
+   "position": [
+    -0.34,
+    -0.05,
+    1.55
+   ],
+   "material": "mark",
+   "bevel": 0.008,
+   "name": "box4"
+  }
+ ]
+}

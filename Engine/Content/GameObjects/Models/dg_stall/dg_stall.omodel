@@ -1,0 +1,369 @@
+{
+ "version": 1,
+ "name": "dg_stall",
+ "key": "dg_stall",
+ "pivot": "base",
+ "smoothAngle": 40,
+ "texture": {
+  "style": "pixel",
+  "density": 32,
+  "palette": [
+   "#7E5230",
+   "#5C3A20",
+   "#C24A36",
+   "#D9D2C5",
+   "#E0C25A",
+   "#1B120C"
+  ]
+ },
+ "materials": {
+  "wood": {
+   "color": "#7E5230",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#1B120C",
+     "width": 0.03125
+    }
+   ]
+  },
+  "dark": {
+   "color": "#5C3A20",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#1B120C",
+     "width": 0.03125
+    }
+   ]
+  },
+  "red": {
+   "color": "#C24A36",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#1B120C",
+     "width": 0.03125
+    }
+   ]
+  },
+  "cream": {
+   "color": "#D9D2C5",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#1B120C",
+     "width": 0.03125
+    }
+   ]
+  },
+  "fruit": {
+   "color": "#E0C25A",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#1B120C",
+     "width": 0.03125
+    }
+   ]
+  }
+ },
+ "parts": [
+  {
+   "shape": "box",
+   "size": [
+    2.4,
+    0.5,
+    1.0
+   ],
+   "position": [
+    0,
+    -0.35,
+    0.5
+   ],
+   "material": "wood",
+   "bevel": 0.02,
+   "name": "box0"
+  },
+  {
+   "shape": "box",
+   "size": [
+    2.55,
+    0.65,
+    0.09
+   ],
+   "position": [
+    0,
+    -0.35,
+    1.04
+   ],
+   "material": "dark",
+   "bevel": 0.02,
+   "name": "box1"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.11,
+    0.11,
+    2.3
+   ],
+   "position": [
+    -1.15,
+    -0.55,
+    1.15
+   ],
+   "material": "dark",
+   "bevel": 0.02,
+   "name": "box2"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.11,
+    0.11,
+    2.3
+   ],
+   "position": [
+    -1.15,
+    0.55,
+    1.15
+   ],
+   "material": "dark",
+   "bevel": 0.02,
+   "name": "box3"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.11,
+    0.11,
+    2.3
+   ],
+   "position": [
+    1.15,
+    -0.55,
+    1.15
+   ],
+   "material": "dark",
+   "bevel": 0.02,
+   "name": "box4"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.11,
+    0.11,
+    2.3
+   ],
+   "position": [
+    1.15,
+    0.55,
+    1.15
+   ],
+   "material": "dark",
+   "bevel": 0.02,
+   "name": "box5"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.416,
+    1.5,
+    0.09
+   ],
+   "position": [
+    -1.04,
+    0.0,
+    2.38
+   ],
+   "material": "red",
+   "bevel": 0.01,
+   "rotation": [
+    10,
+    0,
+    0
+   ],
+   "name": "box6"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.416,
+    1.5,
+    0.09
+   ],
+   "position": [
+    -0.6240000000000001,
+    0.0,
+    2.38
+   ],
+   "material": "cream",
+   "bevel": 0.01,
+   "rotation": [
+    10,
+    0,
+    0
+   ],
+   "name": "box7"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.416,
+    1.5,
+    0.09
+   ],
+   "position": [
+    -0.20800000000000007,
+    0.0,
+    2.38
+   ],
+   "material": "red",
+   "bevel": 0.01,
+   "rotation": [
+    10,
+    0,
+    0
+   ],
+   "name": "box8"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.416,
+    1.5,
+    0.09
+   ],
+   "position": [
+    0.20799999999999996,
+    0.0,
+    2.38
+   ],
+   "material": "cream",
+   "bevel": 0.01,
+   "rotation": [
+    10,
+    0,
+    0
+   ],
+   "name": "box9"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.416,
+    1.5,
+    0.09
+   ],
+   "position": [
+    0.6239999999999999,
+    0.0,
+    2.38
+   ],
+   "material": "red",
+   "bevel": 0.01,
+   "rotation": [
+    10,
+    0,
+    0
+   ],
+   "name": "box10"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.416,
+    1.5,
+    0.09
+   ],
+   "position": [
+    1.04,
+    0.0,
+    2.38
+   ],
+   "material": "cream",
+   "bevel": 0.01,
+   "rotation": [
+    10,
+    0,
+    0
+   ],
+   "name": "box11"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.24,
+    0.24,
+    0.2
+   ],
+   "position": [
+    -0.75,
+    -0.36,
+    1.18
+   ],
+   "material": "red",
+   "bevel": 0.07,
+   "name": "box12"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.24,
+    0.24,
+    0.2
+   ],
+   "position": [
+    -0.3,
+    -0.36,
+    1.18
+   ],
+   "material": "fruit",
+   "bevel": 0.07,
+   "name": "box13"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.24,
+    0.24,
+    0.2
+   ],
+   "position": [
+    0.25,
+    -0.36,
+    1.18
+   ],
+   "material": "red",
+   "bevel": 0.07,
+   "name": "box14"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.24,
+    0.24,
+    0.2
+   ],
+   "position": [
+    0.7,
+    -0.36,
+    1.18
+   ],
+   "material": "fruit",
+   "bevel": 0.07,
+   "name": "box15"
+  }
+ ]
+}

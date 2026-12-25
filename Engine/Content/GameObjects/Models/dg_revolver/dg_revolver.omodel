@@ -1,0 +1,19 @@
+{ "version": 1, "name": "dg_revolver", "key": "dg_revolver", "pivot": "origin", "smoothAngle": 40,
+  "texture": { "style": "pixel", "density": 64, "palette": ["#14161F", "#2B3042", "#4A5270", "#8C94AE", "#D9D2C5", "#E0C25A"] },
+  "materials": {
+    "dark": { "color": "#14161F", "roughness": 0.93 },
+    "body": { "color": "#4A5270", "roughness": 0.93, "paint": [ { "id": "edge", "kind": "edges", "color": "#14161F", "width": 0.016 } ] },
+    "light": { "color": "#8C94AE", "roughness": 0.93, "paint": [ { "id": "edge", "kind": "edges", "color": "#14161F", "width": 0.016 } ] },
+    "bone": { "color": "#D9D2C5", "roughness": 0.93 },
+    "accent": { "color": "#E0C25A", "roughness": 0.93, "paint": [ { "id": "edge", "kind": "edges", "color": "#14161F", "width": 0.016 } ] } },
+  "parts": [
+    { "name": "grip", "shape": "box", "size": [0.062, 0.095, 0.19], "position": [0, -0.03, -0.035], "rotation": [-20, 0, 0], "bevel": 0.02, "material": "accent" },
+    { "name": "guard", "shape": "box", "size": [0.02, 0.085, 0.018], "position": [0, 0.055, -0.035], "bevel": 0.006, "material": "dark" },
+    { "name": "frame", "shape": "box", "size": [0.07, 0.17, 0.11], "position": [0, 0.04, 0.075], "bevel": 0.02, "material": "body" },
+    { "name": "cylinder", "shape": "cylinder", "radius": 0.068, "height": 0.11, "position": [0, 0.06, 0.07], "rotation": [-90, 0, 0], "segments": 8, "material": "light" },
+    { "name": "barrel", "shape": "cylinder", "radius": 0.032, "height": 0.27, "position": [0, 0.245, 0.09], "rotation": [-90, 0, 0], "segments": 8, "material": "light" },
+    { "name": "rib", "shape": "box", "size": [0.022, 0.27, 0.03], "position": [0, 0.245, 0.128], "bevel": 0.004, "material": "body" },
+    { "name": "sight", "shape": "box", "size": [0.014, 0.03, 0.03], "position": [0, 0.36, 0.155], "bevel": 0.003, "material": "bone" },
+    { "name": "muzzle", "shape": "cylinder", "radius": 0.042, "height": 0.035, "position": [0, 0.385, 0.09], "rotation": [-90, 0, 0], "segments": 8, "material": "dark" },
+    { "name": "hammer", "shape": "box", "size": [0.02, 0.04, 0.05], "position": [0, -0.055, 0.14], "rotation": [-30, 0, 0], "bevel": 0.004, "material": "dark" }
+  ] }

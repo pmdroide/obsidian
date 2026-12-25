@@ -21,6 +21,8 @@ namespace Engine.Logic
     ///     [--material Materials/X.mat | --import-generated Tools/TexGen/cache/ID] [--tiling 1]</code>
     /// --bake bakes the scene's probe volume first (Inspector > Lighting > Bake) and --save writes the scene with it.
     /// --set g_name=value (repeatable) sets a GameSettings field or property, e.g. --set g_occlusionculling=true.
+    /// --record out.raw [--record-from s] [--record-seconds n] writes the frames as raw RGBA at 30 a second of real
+    /// time (for ffmpeg: -f rawvideo -pix_fmt rgba -s WxH -r 30), then quits.
     /// Paths are relative to the Content folder (scene) or the working directory (shot).
     /// </summary>
     public static class LookDevCapture
@@ -32,6 +34,12 @@ namespace Engine.Logic
         public static BenchmarkOptions Bench { get; private set; }
         public static string ScenePath { get; private set; }
         public static string ShotPath { get; private set; }
+        private const int RecordFps = 30;
+        private static string _recordPath;
+        private static double _recordFrom, _recordSeconds = 8;
+        private static int _recorded;
+        private static FileStream _record;
+        private static readonly System.Diagnostics.Stopwatch RecordClock = new();
         public static int Frames { get; private set; } = 90;
         public static bool Play { get; private set; }
         public static Vector3? CameraPosition { get; private set; }
@@ -75,6 +83,9 @@ namespace Engine.Logic
                     case "--shot": ShotPath = Full(next); i++; break;
                     case "--frames": if (int.TryParse(next, out int frames)) Frames = Math.Max(1, frames); i++; break;
                     case "--play": Play = true; break;
+                    case "--record": _recordPath = Full(next); i++; break;
+                    case "--record-from": double.TryParse(next, NumberStyles.Float, CultureInfo.InvariantCulture, out _recordFrom); i++; break;
+                    case "--record-seconds": double.TryParse(next, NumberStyles.Float, CultureInfo.InvariantCulture, out _recordSeconds); i++; break;
                     case "--bench": bench.OutPath = Full(next); i++; break;
                     case "--bench-warmup": if (int.TryParse(next, out int warmup)) bench.Warmup = Math.Max(1, warmup); i++; break;
                     case "--bench-frames": if (int.TryParse(next, out int measured)) bench.Frames = Math.Max(1, measured); i++; break;
@@ -117,7 +128,7 @@ namespace Engine.Logic
                 }
             }
             Bench = string.IsNullOrEmpty(bench.OutPath) ? null : bench;
-            Active = !string.IsNullOrEmpty(ScenePath) && (!string.IsNullOrEmpty(ShotPath) || Bench != null);
+            Active = !string.IsNullOrEmpty(ScenePath) && (!string.IsNullOrEmpty(ShotPath) || _recordPath != null || Bench != null);
         }
 
         private static string Full(string path) => string.IsNullOrEmpty(path) ? path : System.IO.Path.GetFullPath(path);
@@ -244,11 +255,30 @@ namespace Engine.Logic
             camera.HasChanged = true;
         }
 
+        // Real time, like the game: a slow frame is written more than once, a fast one is skipped.
+        private static bool Record(GraphicsDevice graphics)
+        {
+            RecordClock.Start();
+            double time = RecordClock.Elapsed.TotalSeconds - _recordFrom;
+            int due = (int)(Math.Min(time, _recordSeconds) * RecordFps);
+            if (due <= _recorded) return false;
+            var pixels = new Color[graphics.PresentationParameters.BackBufferWidth * graphics.PresentationParameters.BackBufferHeight];
+            graphics.GetBackBufferData(pixels);
+            for (int i = 0; i < pixels.Length; i++) pixels[i].A = 255;
+            _record ??= File.Create(_recordPath);
+            for (; _recorded < due; _recorded++) _record.Write(System.Runtime.InteropServices.MemoryMarshal.AsBytes(pixels.AsSpan()));
+            if (time < _recordSeconds) return false;
+            _record.Dispose();
+            EditorBridge.Log($"LookDevCapture: recorded {_recorded} frames to {_recordPath}");
+            return true;
+        }
+
         /// <summary>Call after each drawn frame (before Present). Saves the back buffer once enough frames settled.</summary>
         /// <returns>True when the shot was written and the engine should quit.</returns>
         public static bool AfterDraw(GraphicsDevice graphics, Renderer.Renderer renderer = null)
         {
             if (!Active) return false;
+            if (_recordPath != null) return Record(graphics);
             //A bake finishes first (frames don't count until the probes are in)
             if (_bakeStarted && _sceneLogic != null)
             {

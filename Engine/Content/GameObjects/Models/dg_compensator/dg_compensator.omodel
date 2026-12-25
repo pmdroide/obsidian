@@ -1,0 +1,149 @@
+{
+ "version": 1,
+ "name": "dg_compensator",
+ "key": "dg_compensator",
+ "pivot": "origin",
+ "smoothAngle": 40,
+ "texture": {
+  "style": "pixel",
+  "density": 64,
+  "palette": [
+   "#14161F",
+   "#2B3042",
+   "#4A5270",
+   "#8C94AE",
+   "#D9D2C5",
+   "#4FC7B8"
+  ]
+ },
+ "materials": {
+  "dark": {
+   "color": "#14161F",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#4A5270",
+     "width": 0.016,
+     "opacity": 1.0
+    }
+   ]
+  },
+  "mid": {
+   "color": "#2B3042",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#14161F",
+     "width": 0.016,
+     "opacity": 1.0
+    }
+   ]
+  },
+  "body": {
+   "color": "#4A5270",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#14161F",
+     "width": 0.016,
+     "opacity": 1.0
+    }
+   ]
+  },
+  "light": {
+   "color": "#8C94AE",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#14161F",
+     "width": 0.016,
+     "opacity": 1.0
+    }
+   ]
+  },
+  "bone": {
+   "color": "#D9D2C5",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#14161F",
+     "width": 0.016,
+     "opacity": 1.0
+    }
+   ]
+  },
+  "accent": {
+   "color": "#4FC7B8",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#14161F",
+     "width": 0.016,
+     "opacity": 1.0
+    }
+   ]
+  }
+ },
+ "parts": [
+  {
+   "name": "box0",
+   "shape": "box",
+   "size": [
+    0.085,
+    0.11,
+    0.085
+   ],
+   "position": [
+    0,
+    0.055,
+    0
+   ],
+   "material": "mid",
+   "bevel": 0.012
+  },
+  {
+   "name": "box1",
+   "shape": "box",
+   "size": [
+    0.05,
+    0.02,
+    0.012
+   ],
+   "position": [
+    0,
+    0.04,
+    0.045
+   ],
+   "material": "accent",
+   "bevel": 0.0048
+  },
+  {
+   "name": "box2",
+   "shape": "box",
+   "size": [
+    0.05,
+    0.02,
+    0.012
+   ],
+   "position": [
+    0,
+    0.08,
+    0.045
+   ],
+   "material": "accent",
+   "bevel": 0.0048
+  }
+ ]
+}

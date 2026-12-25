@@ -1,0 +1,174 @@
+{
+ "version": 1,
+ "name": "dg_spear",
+ "key": "dg_spear",
+ "pivot": "origin",
+ "smoothAngle": 40,
+ "texture": {
+  "style": "pixel",
+  "density": 64,
+  "palette": [
+   "#1B120C",
+   "#4A3524",
+   "#8A6A48",
+   "#CDBE9E",
+   "#F4ECD8"
+  ]
+ },
+ "materials": {
+  "dark": {
+   "color": "#1B120C",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#8A6A48",
+     "width": 0.016,
+     "opacity": 1.0
+    }
+   ]
+  },
+  "mid": {
+   "color": "#4A3524",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#1B120C",
+     "width": 0.016,
+     "opacity": 1.0
+    }
+   ]
+  },
+  "body": {
+   "color": "#8A6A48",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#1B120C",
+     "width": 0.016,
+     "opacity": 1.0
+    }
+   ]
+  },
+  "light": {
+   "color": "#CDBE9E",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#1B120C",
+     "width": 0.016,
+     "opacity": 1.0
+    }
+   ]
+  },
+  "bone": {
+   "color": "#F4ECD8",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#1B120C",
+     "width": 0.016,
+     "opacity": 1.0
+    }
+   ]
+  }
+ },
+ "parts": [
+  {
+   "name": "tube0",
+   "shape": "cylinder",
+   "radius": 0.028,
+   "height": 1.6,
+   "position": [
+    0,
+    0.45,
+    0
+   ],
+   "material": "mid",
+   "segments": 8,
+   "rotation": [
+    -90,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "box1",
+   "shape": "box",
+   "size": [
+    0.09,
+    0.07,
+    0.09
+   ],
+   "position": [
+    0,
+    1.27,
+    0
+   ],
+   "material": "body",
+   "bevel": 0.02
+  },
+  {
+   "name": "box2",
+   "shape": "box",
+   "size": [
+    0.03,
+    0.17,
+    0.17
+   ],
+   "position": [
+    0,
+    1.42,
+    0
+   ],
+   "material": "light",
+   "bevel": 0.01,
+   "rotation": [
+    45,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "box3",
+   "shape": "box",
+   "size": [
+    0.02,
+    0.14,
+    0.07
+   ],
+   "position": [
+    0,
+    1.57,
+    0
+   ],
+   "material": "bone",
+   "bevel": 0.006
+  },
+  {
+   "name": "box4",
+   "shape": "box",
+   "size": [
+    0.05,
+    0.05,
+    0.19
+   ],
+   "position": [
+    0,
+    1.17,
+    0
+   ],
+   "material": "body",
+   "bevel": 0.006
+  }
+ ]
+}

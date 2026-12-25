@@ -1,5 +1,10 @@
 # Current Issues
 
+- Physics: a capsule squeezed by a fast body can be thrown upwards, and a dash can get through a closed gate made of a thin mesh. The Punch Dungeon works around both. Cause not proven; see `Docs/Research/ToolFixes/PLAN.md` (4.1).
+- `run-obsidian` `driver.ps1 shot` copies the screen, so it can catch another program's window (`Docs/Research/ToolFixes/PLAN.md`, 1.6).
+- Maps: an opening `between` two rooms says they "do not share a wall" when they touch but one room's `walls` list leaves that side out.
+- `Engine.exe --scene ... --shot` prints nothing when the scene's map fails to compile and still writes a picture; the reason is only in `anvil-bridge.log`.
+
 - `--shot` runs on 2026-12-22 (commit 760b037) crashed: `isosphere.sdft` in use by another process while saving a distance field (two instances at once); `cube.sdft` folder not found when `Engine.exe` was started from the repository root; `TypeInitializationException` in `Engine.Recources.Shaders` three times (cause not examined). An Anvil null reference on 2026-12-21 was not examined either.
 - The DirectX 12 backend (`-p:ObsidianBackend=DX12`) is not usable: geometry turns black after a few hundred frames in some scenes, `WeatherTest` crashes and makes the NVIDIA driver report errors. See `Docs/Research/MonoGameUpgrade/PROGRESS.md`.
 - The Vulkan backend (`-p:ObsidianBackend=Vulkan`) shows a black window and makes the NVIDIA driver report errors (`nvlddmkm` 153). Do not run it except to debug it. See `Docs/Research/MonoGameUpgrade/PROGRESS.md`.
@@ -54,3 +59,7 @@ The final image is drawn twice per frame.
 - Rigging (generated models): there is no weight painting (only per-part bone lists); picking, SDFs and baked lighting use the bind pose; opening an imported FBX and an assistant edit while Rig mode is open have not been tried by hand; clips: the timeline has had no human sign-off, a key's ease holds for every bone in it, and there is no scale or per-bone position track; the Model Editor preview does not rebuild a model that was re-imported while it shows it by key. Inverse kinematics: the elbow/knee knob and dragging a chain tip have not been tried by hand, look-at assumes a head that faces -Y in the rest pose, and Feet measures from the gameobject floor, so whatever moves the gameobject must follow the stairs itself. `Engine.exe --scene <scene>` without `--shot` opens the main menu instead.
 - Imported model rigs (`.rig`): only tried on a static copy of the sample figure and a Mixamo FBX, not on a model from the web. Weights are computed on the UI thread, so a very large mesh will stall the editor on each change. A model of one mesh can only be tuned with joint softness. The size of a model lying down is not detected, only offered. Importing an unrigged model's file a second time still makes a `key_2` whose files are in the first folder (older behaviour). Not tried: a static FBX with an animated node, a failed build's roll back, **Re-import with Skeleton** from the menu.
 - The component checks leave `*.modelrecovery` files in `%LOCALAPPDATA%\Anvil\Recovery`, so **Recover unsaved** can offer test documents.
+- Punch Dungeon: two ammo-hungry guns and no endless one can run dry in the boss fight (the boss drops no ammo until it dies). Balance, not judged by a person.
+- Punch Dungeon: the bridge has no railing, so strafing or a blast can put the player in the canal (25 damage). Intended as a hazard; a person should judge it.
+- Player capsules squeezed between a body and a wall are thrown upward; Punch Dungeon caps the upward speed in its player script, other scenes do not.
+- Scripts that move a thin static mesh (a gate) cannot stop a fast body with it; Punch Dungeon moves a solid box along with each gate.

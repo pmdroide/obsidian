@@ -1,0 +1,113 @@
+{
+ "version": 1,
+ "name": "dg_roof_10x10",
+ "key": "dg_roof_10x10",
+ "pivot": "base",
+ "smoothAngle": 40,
+ "texture": {
+  "style": "pixel",
+  "density": 16,
+  "palette": [
+   "#3B2A55",
+   "#2A2140",
+   "#4A3D6B",
+   "#161B2E"
+  ]
+ },
+ "materials": {
+  "tile": {
+   "color": "#3B2A55",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "rows",
+     "kind": "stripes",
+     "width": 0.5,
+     "along": "y",
+     "colors": [
+      "#3B2A55",
+      "#2A2140"
+     ]
+    },
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#161B2E",
+     "width": 0.0625
+    }
+   ]
+  },
+  "tile2": {
+   "color": "#2A2140",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#161B2E",
+     "width": 0.0625
+    }
+   ]
+  },
+  "ridge": {
+   "color": "#4A3D6B",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#161B2E",
+     "width": 0.0625
+    }
+   ]
+  }
+ },
+ "parts": [
+  {
+   "shape": "extrude",
+   "outline": [
+    [
+     -5.25,
+     0
+    ],
+    [
+     5.25,
+     0
+    ],
+    [
+     0,
+     2.4
+    ]
+   ],
+   "depth": 10.4,
+   "material": "tile",
+   "rotation": [
+    90,
+    0,
+    0
+   ],
+   "position": [
+    0,
+    5.2,
+    0
+   ],
+   "name": "extrude0"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.3,
+    10.5,
+    0.2
+   ],
+   "position": [
+    0,
+    0,
+    2.4
+   ],
+   "material": "ridge",
+   "bevel": 0.02,
+   "name": "box1"
+  }
+ ]
+}

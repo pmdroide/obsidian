@@ -1,0 +1,1110 @@
+{
+ "version": 1,
+ "name": "dg_hero",
+ "key": "dg_hero",
+ "smoothAngle": 45,
+ "texture": {
+  "style": "pixel",
+  "density": 64,
+  "palette": [
+   "#1B120C",
+   "#5A2E12",
+   "#A8541C",
+   "#E08A2E",
+   "#F6C66A",
+   "#FFF1CF"
+  ]
+ },
+ "materials": {
+  "skin": {
+   "color": "#F6C66A",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#A8541C",
+     "width": 0.016
+    }
+   ]
+  },
+  "shirt": {
+   "color": "#E08A2E",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#1B120C",
+     "width": 0.016
+    }
+   ]
+  },
+  "pants": {
+   "color": "#5A2E12",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#1B120C",
+     "width": 0.016
+    }
+   ]
+  },
+  "boots": {
+   "color": "#1B120C",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#5A2E12",
+     "width": 0.016
+    }
+   ]
+  },
+  "glove": {
+   "color": "#A8541C",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#1B120C",
+     "width": 0.016
+    }
+   ]
+  },
+  "hair": {
+   "color": "#5A2E12",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#1B120C",
+     "width": 0.016
+    }
+   ]
+  },
+  "belt": {
+   "color": "#FFF1CF",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#A8541C",
+     "width": 0.016
+    }
+   ]
+  }
+ },
+ "rig": {
+  "bones": [
+   {
+    "name": "mixamorig:Hips",
+    "position": [
+     0,
+     -0.0075,
+     0.9354
+    ]
+   },
+   {
+    "name": "mixamorig:Spine",
+    "parent": "mixamorig:Hips",
+    "position": [
+     0,
+     -0.0075,
+     1.0413
+    ]
+   },
+   {
+    "name": "mixamorig:Spine1",
+    "parent": "mixamorig:Spine",
+    "position": [
+     0,
+     -0.0075,
+     1.1472
+    ]
+   },
+   {
+    "name": "mixamorig:Spine2",
+    "parent": "mixamorig:Spine1",
+    "position": [
+     0,
+     -0.0075,
+     1.2708
+    ]
+   },
+   {
+    "name": "mixamorig:Neck",
+    "parent": "mixamorig:Spine2",
+    "position": [
+     0,
+     -0.0075,
+     1.4473
+    ]
+   },
+   {
+    "name": "mixamorig:Head",
+    "parent": "mixamorig:Neck",
+    "position": [
+     0,
+     -0.0075,
+     1.5355
+    ],
+    "tail": [
+     0,
+     -0.0075,
+     1.765
+    ]
+   },
+   {
+    "name": "mixamorig:LeftShoulder",
+    "parent": "mixamorig:Spine2",
+    "position": [
+     0.0618,
+     -0.0075,
+     1.412
+    ]
+   },
+   {
+    "name": "mixamorig:LeftArm",
+    "parent": "mixamorig:LeftShoulder",
+    "position": [
+     0.1765,
+     -0.0075,
+     1.412
+    ]
+   },
+   {
+    "name": "mixamorig:LeftForeArm",
+    "parent": "mixamorig:LeftArm",
+    "position": [
+     0.4818,
+     -0.0075,
+     1.412
+    ]
+   },
+   {
+    "name": "mixamorig:LeftHand",
+    "parent": "mixamorig:LeftForeArm",
+    "position": [
+     0.7872,
+     -0.0075,
+     1.412
+    ],
+    "tail": [
+     0.95,
+     -0.0075,
+     1.412
+    ]
+   },
+   {
+    "name": "mixamorig:LeftUpLeg",
+    "parent": "mixamorig:Hips",
+    "position": [
+     0.0971,
+     -0.0075,
+     0.9178
+    ]
+   },
+   {
+    "name": "mixamorig:LeftLeg",
+    "parent": "mixamorig:LeftUpLeg",
+    "position": [
+     0.0971,
+     -0.0075,
+     0.503
+    ]
+   },
+   {
+    "name": "mixamorig:LeftFoot",
+    "parent": "mixamorig:LeftLeg",
+    "position": [
+     0.0971,
+     -0.0075,
+     0.0883
+    ]
+   },
+   {
+    "name": "mixamorig:LeftToeBase",
+    "parent": "mixamorig:LeftFoot",
+    "position": [
+     0.0971,
+     -0.131,
+     0.0265
+    ],
+    "tail": [
+     0.0971,
+     -0.2193,
+     0.0265
+    ]
+   },
+   {
+    "name": "mixamorig:RightShoulder",
+    "parent": "mixamorig:Spine2",
+    "position": [
+     -0.0618,
+     -0.0075,
+     1.412
+    ]
+   },
+   {
+    "name": "mixamorig:RightArm",
+    "parent": "mixamorig:RightShoulder",
+    "position": [
+     -0.1765,
+     -0.0075,
+     1.412
+    ]
+   },
+   {
+    "name": "mixamorig:RightForeArm",
+    "parent": "mixamorig:RightArm",
+    "position": [
+     -0.4818,
+     -0.0075,
+     1.412
+    ]
+   },
+   {
+    "name": "mixamorig:RightHand",
+    "parent": "mixamorig:RightForeArm",
+    "position": [
+     -0.7872,
+     -0.0075,
+     1.412
+    ],
+    "tail": [
+     -0.95,
+     -0.0075,
+     1.412
+    ]
+   },
+   {
+    "name": "mixamorig:RightUpLeg",
+    "parent": "mixamorig:Hips",
+    "position": [
+     -0.0971,
+     -0.0075,
+     0.9178
+    ]
+   },
+   {
+    "name": "mixamorig:RightLeg",
+    "parent": "mixamorig:RightUpLeg",
+    "position": [
+     -0.0971,
+     -0.0075,
+     0.503
+    ]
+   },
+   {
+    "name": "mixamorig:RightFoot",
+    "parent": "mixamorig:RightLeg",
+    "position": [
+     -0.0971,
+     -0.0075,
+     0.0883
+    ]
+   },
+   {
+    "name": "mixamorig:RightToeBase",
+    "parent": "mixamorig:RightFoot",
+    "position": [
+     -0.0971,
+     -0.131,
+     0.0265
+    ],
+    "tail": [
+     -0.0971,
+     -0.2193,
+     0.0265
+    ]
+   }
+  ]
+ },
+ "parts": [
+  {
+   "name": "hips",
+   "shape": "box",
+   "size": [
+    0.4,
+    0.27,
+    0.18
+   ],
+   "position": [
+    0,
+    0.01,
+    0.89
+   ],
+   "material": "pants",
+   "bevel": 0.05,
+   "bones": [
+    "mixamorig:Hips"
+   ]
+  },
+  {
+   "name": "belt",
+   "shape": "box",
+   "size": [
+    0.43,
+    0.29,
+    0.06
+   ],
+   "position": [
+    0,
+    0.01,
+    0.975
+   ],
+   "material": "belt",
+   "bevel": 0.015,
+   "bones": [
+    "mixamorig:Hips",
+    "mixamorig:Spine"
+   ]
+  },
+  {
+   "name": "buckle",
+   "shape": "box",
+   "size": [
+    0.1,
+    0.03,
+    0.08
+   ],
+   "position": [
+    0,
+    -0.14,
+    0.975
+   ],
+   "material": "glove",
+   "bevel": 0.008,
+   "bones": [
+    "mixamorig:Hips",
+    "mixamorig:Spine"
+   ]
+  },
+  {
+   "name": "chest",
+   "shape": "box",
+   "size": [
+    0.52,
+    0.32,
+    0.45
+   ],
+   "position": [
+    0,
+    0.01,
+    1.215
+   ],
+   "material": "shirt",
+   "bevel": 0.08,
+   "loops": 6,
+   "bones": [
+    "mixamorig:Spine",
+    "mixamorig:Spine1",
+    "mixamorig:Spine2"
+   ]
+  },
+  {
+   "name": "neck",
+   "shape": "box",
+   "size": [
+    0.17,
+    0.16,
+    0.08
+   ],
+   "position": [
+    0,
+    0.01,
+    1.455
+   ],
+   "material": "skin",
+   "bevel": 0.02,
+   "bones": [
+    "mixamorig:Spine2",
+    "mixamorig:Neck",
+    "mixamorig:Head"
+   ]
+  },
+  {
+   "name": "head",
+   "shape": "box",
+   "size": [
+    0.31,
+    0.29,
+    0.26
+   ],
+   "position": [
+    0,
+    -0.005,
+    1.61
+   ],
+   "material": "skin",
+   "bevel": 0.06,
+   "paint": [
+    {
+     "id": "face",
+     "kind": "pixels",
+     "face": "front",
+     "at": [
+      0.5,
+      0.42
+     ],
+     "colors": {
+      "o": "#1B120C",
+      "w": "#FFF1CF"
+     },
+     "rows": [
+      "ooo....ooo",
+      "owo....owo",
+      "ooo....ooo",
+      "..........",
+      "..........",
+      "...oooo..."
+     ]
+    }
+   ],
+   "bones": [
+    "mixamorig:Head"
+   ]
+  },
+  {
+   "name": "hair",
+   "shape": "box",
+   "size": [
+    0.33,
+    0.31,
+    0.06
+   ],
+   "position": [
+    0,
+    0.015,
+    1.735
+   ],
+   "material": "hair",
+   "bevel": 0.02,
+   "bones": [
+    "mixamorig:Head"
+   ]
+  },
+  {
+   "name": "hair_back",
+   "shape": "box",
+   "size": [
+    0.31,
+    0.05,
+    0.19
+   ],
+   "position": [
+    0,
+    0.14,
+    1.63
+   ],
+   "material": "hair",
+   "bevel": 0.015,
+   "bones": [
+    "mixamorig:Head"
+   ]
+  },
+  {
+   "name": "leg",
+   "shape": "capsule",
+   "radius": 0.092,
+   "height": 0.8,
+   "position": [
+    0.12,
+    0.01,
+    0.52
+   ],
+   "material": "pants",
+   "segments": 12,
+   "rings": 8,
+   "loops": 8,
+   "mirror": [
+    "x"
+   ],
+   "bones": [
+    "mixamorig:LeftUpLeg",
+    "mixamorig:LeftLeg"
+   ]
+  },
+  {
+   "name": "boot",
+   "shape": "box",
+   "size": [
+    0.19,
+    0.3,
+    0.17
+   ],
+   "position": [
+    0.12,
+    -0.035,
+    0.085
+   ],
+   "material": "boots",
+   "bevel": 0.05,
+   "mirror": [
+    "x"
+   ],
+   "bones": [
+    "mixamorig:LeftFoot"
+   ]
+  },
+  {
+   "name": "arm",
+   "shape": "capsule",
+   "radius": 0.072,
+   "height": 0.56,
+   "position": [
+    0.47,
+    0.01,
+    1.34
+   ],
+   "material": "skin",
+   "segments": 12,
+   "rings": 8,
+   "loops": 8,
+   "rotation": [
+    0,
+    90,
+    0
+   ],
+   "mirror": [
+    "x"
+   ],
+   "bones": [
+    "mixamorig:LeftArm",
+    "mixamorig:LeftForeArm"
+   ]
+  },
+  {
+   "name": "shoulder",
+   "shape": "box",
+   "size": [
+    0.14,
+    0.22,
+    0.2
+   ],
+   "position": [
+    0.29,
+    0.01,
+    1.35
+   ],
+   "material": "shirt",
+   "bevel": 0.06,
+   "mirror": [
+    "x"
+   ],
+   "bones": [
+    "mixamorig:Spine2",
+    "mixamorig:LeftShoulder",
+    "mixamorig:LeftArm"
+   ]
+  },
+  {
+   "name": "cuff",
+   "shape": "box",
+   "size": [
+    0.06,
+    0.19,
+    0.19
+   ],
+   "position": [
+    0.705,
+    0.01,
+    1.34
+   ],
+   "material": "belt",
+   "bevel": 0.015,
+   "mirror": [
+    "x"
+   ],
+   "bones": [
+    "mixamorig:LeftForeArm"
+   ]
+  },
+  {
+   "name": "glove",
+   "shape": "box",
+   "size": [
+    0.22,
+    0.21,
+    0.21
+   ],
+   "position": [
+    0.84,
+    0.0,
+    1.34
+   ],
+   "material": "glove",
+   "bevel": 0.07,
+   "mirror": [
+    "x"
+   ],
+   "bones": [
+    "mixamorig:LeftHand"
+   ]
+  },
+  {
+   "name": "thumb",
+   "shape": "box",
+   "size": [
+    0.09,
+    0.07,
+    0.08
+   ],
+   "position": [
+    0.81,
+    -0.12,
+    1.325
+   ],
+   "material": "glove",
+   "bevel": 0.025,
+   "mirror": [
+    "x"
+   ],
+   "bones": [
+    "mixamorig:LeftHand"
+   ]
+  }
+ ],
+ "clips": [
+  {
+   "name": "Idle",
+   "duration": 1.6,
+   "loop": true,
+   "keys": [
+    {
+     "time": 0,
+     "root": [
+      0,
+      0,
+      0
+     ],
+     "pose": {
+      "mixamorig:LeftArm": [
+       0,
+       68,
+       0
+      ],
+      "mixamorig:RightArm": [
+       0,
+       -68,
+       0
+      ],
+      "mixamorig:LeftForeArm": [
+       0,
+       0,
+       -18
+      ],
+      "mixamorig:RightForeArm": [
+       0,
+       0,
+       18
+      ],
+      "mixamorig:Spine": [
+       0,
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "time": 0.8,
+     "root": [
+      0,
+      0,
+      -0.02
+     ],
+     "pose": {
+      "mixamorig:LeftArm": [
+       0,
+       63,
+       0
+      ],
+      "mixamorig:RightArm": [
+       0,
+       -63,
+       0
+      ],
+      "mixamorig:Spine": [
+       4,
+       0,
+       0
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "Dash",
+   "duration": 0.25,
+   "loop": false,
+   "keys": [
+    {
+     "time": 0,
+     "pose": {
+      "mixamorig:LeftArm": [
+       0,
+       68,
+       0
+      ],
+      "mixamorig:RightArm": [
+       0,
+       -68,
+       0
+      ],
+      "mixamorig:LeftForeArm": [
+       0,
+       0,
+       -18
+      ],
+      "mixamorig:RightForeArm": [
+       0,
+       0,
+       18
+      ]
+     }
+    },
+    {
+     "time": 0.08,
+     "root": [
+      0,
+      0,
+      -0.12
+     ],
+     "pose": {
+      "mixamorig:Spine": [
+       35,
+       0,
+       0
+      ],
+      "mixamorig:Head": [
+       -18,
+       0,
+       0
+      ],
+      "mixamorig:LeftArm": [
+       0,
+       55,
+       55
+      ],
+      "mixamorig:RightArm": [
+       0,
+       -55,
+       -55
+      ],
+      "mixamorig:LeftUpLeg": [
+       -65,
+       0,
+       0
+      ],
+      "mixamorig:LeftLeg": [
+       70,
+       0,
+       0
+      ],
+      "mixamorig:RightUpLeg": [
+       35,
+       0,
+       0
+      ],
+      "mixamorig:RightLeg": [
+       30,
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "time": 0.25,
+     "root": [
+      0,
+      0,
+      0
+     ],
+     "pose": {
+      "mixamorig:LeftArm": [
+       0,
+       68,
+       0
+      ],
+      "mixamorig:RightArm": [
+       0,
+       -68,
+       0
+      ],
+      "mixamorig:LeftForeArm": [
+       0,
+       0,
+       -18
+      ],
+      "mixamorig:RightForeArm": [
+       0,
+       0,
+       18
+      ],
+      "mixamorig:Spine": [
+       8,
+       0,
+       0
+      ],
+      "mixamorig:Head": [
+       0,
+       0,
+       0
+      ],
+      "mixamorig:LeftUpLeg": [
+       0,
+       0,
+       0
+      ],
+      "mixamorig:LeftLeg": [
+       0,
+       0,
+       0
+      ],
+      "mixamorig:RightUpLeg": [
+       0,
+       0,
+       0
+      ],
+      "mixamorig:RightLeg": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "Swing",
+   "duration": 0.4,
+   "loop": false,
+   "keys": [
+    {
+     "time": 0,
+     "pose": {
+      "mixamorig:LeftArm": [
+       0,
+       68,
+       0
+      ],
+      "mixamorig:RightArm": [
+       0,
+       -68,
+       0
+      ],
+      "mixamorig:LeftForeArm": [
+       0,
+       0,
+       -18
+      ],
+      "mixamorig:RightForeArm": [
+       0,
+       0,
+       18
+      ]
+     }
+    },
+    {
+     "time": 0.1,
+     "pose": {
+      "mixamorig:Spine": [
+       0,
+       0,
+       -30
+      ],
+      "mixamorig:RightArm": [
+       0,
+       5,
+       -45
+      ],
+      "mixamorig:RightForeArm": [
+       0,
+       0,
+       35
+      ]
+     }
+    },
+    {
+     "time": 0.2,
+     "pose": {
+      "mixamorig:Spine": [
+       10,
+       0,
+       35
+      ],
+      "mixamorig:RightArm": [
+       0,
+       -5,
+       105
+      ],
+      "mixamorig:RightForeArm": [
+       0,
+       0,
+       10
+      ]
+     }
+    },
+    {
+     "time": 0.4,
+     "pose": {
+      "mixamorig:LeftArm": [
+       0,
+       68,
+       0
+      ],
+      "mixamorig:RightArm": [
+       0,
+       -68,
+       0
+      ],
+      "mixamorig:LeftForeArm": [
+       0,
+       0,
+       -18
+      ],
+      "mixamorig:RightForeArm": [
+       0,
+       0,
+       18
+      ],
+      "mixamorig:Spine": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "Smash",
+   "duration": 0.6,
+   "loop": false,
+   "keys": [
+    {
+     "time": 0,
+     "pose": {
+      "mixamorig:LeftArm": [
+       0,
+       68,
+       0
+      ],
+      "mixamorig:RightArm": [
+       0,
+       -68,
+       0
+      ],
+      "mixamorig:LeftForeArm": [
+       0,
+       0,
+       -18
+      ],
+      "mixamorig:RightForeArm": [
+       0,
+       0,
+       18
+      ]
+     }
+    },
+    {
+     "time": 0.22,
+     "pose": {
+      "mixamorig:Spine": [
+       -15,
+       0,
+       0
+      ],
+      "mixamorig:RightArm": [
+       0,
+       75,
+       40
+      ],
+      "mixamorig:RightForeArm": [
+       0,
+       0,
+       40
+      ],
+      "mixamorig:LeftArm": [
+       0,
+       20,
+       -40
+      ]
+     }
+    },
+    {
+     "time": 0.33,
+     "root": [
+      0,
+      0,
+      -0.1
+     ],
+     "pose": {
+      "mixamorig:Spine": [
+       30,
+       0,
+       0
+      ],
+      "mixamorig:RightArm": [
+       0,
+       -30,
+       90
+      ],
+      "mixamorig:RightForeArm": [
+       0,
+       0,
+       5
+      ],
+      "mixamorig:LeftArm": [
+       0,
+       50,
+       -20
+      ]
+     }
+    },
+    {
+     "time": 0.6,
+     "root": [
+      0,
+      0,
+      0
+     ],
+     "pose": {
+      "mixamorig:LeftArm": [
+       0,
+       68,
+       0
+      ],
+      "mixamorig:RightArm": [
+       0,
+       -68,
+       0
+      ],
+      "mixamorig:LeftForeArm": [
+       0,
+       0,
+       -18
+      ],
+      "mixamorig:RightForeArm": [
+       0,
+       0,
+       18
+      ],
+      "mixamorig:Spine": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -27,6 +27,8 @@ namespace Vista
 
         private IBrowsingContext _context;
         public IDocument Document { get; private set; }
+        /// <summary>The folder of the loaded document; image paths are relative to it.</summary>
+        public string DocumentFolder { get; private set; }
         public UIElement RootView { get; private set; }
         public UIFontRegistry Fonts { get; }
 
@@ -117,6 +119,7 @@ namespace Vista
 
         public async Task LoadUIAsync(string xmlPath, string cssPath)
         {
+            DocumentFolder = Path.GetDirectoryName(Path.GetFullPath(xmlPath));
             string xmlContent = await File.ReadAllTextAsync(xmlPath).ConfigureAwait(false);
             string cssContent = UICssRewriter.Rewrite(await File.ReadAllTextAsync(cssPath).ConfigureAwait(false));
             xmlContent = RewriteStyleAttributes(xmlContent);

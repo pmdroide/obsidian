@@ -1,0 +1,220 @@
+{
+ "version": 1,
+ "name": "dg_pistol",
+ "key": "dg_pistol",
+ "pivot": "origin",
+ "smoothAngle": 40,
+ "texture": {
+  "style": "pixel",
+  "density": 64,
+  "palette": [
+   "#14161F",
+   "#2B3042",
+   "#4A5270",
+   "#8C94AE",
+   "#D9D2C5",
+   "#E0C25A"
+  ]
+ },
+ "materials": {
+  "dark": {
+   "color": "#14161F",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#4A5270",
+     "width": 0.016,
+     "opacity": 1.0
+    }
+   ]
+  },
+  "mid": {
+   "color": "#2B3042",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#14161F",
+     "width": 0.016,
+     "opacity": 1.0
+    }
+   ]
+  },
+  "body": {
+   "color": "#4A5270",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#14161F",
+     "width": 0.016,
+     "opacity": 1.0
+    }
+   ]
+  },
+  "light": {
+   "color": "#8C94AE",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#14161F",
+     "width": 0.016,
+     "opacity": 1.0
+    }
+   ]
+  },
+  "bone": {
+   "color": "#D9D2C5",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#14161F",
+     "width": 0.016,
+     "opacity": 1.0
+    }
+   ]
+  },
+  "accent": {
+   "color": "#E0C25A",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#14161F",
+     "width": 0.016,
+     "opacity": 1.0
+    }
+   ]
+  }
+ },
+ "parts": [
+  {
+   "name": "grip0",
+   "shape": "box",
+   "size": [
+    0.06,
+    0.09,
+    0.18
+   ],
+   "position": [
+    0,
+    -0.02,
+    -0.035
+   ],
+   "material": "mid",
+   "bevel": 0.012,
+   "rotation": [
+    -15,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "guard1",
+   "shape": "box",
+   "size": [
+    0.02,
+    0.085,
+    0.018
+   ],
+   "position": [
+    0,
+    0.055,
+    -0.035
+   ],
+   "material": "dark",
+   "bevel": 0.006
+  },
+  {
+   "name": "box2",
+   "shape": "box",
+   "size": [
+    0.08,
+    0.3,
+    0.09
+   ],
+   "position": [
+    0,
+    0.07,
+    0.085
+   ],
+   "material": "body",
+   "bevel": 0.015
+  },
+  {
+   "name": "box3",
+   "shape": "box",
+   "size": [
+    0.085,
+    0.26,
+    0.025
+   ],
+   "position": [
+    0,
+    0.07,
+    0.035
+   ],
+   "material": "accent",
+   "bevel": 0.006
+  },
+  {
+   "name": "tube4",
+   "shape": "cylinder",
+   "radius": 0.022,
+   "height": 0.05,
+   "position": [
+    0,
+    0.235,
+    0.085
+   ],
+   "material": "dark",
+   "segments": 10,
+   "rotation": [
+    -90,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "box5",
+   "shape": "box",
+   "size": [
+    0.04,
+    0.035,
+    0.025
+   ],
+   "position": [
+    0,
+    -0.04,
+    0.14
+   ],
+   "material": "light",
+   "bevel": 0.006
+  },
+  {
+   "name": "box6",
+   "shape": "box",
+   "size": [
+    0.02,
+    0.025,
+    0.025
+   ],
+   "position": [
+    0,
+    0.19,
+    0.14
+   ],
+   "material": "light",
+   "bevel": 0.006
+  }
+ ]
+}

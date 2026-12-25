@@ -1,0 +1,251 @@
+{
+ "version": 1,
+ "name": "dg_cart",
+ "key": "dg_cart",
+ "pivot": "base",
+ "smoothAngle": 40,
+ "texture": {
+  "style": "pixel",
+  "density": 32,
+  "palette": [
+   "#7E5230",
+   "#3B2415",
+   "#C99B35",
+   "#1B120C"
+  ]
+ },
+ "materials": {
+  "wood": {
+   "color": "#7E5230",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#1B120C",
+     "width": 0.03125
+    }
+   ]
+  },
+  "dark": {
+   "color": "#3B2415",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#1B120C",
+     "width": 0.03125
+    }
+   ]
+  },
+  "hay": {
+   "color": "#C99B35",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#1B120C",
+     "width": 0.03125
+    }
+   ]
+  }
+ },
+ "parts": [
+  {
+   "shape": "box",
+   "size": [
+    2.0,
+    1.15,
+    0.14
+   ],
+   "position": [
+    0,
+    0,
+    0.72
+   ],
+   "material": "wood",
+   "bevel": 0.02,
+   "name": "box0"
+  },
+  {
+   "shape": "box",
+   "size": [
+    2.0,
+    0.1,
+    0.42
+   ],
+   "position": [
+    0,
+    -0.57,
+    0.98
+   ],
+   "material": "wood",
+   "bevel": 0.02,
+   "name": "box1"
+  },
+  {
+   "shape": "box",
+   "size": [
+    2.0,
+    0.1,
+    0.42
+   ],
+   "position": [
+    0,
+    0.57,
+    0.98
+   ],
+   "material": "wood",
+   "bevel": 0.02,
+   "name": "box2"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.1,
+    1.2,
+    0.42
+   ],
+   "position": [
+    1.0,
+    0,
+    0.98
+   ],
+   "material": "wood",
+   "bevel": 0.02,
+   "name": "box3"
+  },
+  {
+   "shape": "cylinder",
+   "height": 0.12,
+   "position": [
+    -0.05,
+    -0.7,
+    0.55
+   ],
+   "material": "dark",
+   "segments": 12,
+   "radius": 0.55,
+   "rotation": [
+    90,
+    0,
+    0
+   ],
+   "name": "cylinder4"
+  },
+  {
+   "shape": "cylinder",
+   "height": 0.12,
+   "position": [
+    -0.05,
+    -0.742,
+    0.55
+   ],
+   "material": "wood",
+   "segments": 8,
+   "radius": 0.14,
+   "rotation": [
+    90,
+    0,
+    0
+   ],
+   "name": "cylinder5"
+  },
+  {
+   "shape": "cylinder",
+   "height": 0.12,
+   "position": [
+    -0.05,
+    0.7,
+    0.55
+   ],
+   "material": "dark",
+   "segments": 12,
+   "radius": 0.55,
+   "rotation": [
+    90,
+    0,
+    0
+   ],
+   "name": "cylinder6"
+  },
+  {
+   "shape": "cylinder",
+   "height": 0.12,
+   "position": [
+    -0.05,
+    0.742,
+    0.55
+   ],
+   "material": "wood",
+   "segments": 8,
+   "radius": 0.14,
+   "rotation": [
+    90,
+    0,
+    0
+   ],
+   "name": "cylinder7"
+  },
+  {
+   "shape": "box",
+   "size": [
+    1.3,
+    0.09,
+    0.09
+   ],
+   "position": [
+    -1.55,
+    -0.38,
+    0.5
+   ],
+   "material": "dark",
+   "bevel": 0.02,
+   "rotation": [
+    0,
+    -18,
+    0
+   ],
+   "name": "box8"
+  },
+  {
+   "shape": "box",
+   "size": [
+    1.3,
+    0.09,
+    0.09
+   ],
+   "position": [
+    -1.55,
+    0.38,
+    0.5
+   ],
+   "material": "dark",
+   "bevel": 0.02,
+   "rotation": [
+    0,
+    -18,
+    0
+   ],
+   "name": "box9"
+  },
+  {
+   "shape": "box",
+   "size": [
+    1.45,
+    0.9,
+    0.4
+   ],
+   "position": [
+    0.15,
+    0,
+    1.0
+   ],
+   "material": "hay",
+   "bevel": 0.14,
+   "name": "box10"
+  }
+ ]
+}

@@ -1,0 +1,88 @@
+<!--
+  Bone City HUD and inventory (Vista), driven by Engine/Content/Scripts/DungeonHudScript.cs. 1080-high canvas.
+  Every element needs an explicit closing tag.
+-->
+<div id="root">
+    <div id="flash"></div>
+
+    <div id="score-panel"><div id="score">0</div><div id="multiplier"></div></div>
+    <div id="room-panel"><div id="room"></div><div id="pops"></div></div>
+    <div id="boss"><div id="boss-name">THE WARDEN</div><div id="boss-back"><div id="boss-fill"></div></div></div>
+    <div id="message"></div>
+
+    <div id="health">
+        <div id="health-back"><div id="health-fill"></div></div>
+        <div id="health-text">100</div>
+        <div id="potion"></div>
+        <div id="dash"></div>
+    </div>
+
+    <div id="guns">
+        <div class="gun" id="gun-0"><pixel-image class="gun-icon"></pixel-image><div class="gun-name"></div><div class="gun-rounds"></div></div>
+        <div class="gun" id="gun-1"><pixel-image class="gun-icon"></pixel-image><div class="gun-name"></div><div class="gun-rounds"></div></div>
+        <pixel-image id="melee-icon"></pixel-image>
+        <div id="melee"></div>
+        <div id="reload-back"><div id="reload-fill"></div></div>
+    </div>
+
+    <div id="card">
+        <div id="card-name"></div>
+        <div id="card-kind"></div>
+        <pixel-image id="card-icon"></pixel-image>
+        <div class="card-line" id="line-0"></div>
+        <div class="card-line" id="line-1"></div>
+        <div class="card-line" id="line-2"></div>
+        <div class="card-line" id="line-3"></div>
+        <div class="card-line" id="line-4"></div>
+        <div id="card-against"></div>
+    </div>
+    <div id="prompt"></div>
+
+    <div id="keys">WASD move  ·  Mouse aim  ·  Click fire  ·  Right click melee  ·  Space dash  ·  R reload  ·  Q potion  ·  E take  ·  F throw  ·  1/2 guns  ·  Tab inventory</div>
+
+    <div id="inventory">
+        <div id="inv-title">INVENTORY</div>
+        <div id="inv-help">Click or Enter: fit / take off   ·   1 / 2: choose the gun   ·   X: drop   ·   Tab: close</div>
+        <div id="inv-rows">
+            <div id="inv-bag"></div>
+            <div class="row" id="row-0"><pixel-image class="art"></pixel-image><div class="label"></div></div>
+            <div class="row" id="row-1"><pixel-image class="art"></pixel-image><div class="label"></div></div>
+            <div class="row" id="row-2"><pixel-image class="art"></pixel-image><div class="label"></div></div>
+            <div class="row" id="row-3"><pixel-image class="art"></pixel-image><div class="label"></div></div>
+            <div class="row" id="row-4"><pixel-image class="art"></pixel-image><div class="label"></div></div>
+            <div class="row" id="row-5"><pixel-image class="art"></pixel-image><div class="label"></div></div>
+            <div class="row" id="row-6"><pixel-image class="art"></pixel-image><div class="label"></div></div>
+            <div class="row" id="row-7"><pixel-image class="art"></pixel-image><div class="label"></div></div>
+            <div class="row" id="row-8"><pixel-image class="art"></pixel-image><div class="label"></div></div>
+            <div class="row" id="row-9"><pixel-image class="art"></pixel-image><div class="label"></div></div>
+            <div class="row" id="row-10"><pixel-image class="art"></pixel-image><div class="label"></div></div>
+            <div class="row" id="row-11"><pixel-image class="art"></pixel-image><div class="label"></div></div>
+            <div class="row" id="row-12"><pixel-image class="art"></pixel-image><div class="label"></div></div>
+            <div class="row" id="row-13"><pixel-image class="art"></pixel-image><div class="label"></div></div>
+            <div class="row" id="row-14"><pixel-image class="art"></pixel-image><div class="label"></div></div>
+            <div class="row" id="row-15"><pixel-image class="art"></pixel-image><div class="label"></div></div>
+            <div class="row" id="row-16"><pixel-image class="art"></pixel-image><div class="label"></div></div>
+            <div class="row" id="row-17"><pixel-image class="art"></pixel-image><div class="label"></div></div>
+            <div class="row" id="row-18"><pixel-image class="art"></pixel-image><div class="label"></div></div>
+            <div class="row" id="row-19"><pixel-image class="art"></pixel-image><div class="label"></div></div>
+            <div class="row" id="row-20"><pixel-image class="art"></pixel-image><div class="label"></div></div>
+            <div class="row" id="row-21"><pixel-image class="art"></pixel-image><div class="label"></div></div>
+            <div class="row" id="row-22"><pixel-image class="art"></pixel-image><div class="label"></div></div>
+            <div class="row" id="row-23"><pixel-image class="art"></pixel-image><div class="label"></div></div>
+            <div class="row" id="row-24"><pixel-image class="art"></pixel-image><div class="label"></div></div>
+            <div class="row" id="row-25"><pixel-image class="art"></pixel-image><div class="label"></div></div>
+            <div class="row" id="row-26"><pixel-image class="art"></pixel-image><div class="label"></div></div>
+        </div>
+        <div id="inv-note"></div>
+    </div>
+
+    <div id="summary">
+        <div id="sum-title">THE CITY IS QUIET</div>
+        <div class="sum-line" id="sum-0"></div>
+        <div class="sum-line" id="sum-1"></div>
+        <div class="sum-line" id="sum-2"></div>
+        <div class="sum-line" id="sum-3"></div>
+        <div class="sum-line" id="sum-4"></div>
+        <div id="sum-again">Enter to run it again</div>
+    </div>
+</div>

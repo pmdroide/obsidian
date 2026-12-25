@@ -1,0 +1,132 @@
+{
+ "version": 1,
+ "name": "dg_brazier",
+ "key": "dg_brazier",
+ "pivot": "base",
+ "smoothAngle": 40,
+ "texture": {
+  "style": "pixel",
+  "density": 32,
+  "palette": [
+   "#2B3042",
+   "#4A5270",
+   "#C24A36",
+   "#14161F"
+  ]
+ },
+ "materials": {
+  "iron": {
+   "color": "#2B3042",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#14161F",
+     "width": 0.03125
+    }
+   ]
+  },
+  "bowl": {
+   "color": "#4A5270",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#14161F",
+     "width": 0.03125
+    }
+   ]
+  },
+  "coal": {
+   "color": "#C24A36",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#14161F",
+     "width": 0.03125
+    }
+   ]
+  }
+ },
+ "parts": [
+  {
+   "shape": "box",
+   "size": [
+    0.07,
+    0.07,
+    0.95
+   ],
+   "position": [
+    0.24,
+    0.0,
+    0.45
+   ],
+   "material": "iron",
+   "bevel": 0.02,
+   "name": "box0"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.07,
+    0.07,
+    0.95
+   ],
+   "position": [
+    -0.12000101794701926,
+    0.207845509192956,
+    0.45
+   ],
+   "material": "iron",
+   "bevel": 0.02,
+   "name": "box1"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.07,
+    0.07,
+    0.95
+   ],
+   "position": [
+    -0.11999796409732631,
+    -0.20784727232392725,
+    0.45
+   ],
+   "material": "iron",
+   "bevel": 0.02,
+   "name": "box2"
+  },
+  {
+   "shape": "cylinder",
+   "height": 0.22,
+   "position": [
+    0,
+    0,
+    1.0
+   ],
+   "material": "bowl",
+   "segments": 10,
+   "radiusBottom": 0.24,
+   "radiusTop": 0.42,
+   "name": "cylinder3"
+  },
+  {
+   "shape": "cylinder",
+   "height": 0.06,
+   "position": [
+    0,
+    0,
+    1.12
+   ],
+   "material": "coal",
+   "segments": 10,
+   "radius": 0.36,
+   "name": "cylinder4"
+  }
+ ]
+}

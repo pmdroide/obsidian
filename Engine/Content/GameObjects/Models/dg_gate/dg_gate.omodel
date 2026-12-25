@@ -1,0 +1,660 @@
+{
+ "version": 1,
+ "name": "dg_gate",
+ "key": "dg_gate",
+ "pivot": "base",
+ "smoothAngle": 40,
+ "texture": {
+  "style": "pixel",
+  "density": 32,
+  "palette": [
+   "#2B3042",
+   "#8C94AE",
+   "#3D4668",
+   "#1B120C"
+  ]
+ },
+ "materials": {
+  "bar": {
+   "color": "#2B3042",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#1B120C",
+     "width": 0.03125
+    }
+   ]
+  },
+  "tip": {
+   "color": "#8C94AE",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#1B120C",
+     "width": 0.03125
+    }
+   ]
+  },
+  "frame": {
+   "color": "#3D4668",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#1B120C",
+     "width": 0.03125
+    }
+   ]
+  }
+ },
+ "parts": [
+  {
+   "shape": "box",
+   "size": [
+    0.13,
+    0.13,
+    3.0
+   ],
+   "position": [
+    -3.75,
+    0,
+    1.5
+   ],
+   "material": "bar",
+   "bevel": 0.03,
+   "name": "box0"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.11,
+    0.11,
+    0.16
+   ],
+   "position": [
+    -3.75,
+    0,
+    3.08
+   ],
+   "material": "tip",
+   "bevel": 0.02,
+   "rotation": [
+    0,
+    45,
+    0
+   ],
+   "name": "box1"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.13,
+    0.13,
+    3.0
+   ],
+   "position": [
+    -3.2142857142857144,
+    0,
+    1.5
+   ],
+   "material": "bar",
+   "bevel": 0.03,
+   "name": "box2"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.11,
+    0.11,
+    0.16
+   ],
+   "position": [
+    -3.2142857142857144,
+    0,
+    3.08
+   ],
+   "material": "tip",
+   "bevel": 0.02,
+   "rotation": [
+    0,
+    45,
+    0
+   ],
+   "name": "box3"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.13,
+    0.13,
+    3.0
+   ],
+   "position": [
+    -2.678571428571429,
+    0,
+    1.5
+   ],
+   "material": "bar",
+   "bevel": 0.03,
+   "name": "box4"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.11,
+    0.11,
+    0.16
+   ],
+   "position": [
+    -2.678571428571429,
+    0,
+    3.08
+   ],
+   "material": "tip",
+   "bevel": 0.02,
+   "rotation": [
+    0,
+    45,
+    0
+   ],
+   "name": "box5"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.13,
+    0.13,
+    3.0
+   ],
+   "position": [
+    -2.142857142857143,
+    0,
+    1.5
+   ],
+   "material": "bar",
+   "bevel": 0.03,
+   "name": "box6"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.11,
+    0.11,
+    0.16
+   ],
+   "position": [
+    -2.142857142857143,
+    0,
+    3.08
+   ],
+   "material": "tip",
+   "bevel": 0.02,
+   "rotation": [
+    0,
+    45,
+    0
+   ],
+   "name": "box7"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.13,
+    0.13,
+    3.0
+   ],
+   "position": [
+    -1.6071428571428572,
+    0,
+    1.5
+   ],
+   "material": "bar",
+   "bevel": 0.03,
+   "name": "box8"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.11,
+    0.11,
+    0.16
+   ],
+   "position": [
+    -1.6071428571428572,
+    0,
+    3.08
+   ],
+   "material": "tip",
+   "bevel": 0.02,
+   "rotation": [
+    0,
+    45,
+    0
+   ],
+   "name": "box9"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.13,
+    0.13,
+    3.0
+   ],
+   "position": [
+    -1.0714285714285716,
+    0,
+    1.5
+   ],
+   "material": "bar",
+   "bevel": 0.03,
+   "name": "box10"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.11,
+    0.11,
+    0.16
+   ],
+   "position": [
+    -1.0714285714285716,
+    0,
+    3.08
+   ],
+   "material": "tip",
+   "bevel": 0.02,
+   "rotation": [
+    0,
+    45,
+    0
+   ],
+   "name": "box11"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.13,
+    0.13,
+    3.0
+   ],
+   "position": [
+    -0.5357142857142856,
+    0,
+    1.5
+   ],
+   "material": "bar",
+   "bevel": 0.03,
+   "name": "box12"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.11,
+    0.11,
+    0.16
+   ],
+   "position": [
+    -0.5357142857142856,
+    0,
+    3.08
+   ],
+   "material": "tip",
+   "bevel": 0.02,
+   "rotation": [
+    0,
+    45,
+    0
+   ],
+   "name": "box13"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.13,
+    0.13,
+    3.0
+   ],
+   "position": [
+    0.0,
+    0,
+    1.5
+   ],
+   "material": "bar",
+   "bevel": 0.03,
+   "name": "box14"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.11,
+    0.11,
+    0.16
+   ],
+   "position": [
+    0.0,
+    0,
+    3.08
+   ],
+   "material": "tip",
+   "bevel": 0.02,
+   "rotation": [
+    0,
+    45,
+    0
+   ],
+   "name": "box15"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.13,
+    0.13,
+    3.0
+   ],
+   "position": [
+    0.5357142857142856,
+    0,
+    1.5
+   ],
+   "material": "bar",
+   "bevel": 0.03,
+   "name": "box16"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.11,
+    0.11,
+    0.16
+   ],
+   "position": [
+    0.5357142857142856,
+    0,
+    3.08
+   ],
+   "material": "tip",
+   "bevel": 0.02,
+   "rotation": [
+    0,
+    45,
+    0
+   ],
+   "name": "box17"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.13,
+    0.13,
+    3.0
+   ],
+   "position": [
+    1.0714285714285712,
+    0,
+    1.5
+   ],
+   "material": "bar",
+   "bevel": 0.03,
+   "name": "box18"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.11,
+    0.11,
+    0.16
+   ],
+   "position": [
+    1.0714285714285712,
+    0,
+    3.08
+   ],
+   "material": "tip",
+   "bevel": 0.02,
+   "rotation": [
+    0,
+    45,
+    0
+   ],
+   "name": "box19"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.13,
+    0.13,
+    3.0
+   ],
+   "position": [
+    1.6071428571428568,
+    0,
+    1.5
+   ],
+   "material": "bar",
+   "bevel": 0.03,
+   "name": "box20"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.11,
+    0.11,
+    0.16
+   ],
+   "position": [
+    1.6071428571428568,
+    0,
+    3.08
+   ],
+   "material": "tip",
+   "bevel": 0.02,
+   "rotation": [
+    0,
+    45,
+    0
+   ],
+   "name": "box21"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.13,
+    0.13,
+    3.0
+   ],
+   "position": [
+    2.1428571428571432,
+    0,
+    1.5
+   ],
+   "material": "bar",
+   "bevel": 0.03,
+   "name": "box22"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.11,
+    0.11,
+    0.16
+   ],
+   "position": [
+    2.1428571428571432,
+    0,
+    3.08
+   ],
+   "material": "tip",
+   "bevel": 0.02,
+   "rotation": [
+    0,
+    45,
+    0
+   ],
+   "name": "box23"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.13,
+    0.13,
+    3.0
+   ],
+   "position": [
+    2.678571428571429,
+    0,
+    1.5
+   ],
+   "material": "bar",
+   "bevel": 0.03,
+   "name": "box24"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.11,
+    0.11,
+    0.16
+   ],
+   "position": [
+    2.678571428571429,
+    0,
+    3.08
+   ],
+   "material": "tip",
+   "bevel": 0.02,
+   "rotation": [
+    0,
+    45,
+    0
+   ],
+   "name": "box25"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.13,
+    0.13,
+    3.0
+   ],
+   "position": [
+    3.2142857142857144,
+    0,
+    1.5
+   ],
+   "material": "bar",
+   "bevel": 0.03,
+   "name": "box26"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.11,
+    0.11,
+    0.16
+   ],
+   "position": [
+    3.2142857142857144,
+    0,
+    3.08
+   ],
+   "material": "tip",
+   "bevel": 0.02,
+   "rotation": [
+    0,
+    45,
+    0
+   ],
+   "name": "box27"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.13,
+    0.13,
+    3.0
+   ],
+   "position": [
+    3.75,
+    0,
+    1.5
+   ],
+   "material": "bar",
+   "bevel": 0.03,
+   "name": "box28"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.11,
+    0.11,
+    0.16
+   ],
+   "position": [
+    3.75,
+    0,
+    3.08
+   ],
+   "material": "tip",
+   "bevel": 0.02,
+   "rotation": [
+    0,
+    45,
+    0
+   ],
+   "name": "box29"
+  },
+  {
+   "shape": "box",
+   "size": [
+    8.0,
+    0.17,
+    0.16
+   ],
+   "position": [
+    0,
+    0,
+    0.35
+   ],
+   "material": "frame",
+   "bevel": 0.03,
+   "name": "box30"
+  },
+  {
+   "shape": "box",
+   "size": [
+    8.0,
+    0.17,
+    0.16
+   ],
+   "position": [
+    0,
+    0,
+    1.5
+   ],
+   "material": "frame",
+   "bevel": 0.03,
+   "name": "box31"
+  },
+  {
+   "shape": "box",
+   "size": [
+    8.0,
+    0.17,
+    0.16
+   ],
+   "position": [
+    0,
+    0,
+    2.65
+   ],
+   "material": "frame",
+   "bevel": 0.03,
+   "name": "box32"
+  }
+ ]
+}

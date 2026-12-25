@@ -205,3 +205,44 @@ write("collapse_rumble.wav", collapse_rumble(4.5), DEST)
 write("rubble_thud1.wav", rubble_thud(55, 0.9, 51), DEST)
 write("rubble_thud2.wav", rubble_thud(65, 0.8, 52), DEST)
 write("rubble_thud3.wav", rubble_thud(48, 1.0, 53), DEST)
+
+
+# The Bone City's sounds (PunchDungeon).
+DUNGEON = os.path.join(os.path.dirname(__file__), "..", "..", "Engine", "Content", "Audio", "Dungeon")
+
+
+def tone(freq, length, decay, harmonics=(1.0,)):
+    x = t(length)
+    y = sum(a * np.sin(2 * np.pi * freq * (i + 1) * x) for i, a in enumerate(harmonics))
+    return y * np.exp(-x * decay) * np.minimum(1.0, x * 400)
+
+
+def clicks(times, length, seed):
+    r = np.random.default_rng(seed)
+    out = np.zeros(len(t(length)))
+    for at, level in times:
+        i = int(at * RATE)
+        n = min(len(out) - i, int(0.03 * RATE))
+        out[i:i + n] += r.normal(0, 1, n) * np.exp(-np.arange(n) / (0.004 * RATE)) * level
+    return lowpass(out, 5000)
+
+
+for name, seed, length, boom, decay in (("sidearm", 71, 0.28, 130, 24), ("revolver", 72, 0.45, 80, 14),
+                                         ("smg", 73, 0.14, 170, 40), ("rifle", 74, 0.22, 120, 28),
+                                         ("shotgun", 75, 0.7, 58, 8), ("sniper", 76, 0.9, 70, 6),
+                                         ("lmg", 77, 0.25, 90, 24), ("launcher", 78, 0.5, 45, 10)):
+    write(name + ".wav", gunshot(seed, length, boom, decay), DUNGEON)
+write("reload.wav", clicks(((0.02, 0.5), (0.22, 0.35), (0.34, 0.6)), 0.42, 81), DUNGEON)
+write("empty.wav", clicks(((0.0, 0.5),), 0.08, 82), DUNGEON)
+write("pickup.wav", np.concatenate([tone(660, 0.07, 30), tone(990, 0.12, 25)]) * 0.5, DUNGEON)
+write("chest.wav", thud(60, 0.5) * 0.7 + clicks(((0.0, 0.6), (0.12, 0.4), (0.25, 0.3)), 0.5, 83), DUNGEON)
+# One chime per rarity: higher and longer the rarer.
+for rarity in range(5):
+    notes = [523, 659, 784, 1047, 1319, 1568][:2 + rarity]
+    parts = [tone(f * (1 + rarity * 0.06), 0.09 if i < len(notes) - 1 else 0.35 + rarity * 0.15, 8, (1, 0.4, 0.2))
+             for i, f in enumerate(notes)]
+    write(f"chime{rarity}.wav", np.concatenate(parts) * 0.35, DUNGEON)
+write("potion.wav", np.concatenate([tone(300 + i * 90, 0.07, 20) for i in range(5)]) * 0.5, DUNGEON)
+write("clank.wav", tone(410, 0.25, 22, (1, 0.2, 0.8, 0.1, 0.5)) * 0.5, DUNGEON)
+write("explosion.wav", big_burst(1.1) * 0.6 + gunshot(84, 1.1, 40, 4) * 0.7, DUNGEON)
+

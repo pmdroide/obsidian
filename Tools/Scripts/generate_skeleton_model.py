@@ -235,4 +235,4 @@ LEFT = [("LeftShoulder", "Spine2", (0.06, ARM_Y, ARM_Z), None), ("LeftArm", "Lef
 
 if __name__ == "__main__":
     target = sys.argv[1] if len(sys.argv) > 1 else os.path.join(CONTENT, "GameObjects", "Models", "skeleton", "skeleton.omodel")
-    omodel_sculpt.write(target, "skeleton", PARTS, omodel_sculpt.humanoid(MIDDLE, LEFT), PALETTE, BASE, DENSITY)
+    omodel_sculpt.write(target, "skeleton", PARTS, omodel_sculpt.humanoid(MIDDLE, LEFT), PALETTE, BASE, DENSITY, roughness=0.95)

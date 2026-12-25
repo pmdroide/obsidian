@@ -1,0 +1,188 @@
+{
+ "version": 1,
+ "name": "dg_crate",
+ "key": "dg_crate",
+ "pivot": "base",
+ "smoothAngle": 40,
+ "texture": {
+  "style": "pixel",
+  "density": 32,
+  "palette": [
+   "#A06C3E",
+   "#5C3A20",
+   "#1B120C"
+  ]
+ },
+ "materials": {
+  "wood": {
+   "color": "#A06C3E",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#1B120C",
+     "width": 0.03125
+    }
+   ]
+  },
+  "edge": {
+   "color": "#5C3A20",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#1B120C",
+     "width": 0.03125
+    }
+   ]
+  }
+ },
+ "parts": [
+  {
+   "shape": "box",
+   "size": [
+    0.7,
+    0.7,
+    0.7
+   ],
+   "position": [
+    0,
+    0,
+    0.35
+   ],
+   "material": "wood",
+   "bevel": 0.02,
+   "name": "box0"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.09,
+    0.09,
+    0.74
+   ],
+   "position": [
+    -0.33,
+    -0.33,
+    0.35
+   ],
+   "material": "edge",
+   "bevel": 0.02,
+   "name": "box1"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.09,
+    0.09,
+    0.74
+   ],
+   "position": [
+    -0.33,
+    0.33,
+    0.35
+   ],
+   "material": "edge",
+   "bevel": 0.02,
+   "name": "box2"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.09,
+    0.09,
+    0.74
+   ],
+   "position": [
+    0.33,
+    -0.33,
+    0.35
+   ],
+   "material": "edge",
+   "bevel": 0.02,
+   "name": "box3"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.09,
+    0.09,
+    0.74
+   ],
+   "position": [
+    0.33,
+    0.33,
+    0.35
+   ],
+   "material": "edge",
+   "bevel": 0.02,
+   "name": "box4"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.7,
+    0.1,
+    0.09
+   ],
+   "position": [
+    0,
+    -0.33,
+    0.04
+   ],
+   "material": "edge",
+   "bevel": 0.02,
+   "name": "box5"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.7,
+    0.1,
+    0.09
+   ],
+   "position": [
+    0,
+    0.33,
+    0.04
+   ],
+   "material": "edge",
+   "bevel": 0.02,
+   "name": "box6"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.7,
+    0.1,
+    0.09
+   ],
+   "position": [
+    0,
+    -0.33,
+    0.66
+   ],
+   "material": "edge",
+   "bevel": 0.02,
+   "name": "box7"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.7,
+    0.1,
+    0.09
+   ],
+   "position": [
+    0,
+    0.33,
+    0.66
+   ],
+   "material": "edge",
+   "bevel": 0.02,
+   "name": "box8"
+  }
+ ]
+}

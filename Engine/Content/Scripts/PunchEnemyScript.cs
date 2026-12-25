@@ -45,6 +45,21 @@ public sealed class PunchEnemyScript : ScriptBehaviour
     public float LegToughness = 10f;
     [Tooltip("Shot force to the torso that knocks it out")]
     public float TorsoToughness = 14f;
+    [Tooltip("Force it takes before any limb rule applies; while it lasts nothing pops and it doesn't stagger")]
+    public float Armor = 0f;
+    [Tooltip("Above 0 it throws a bone at this speed (m/s) instead of lunging")]
+    public float ProjectileSpeed = 0f;
+    [Tooltip("Multiplies the force of shots and punches it takes")]
+    public float ShotScale = 1f;
+    [Tooltip("Hits never make it stagger (a boss)")]
+    public bool Unstaggerable = false;
+
+    /// <summary>Takes a hit on the player for a player script other than <see cref="PunchPlayerScript"/>; true = handled.</summary>
+    public static Func<BasicEntity, float, Vector3, bool> PlayerHurt;
+    /// <summary>Armour stopped a hit (the script and where).</summary>
+    public static event Action<PunchEnemyScript, Vector3> AnyArmorHit;
+    /// <summary>Armour still to get through.</summary>
+    public float ArmorLeft { get; private set; }
 
     public enum EnemyState { Fighting, Staggered, Defeated }
 
@@ -85,6 +100,8 @@ public sealed class PunchEnemyScript : ScriptBehaviour
         ArmsLeft = 2;
         _leftArmGone = _rightArmGone = false;
         Array.Clear(_wounds);
+        ArmorLeft = Armor;
+        _bones.Clear();
         _npc = GetComponent<NpcComponent>();
         _ragdoll = GetComponent<RagdollComponent>();
         _dismember = GetComponent<DismemberComponent>();
@@ -102,8 +119,9 @@ public sealed class PunchEnemyScript : ScriptBehaviour
 
     public override void Update()
     {
-        if (State == EnemyState.Defeated) return;
         float dt = DeltaTime;
+        UpdateBones(dt);
+        if (State == EnemyState.Defeated) return;
 
         // Walking speed drives the Walking clip; it never stands in a T-pose.
         Vector3 delta = Position - _lastPosition;
@@ -160,6 +178,8 @@ public sealed class PunchEnemyScript : ScriptBehaviour
         if (body == null) return false;
         if (direction.LengthSquared() < 1e-6f) direction = Forward;
         direction.Normalize();
+        float punch = (heavy ? 8f : 4f) * ShotScale;
+        if (AbsorbedByArmor(ref punch, hit.Point)) return true;
         int part = hit.RagdollPart ?? body.NearestPart(hit.Point);
         if (!body.IsPartAlive(part)) return false;
         BodyRegion region = _dismember.RegionOf(part);
@@ -200,6 +220,7 @@ public sealed class PunchEnemyScript : ScriptBehaviour
     /// </summary>
     public bool TakeShot(RaycastHit hit, Vector3 direction, float force)
     {
+        force *= ShotScale;
         if (_dismember == null || _ragdoll?.Ragdoll is not { } body || force <= 0f) return false;
         if (direction.LengthSquared() < 1e-6f) direction = Forward;
         direction.Normalize();
@@ -208,6 +229,7 @@ public sealed class PunchEnemyScript : ScriptBehaviour
         BodyRegion region = _dismember.RegionOf(part);
         bool limp = body.IsActive;
         if (!limp && !Dummy) AlertPlayer();
+        if (AbsorbedByArmor(ref force, hit.Point)) return true;
         float wound = _wounds[(int)region] += force;
         Vector3 flat = new Vector3(direction.X, direction.Y, 0f);
         if (flat.LengthSquared() > 1e-6f) flat.Normalize();
@@ -265,10 +287,24 @@ public sealed class PunchEnemyScript : ScriptBehaviour
         return true;
     }
 
+    /// <summary>Force a region has taken towards coming off (or, for the torso, towards going down).</summary>
+    public float WoundOf(BodyRegion region) => _wounds[(int)region];
+
+    // True when nothing is left of the hit; what gets through after the armour breaks counts.
+    private bool AbsorbedByArmor(ref float force, Vector3 point)
+    {
+        if (ArmorLeft <= 0f) return false;
+        float taken = Math.Min(ArmorLeft, force);
+        ArmorLeft -= taken;
+        force -= taken;
+        AnyArmorHit?.Invoke(this, point);
+        return force <= 1e-3f;
+    }
+
     private void Stagger(Vector3 flat)
     {
-        State = State == EnemyState.Defeated ? State : EnemyState.Staggered;
-        if (State == EnemyState.Defeated) return;
+        if (State == EnemyState.Defeated || Unstaggerable) return;
+        State = EnemyState.Staggered;
         _staggerTimer = 0.35f;
         _attacking = false;
         if (_npc != null && !Dummy) _npc.Enabled = false;
@@ -385,6 +421,60 @@ public sealed class PunchEnemyScript : ScriptBehaviour
     //  ATTACK: wind-up, then a lunge that only hurts when the player is still in front
     ////////////////////////////////////////////////////////////////////////////////
 
+    private void HitPlayer(BasicEntity player)
+    {
+        float damage = ArmsLeft >= 2 ? Damage : Damage * 0.5f;
+        if (PlayerHurt?.Invoke(player, damage, Position) != true) FindScript<PunchPlayerScript>(player)?.Hurt(damage, Position);
+    }
+
+    // Thrown bones keep flying after their thrower is down.
+    private readonly List<(BasicEntity Bone, Vector3 Velocity, float Life)> _bones = new();
+
+    private void ThrowBone(BasicEntity player)
+    {
+        Vector3 from = Position + new Vector3(0f, 0f, 1.45f * GameObject.Scale.Z);
+        Vector3 to = player.Position - from;
+        if (to.LengthSquared() < 1e-4f) return;
+        to.Normalize();
+        BasicEntity bone = Spawn("Cube", from + to * 0.5f, "Thrown Bone");
+        if (bone == null) return;
+        bone.Scale = new Vector3(0.22f, 0.07f, 0.07f);
+        bone.AddComponent(new MaterialComponent
+        {
+            MaterialType = Recources.MaterialEffect.MaterialTypes.Emissive, Red = 0.95f, Green = 0.9f, Blue = 0.75f,
+            EmissiveStrength = 1.5f, CastShadows = false,
+        });
+        _bones.Add((bone, to * ProjectileSpeed, 2.5f));
+    }
+
+    private void UpdateBones(float dt)
+    {
+        if (_bones.Count == 0 || dt <= 0f) return;
+        BasicEntity player = FindGameObject("Player");
+        for (int i = _bones.Count - 1; i >= 0; i--)
+        {
+            var (bone, velocity, life) = _bones[i];
+            Vector3 step = velocity * dt;
+            float length = step.Length();
+            bool gone = life <= dt || length < 1e-5f;
+            // The thrower's own capsule is left out of the ray; everything else stops the bone.
+            if (!gone && Raycast(bone.Position, step / length, length + 0.1f, out RaycastHit hit))
+            {
+                if (player != null && hit.GameObject == player) HitPlayer(player);
+                gone = true;
+            }
+            if (gone)
+            {
+                Destroy(bone);
+                _bones.RemoveAt(i);
+                continue;
+            }
+            bone.Position += step;
+            bone.RotationMatrix = Matrix.CreateRotationZ((Time + i) * 14f);
+            _bones[i] = (bone, velocity, life - dt);
+        }
+    }
+
     public override void OnNpcAttack(BasicEntity target)
     {
         if (State != EnemyState.Fighting || _attacking || ArmsLeft == 0 || target == null) return;
@@ -419,11 +509,8 @@ public sealed class PunchEnemyScript : ScriptBehaviour
                 toPlayer.Z = 0f;
                 float distance = toPlayer.Length();
                 bool inFront = distance < 1e-3f || Vector3.Dot(Vector3.Normalize(toPlayer), _lungeDirection) > 0.3f;
-                if (distance <= 1.9f && inFront)
-                {
-                    var script = FindScript<PunchPlayerScript>(player);
-                    script?.Hurt(ArmsLeft >= 2 ? Damage : Damage * 0.5f, Position);
-                }
+                if (ProjectileSpeed > 0f) ThrowBone(player);
+                else if (distance <= 1.9f && inFront) HitPlayer(player);
             }
             return;
         }

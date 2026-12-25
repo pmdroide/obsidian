@@ -52,6 +52,17 @@ public static class ScriptRegistry
         Register<PunchIntroScript>(PunchIntroScript.ScriptId, "Punch Intro");
         Register<PunchGunScript>(PunchGunScript.ScriptId, "Punch Gun");
         Register<IkTestScript>(IkTestScript.ScriptId, "IK Test");
+        Register<DungeonPlayerScript>(DungeonPlayerScript.ScriptId, "Dungeon Player");
+        Register<DungeonWeaponScript>(DungeonWeaponScript.ScriptId, "Dungeon Weapon");
+        Register<DungeonEffectsScript>(DungeonEffectsScript.ScriptId, "Dungeon Effects");
+        Register<DungeonBarrelScript>(DungeonBarrelScript.ScriptId, "Dungeon Barrel");
+        Register<DungeonBotScript>(DungeonBotScript.ScriptId, "Dungeon Bot");
+        Register<DungeonPickupScript>(DungeonPickupScript.ScriptId, "Dungeon Pickups");
+        Register<DungeonChestScript>(DungeonChestScript.ScriptId, "Dungeon Chest");
+        Register<DungeonRoomScript>(DungeonRoomScript.ScriptId, "Dungeon Room");
+        Register<DungeonBossScript>(DungeonBossScript.ScriptId, "Dungeon Boss");
+        Register<DungeonGameScript>(DungeonGameScript.ScriptId, "Dungeon Game");
+        Register<DungeonHudScript>(DungeonHudScript.ScriptId, "Dungeon HUD");
     }
 
     public static IReadOnlyCollection<ScriptDefinition> All => Definitions.Values;

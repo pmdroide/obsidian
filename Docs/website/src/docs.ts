@@ -73,6 +73,7 @@ const PAGE_METADATA: Record<string, PageMetadata> = {
   'Breakable_Glass.md': { topic: 'physics', slug: 'glass', title: 'Breakable Glass' },
   'Destructible_Structures.md': { topic: 'physics', slug: 'destructible', title: 'Destructible Structures' },
   'Dismemberment.md': { topic: 'physics', slug: 'dismemberment', title: 'Dismemberment' },
+  'Punch_Dungeon.md': { topic: 'physics', slug: 'punch-dungeon', title: 'Punch Dungeon' },
   'Cloth.md': { topic: 'physics', slug: 'cloth', title: 'Cloth' },
   'Bottle_Liquid.md': { topic: 'physics', slug: 'liquid', title: 'Bottle Liquid' },
   'UI_Components.md': { topic: 'ui', slug: 'components', title: 'UI Components' },

@@ -1,0 +1,170 @@
+{
+ "version": 1,
+ "name": "dg_barrel",
+ "key": "dg_barrel",
+ "pivot": "base",
+ "smoothAngle": 40,
+ "texture": {
+  "style": "pixel",
+  "density": 32,
+  "palette": [
+   "#C24A36",
+   "#8C2F24",
+   "#2B3042",
+   "#F2D27A",
+   "#1B120C"
+  ]
+ },
+ "materials": {
+  "red": {
+   "color": "#C24A36",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#1B120C",
+     "width": 0.03125
+    }
+   ]
+  },
+  "dark": {
+   "color": "#8C2F24",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#1B120C",
+     "width": 0.03125
+    }
+   ]
+  },
+  "band": {
+   "color": "#2B3042",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#1B120C",
+     "width": 0.03125
+    }
+   ]
+  },
+  "warn": {
+   "color": "#F2D27A",
+   "roughness": 0.93,
+   "paint": [
+    {
+     "id": "edge",
+     "kind": "edges",
+     "color": "#1B120C",
+     "width": 0.03125
+    }
+   ]
+  }
+ },
+ "parts": [
+  {
+   "shape": "lathe",
+   "profile": [
+    [
+     0,
+     0
+    ],
+    [
+     0.33,
+     0
+    ],
+    [
+     0.4,
+     0.3
+    ],
+    [
+     0.42,
+     0.55
+    ],
+    [
+     0.4,
+     0.8
+    ],
+    [
+     0.33,
+     1.1
+    ],
+    [
+     0,
+     1.1
+    ]
+   ],
+   "segments": 14,
+   "material": "red",
+   "hardPoints": [
+    1,
+    5
+   ],
+   "name": "lathe0"
+  },
+  {
+   "shape": "cylinder",
+   "height": 0.09,
+   "position": [
+    0,
+    0,
+    0.2
+   ],
+   "material": "band",
+   "segments": 14,
+   "radius": 0.41,
+   "name": "cylinder1"
+  },
+  {
+   "shape": "cylinder",
+   "height": 0.09,
+   "position": [
+    0,
+    0,
+    0.9
+   ],
+   "material": "band",
+   "segments": 14,
+   "radius": 0.41,
+   "name": "cylinder2"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.24,
+    0.03,
+    0.24
+   ],
+   "position": [
+    0,
+    -0.425,
+    0.55
+   ],
+   "material": "warn",
+   "bevel": 0.012,
+   "rotation": [
+    0,
+    45,
+    0
+   ],
+   "name": "box3"
+  },
+  {
+   "shape": "cylinder",
+   "height": 0.05,
+   "position": [
+    0,
+    0,
+    1.13
+   ],
+   "material": "dark",
+   "segments": 14,
+   "radius": 0.24,
+   "name": "cylinder4"
+  }
+ ]
+}
