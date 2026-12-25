@@ -30,6 +30,8 @@ namespace Engine.Recources.ModelGeneration
         public Color Color = new Color(128, 128, 128);
         public float Roughness = 0.6f;
         public float Metallic;
+        /// <summary>Glow, 0 to 8. Map materials only.</summary>
+        public float Emissive;
         /// <summary>Content-relative .mat file whose values win over the three above, or null.</summary>
         public string Mat;
         /// <summary>Layers for every part that uses this material, under the part's own.</summary>

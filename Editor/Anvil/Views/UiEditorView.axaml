@@ -1,0 +1,234 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Anvil.ViewModels"
+             xmlns:controls="using:Anvil.Controls"
+             x:Class="Anvil.Views.UiEditorView"
+             x:DataType="vm:UiEditorViewModel">
+    <UserControl.Styles>
+        <!-- Buttons show an icon; the name is the tooltip. -->
+        <Style Selector="controls|LucideIcon">
+            <Setter Property="Width" Value="15" />
+            <Setter Property="Height" Value="15" />
+            <Setter Property="Foreground" Value="Gainsboro" />
+        </Style>
+        <Style Selector="Button.icon, ToggleButton.icon">
+            <Setter Property="Padding" Value="6,4" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Margin" Value="0,0,3,0" />
+        </Style>
+        <Style Selector="Button.flag">
+            <Setter Property="Padding" Value="3,1" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Opacity" Value="0.35" />
+        </Style>
+        <Style Selector="Button.flag.on">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="TextBlock.heading">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,8,0,3" />
+        </Style>
+        <Style Selector="TreeView TreeViewItem" x:DataType="vm:UiNode">
+            <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+            <Setter Property="IsVisible" Value="{Binding IsShown}" />
+            <Setter Property="MinHeight" Value="24" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <!-- Start page: nothing open -->
+        <ScrollViewer IsVisible="{Binding !HasDocument}">
+            <StackPanel Margin="32" Spacing="6" MaxWidth="560" HorizontalAlignment="Left">
+                <TextBlock Text="UI Editor" FontSize="20" FontWeight="SemiBold" />
+                <TextBlock Text="Vista documents: an XML file and a CSS file under Content/UI." Classes="subtle" />
+                <TextBlock Classes="heading" Text="NEW" />
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBox Text="{Binding NewName}" PlaceholderText="Name" Width="220" />
+                    <ComboBox ItemsSource="{Binding Templates}" SelectedItem="{Binding Template}" Width="110" />
+                    <Button Classes="icon" Command="{Binding CreateCommand}" ToolTip.Tip="New UI" AutomationProperties.Name="New UI"><controls:LucideIcon Icon="Plus" /></Button>
+                </StackPanel>
+                <TextBlock Text="{Binding Status}" Foreground="#E0A060" TextWrapping="Wrap" />
+                <TextBlock Classes="heading" Text="RECENT" IsVisible="{Binding Recent.Count}" />
+                <ItemsControl ItemsSource="{Binding Recent}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                            <Button Content="{Binding}" Background="Transparent" Padding="4,2"
+                                    Command="{Binding $parent[UserControl].((vm:UiEditorViewModel)DataContext).OpenDocumentCommand}"
+                                    CommandParameter="{Binding}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Classes="heading" Text="DOCUMENTS" />
+                <ItemsControl ItemsSource="{Binding Documents}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                            <Button Content="{Binding}" Background="Transparent" Padding="4,2"
+                                    Command="{Binding $parent[UserControl].((vm:UiEditorViewModel)DataContext).OpenDocumentCommand}"
+                                    CommandParameter="{Binding}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Grid RowDefinitions="Auto,Auto,*" IsVisible="{Binding HasDocument}">
+            <!-- Top bar -->
+            <WrapPanel Margin="8,5">
+                <Button Classes="icon" Command="{Binding ShowStartCommand}" ToolTip.Tip="All documents" AutomationProperties.Name="All documents"><controls:LucideIcon Icon="FolderOpen" /></Button>
+                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="4,0,12,0" />
+                <Button Classes="icon" Command="{Binding SaveCommand}" ToolTip.Tip="Save (Ctrl+S)" AutomationProperties.Name="Save"><controls:LucideIcon Icon="Save" /></Button>
+                <Button Classes="icon" Command="{Binding UndoCommand}" ToolTip.Tip="Undo (Ctrl+Z)" AutomationProperties.Name="Undo"><controls:LucideIcon Icon="Undo2" /></Button>
+                <Button Classes="icon" Command="{Binding RedoCommand}" Margin="0,0,14,0" ToolTip.Tip="Redo (Ctrl+Y)" AutomationProperties.Name="Redo"><controls:LucideIcon Icon="Redo2" /></Button>
+                <ComboBox ItemsSource="{Binding Sizes}" SelectedIndex="{Binding SizeIndex}" Width="130" ToolTip.Tip="Screen size" Margin="0,0,4,0" />
+                <NumericUpDown Value="{Binding CustomWidth}" IsVisible="{Binding IsCustomSize}" Width="90" Minimum="320" Maximum="3840" ShowButtonSpinner="False" FormatString="0" ToolTip.Tip="Width" />
+                <NumericUpDown Value="{Binding CustomHeight}" IsVisible="{Binding IsCustomSize}" Width="90" Minimum="240" Maximum="2160" ShowButtonSpinner="False" FormatString="0" ToolTip.Tip="Height" Margin="3,0,0,0" />
+                <Button Classes="icon" Name="FitButton" Margin="8,0,3,0" ToolTip.Tip="Fit to the window" AutomationProperties.Name="Fit"><controls:LucideIcon Icon="Maximize" /></Button>
+                <Button Classes="icon" Name="ActualButton" ToolTip.Tip="100%" AutomationProperties.Name="100%"><controls:LucideIcon Icon="Scan" /></Button>
+                <TextBlock Name="ZoomText" Width="42" VerticalAlignment="Center" Classes="subtle" />
+                <ComboBox ItemsSource="{Binding Backdrops}" SelectedIndex="{Binding BackdropIndex}" Width="110" ToolTip.Tip="Backdrop" Margin="6,0,14,0" />
+                <ToggleButton Classes="icon" IsChecked="{Binding Hover}" IsEnabled="{Binding HasSingle}" ToolTip.Tip="Show the selection hovered" AutomationProperties.Name="Hover state"><controls:LucideIcon Icon="MousePointer2" /></ToggleButton>
+                <ToggleButton Classes="icon" IsChecked="{Binding Pressed}" IsEnabled="{Binding HasSingle}" ToolTip.Tip="Show the selection pressed" AutomationProperties.Name="Pressed state"><controls:LucideIcon Icon="Pointer" /></ToggleButton>
+                <ToggleButton Classes="icon" IsChecked="{Binding Focused}" IsEnabled="{Binding HasSingle}" Margin="0,0,14,0" ToolTip.Tip="Show the selection focused" AutomationProperties.Name="Focused state"><controls:LucideIcon Icon="Focus" /></ToggleButton>
+                <ToggleButton Classes="icon" IsChecked="{Binding Grid}" ToolTip.Tip="Snap to an 8 unit grid (Ctrl drags without any snapping)" AutomationProperties.Name="Grid snap"><controls:LucideIcon Icon="Grid3x3" /></ToggleButton>
+                <ToggleButton Classes="icon" IsChecked="{Binding Playing}" ToolTip.Tip="Play animations" AutomationProperties.Name="Play"><controls:LucideIcon Icon="Play" /></ToggleButton>
+                <Button Classes="icon" Command="{Binding RestartCommand}" ToolTip.Tip="Play from the start" AutomationProperties.Name="Restart"><controls:LucideIcon Icon="RotateCcw" /></Button>
+            </WrapPanel>
+
+            <!-- Banners -->
+            <StackPanel Grid.Row="1">
+                <Border IsVisible="{Binding HasConflict}" Background="#402A18" Padding="8,4">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="The files changed outside the editor and you have unsaved edits." VerticalAlignment="Center" />
+                        <Button Content="Keep mine" Command="{Binding KeepMineCommand}" />
+                        <Button Content="Load theirs" Command="{Binding LoadTheirsCommand}" />
+                    </StackPanel>
+                </Border>
+                <Border IsVisible="{Binding Cover, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Background="#1E2A3A" Padding="8,3">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="{Binding Cover, StringFormat='{}{0} covers the whole screen (a script usually fades it away).'}" VerticalAlignment="Center" />
+                        <Button Classes="icon" Command="{Binding HideCoverCommand}" ToolTip.Tip="Hide it in the editor" AutomationProperties.Name="Hide cover"><controls:LucideIcon Icon="EyeOff" /></Button>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <Grid Grid.Row="2" ColumnDefinitions="220,4,*,4,260">
+                <!-- Tree -->
+                <DockPanel Margin="6,0,0,0">
+                    <TextBox DockPanel.Dock="Top" Text="{Binding Search}" PlaceholderText="Search" Margin="0,0,0,4" />
+                    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,4">
+                        <Button Classes="icon" Command="{Binding AddCommand}" CommandParameter="box" ToolTip.Tip="Add a box" AutomationProperties.Name="Add box"><controls:LucideIcon Icon="SquarePlus" /></Button>
+                        <Button Classes="icon" Command="{Binding AddCommand}" CommandParameter="text" ToolTip.Tip="Add a text" AutomationProperties.Name="Add text"><controls:LucideIcon Icon="Type" /></Button>
+                        <Button Classes="icon" Command="{Binding DuplicateCommand}" ToolTip.Tip="Duplicate (Ctrl+D)" AutomationProperties.Name="Duplicate"><controls:LucideIcon Icon="CopyPlus" /></Button>
+                        <Button Classes="icon" Command="{Binding CopyCommand}" ToolTip.Tip="Copy (Ctrl+C)" AutomationProperties.Name="Copy"><controls:LucideIcon Icon="Copy" /></Button>
+                        <Button Classes="icon" Command="{Binding PasteCommand}" ToolTip.Tip="Paste (Ctrl+V)" AutomationProperties.Name="Paste"><controls:LucideIcon Icon="ClipboardPaste" /></Button>
+                        <Button Classes="icon" Command="{Binding DeleteCommand}" ToolTip.Tip="Delete (Del)" AutomationProperties.Name="Delete"><controls:LucideIcon Icon="Trash2" /></Button>
+                    </StackPanel>
+                    <TreeView Name="Tree" ItemsSource="{Binding Nodes}" SelectionMode="Multiple">
+                        <TreeView.ItemTemplate>
+                            <TreeDataTemplate DataType="vm:UiNode" ItemsSource="{Binding Children}">
+                                <StackPanel Orientation="Horizontal" Spacing="4" Background="Transparent">
+                                    <TextBlock Text="{Binding Name}" FontSize="11.5" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding Hint}" FontSize="10" Classes="subtle" VerticalAlignment="Center" />
+                                    <Button Classes="flag" Classes.on="{Binding IsHidden}" ToolTip.Tip="Hide in the editor"
+                                            Command="{Binding $parent[UserControl].((vm:UiEditorViewModel)DataContext).ToggleHiddenCommand}" CommandParameter="{Binding}">
+                                        <controls:LucideIcon Icon="EyeOff" Width="11" Height="11" />
+                                    </Button>
+                                    <Button Classes="flag" Classes.on="{Binding IsLocked}" ToolTip.Tip="Lock in the editor"
+                                            Command="{Binding $parent[UserControl].((vm:UiEditorViewModel)DataContext).ToggleLockedCommand}" CommandParameter="{Binding}">
+                                        <controls:LucideIcon Icon="Lock" Width="11" Height="11" />
+                                    </Button>
+                                </StackPanel>
+                            </TreeDataTemplate>
+                        </TreeView.ItemTemplate>
+                    </TreeView>
+                </DockPanel>
+                <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+
+                <!-- Canvas and the text -->
+                <Grid Grid.Column="2" RowDefinitions="*,4,170">
+                    <controls:UiCanvas Name="Canvas" />
+                    <GridSplitter Grid.Row="1" ResizeDirection="Rows" />
+                    <DockPanel Grid.Row="2">
+                        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" FontSize="11" Margin="4,2" TextWrapping="Wrap" />
+                        <TabControl Padding="0">
+                            <TabItem Header="XML" FontSize="12">
+                                <TextBox Text="{Binding XmlText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" FontSize="11" />
+                            </TabItem>
+                            <TabItem Header="CSS" FontSize="12">
+                                <TextBox Text="{Binding CssText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" FontSize="11" />
+                            </TabItem>
+                            <TabItem Header="Issues" FontSize="12">
+                                <ListBox ItemsSource="{Binding Issues}" FontSize="11" />
+                            </TabItem>
+                            <TabItem Header="History" FontSize="12">
+                                <ListBox ItemsSource="{Binding History}" FontSize="11" />
+                            </TabItem>
+                        </TabControl>
+                    </DockPanel>
+                </Grid>
+                <GridSplitter Grid.Column="3" ResizeDirection="Columns" />
+
+                <!-- Inspector -->
+                <ScrollViewer Grid.Column="4" Margin="4,0,8,0" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Spacing="3">
+                        <TextBlock Text="{Binding SelectionName}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Affects}" Foreground="#E0A060" FontSize="11" IsVisible="{Binding Affects, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <CheckBox Content="Only this one (its own style)" IsChecked="{Binding OnlyThis}" IsVisible="{Binding HasSelection}" FontSize="11" />
+
+                        <StackPanel IsVisible="{Binding HasSingle}" Spacing="3">
+                            <TextBlock Classes="heading" Text="POSITION AND SIZE" />
+                            <Grid ColumnDefinitions="18,*,6,18,*" RowDefinitions="Auto,4,Auto">
+                                <TextBlock Text="X" VerticalAlignment="Center" />
+                                <TextBox Grid.Column="1" Name="XBox" Text="{Binding X, Mode=OneWay}" />
+                                <TextBlock Grid.Column="3" Text="Y" VerticalAlignment="Center" />
+                                <TextBox Grid.Column="4" Name="YBox" Text="{Binding Y, Mode=OneWay}" />
+                                <TextBlock Grid.Row="2" Text="W" VerticalAlignment="Center" />
+                                <TextBox Grid.Row="2" Grid.Column="1" Name="WidthBox" Text="{Binding Width, Mode=OneWay}" PlaceholderText="auto" />
+                                <TextBlock Grid.Row="2" Grid.Column="3" Text="H" VerticalAlignment="Center" />
+                                <TextBox Grid.Row="2" Grid.Column="4" Name="HeightBox" Text="{Binding Height, Mode=OneWay}" PlaceholderText="auto" />
+                            </Grid>
+                            <TextBlock Text="{Binding AnchorText}" Classes="subtle" FontSize="10" />
+
+                            <TextBlock Classes="heading" Text="ANCHOR" />
+                            <UniformGrid Rows="3" Columns="3" HorizontalAlignment="Left">
+                                <Button Classes="icon" Command="{Binding AnchorCommand}" CommandParameter="0,0" ToolTip.Tip="Top left" AutomationProperties.Name="Anchor top left"><controls:LucideIcon Icon="ArrowUpLeft" /></Button>
+                                <Button Classes="icon" Command="{Binding AnchorCommand}" CommandParameter="1,0" ToolTip.Tip="Top" AutomationProperties.Name="Anchor top"><controls:LucideIcon Icon="ArrowUp" /></Button>
+                                <Button Classes="icon" Command="{Binding AnchorCommand}" CommandParameter="2,0" ToolTip.Tip="Top right" AutomationProperties.Name="Anchor top right"><controls:LucideIcon Icon="ArrowUpRight" /></Button>
+                                <Button Classes="icon" Command="{Binding AnchorCommand}" CommandParameter="0,1" ToolTip.Tip="Left" AutomationProperties.Name="Anchor left"><controls:LucideIcon Icon="ArrowLeft" /></Button>
+                                <Button Classes="icon" Command="{Binding AnchorCommand}" CommandParameter="1,1" ToolTip.Tip="Centre" AutomationProperties.Name="Anchor centre"><controls:LucideIcon Icon="Dot" /></Button>
+                                <Button Classes="icon" Command="{Binding AnchorCommand}" CommandParameter="2,1" ToolTip.Tip="Right" AutomationProperties.Name="Anchor right"><controls:LucideIcon Icon="ArrowRight" /></Button>
+                                <Button Classes="icon" Command="{Binding AnchorCommand}" CommandParameter="0,2" ToolTip.Tip="Bottom left" AutomationProperties.Name="Anchor bottom left"><controls:LucideIcon Icon="ArrowDownLeft" /></Button>
+                                <Button Classes="icon" Command="{Binding AnchorCommand}" CommandParameter="1,2" ToolTip.Tip="Bottom" AutomationProperties.Name="Anchor bottom"><controls:LucideIcon Icon="ArrowDown" /></Button>
+                                <Button Classes="icon" Command="{Binding AnchorCommand}" CommandParameter="2,2" ToolTip.Tip="Bottom right" AutomationProperties.Name="Anchor bottom right"><controls:LucideIcon Icon="ArrowDownRight" /></Button>
+                            </UniformGrid>
+
+                            <TextBlock Classes="heading" Text="TEXT" />
+                            <TextBox Name="TextBox_" Text="{Binding ElementText, Mode=OneWay}" />
+                            <TextBlock Classes="heading" Text="ID" />
+                            <TextBox Name="IdBox" Text="{Binding ElementId, Mode=OneWay}" />
+                            <TextBlock Classes="heading" Text="CLASSES" />
+                            <TextBox Name="ClassesBox" Text="{Binding ElementClasses, Mode=OneWay}" />
+                        </StackPanel>
+
+                        <StackPanel IsVisible="{Binding HasSelection}">
+                            <TextBlock Classes="heading" Text="ALIGN" />
+                            <WrapPanel>
+                                <Button Classes="icon" Command="{Binding AlignCommand}" CommandParameter="left" ToolTip.Tip="Align left" AutomationProperties.Name="Align left"><controls:LucideIcon Icon="AlignStartVertical" /></Button>
+                                <Button Classes="icon" Command="{Binding AlignCommand}" CommandParameter="center" ToolTip.Tip="Align centres" AutomationProperties.Name="Align centres"><controls:LucideIcon Icon="AlignCenterVertical" /></Button>
+                                <Button Classes="icon" Command="{Binding AlignCommand}" CommandParameter="right" ToolTip.Tip="Align right" AutomationProperties.Name="Align right"><controls:LucideIcon Icon="AlignEndVertical" /></Button>
+                                <Button Classes="icon" Command="{Binding AlignCommand}" CommandParameter="top" ToolTip.Tip="Align top" AutomationProperties.Name="Align top"><controls:LucideIcon Icon="AlignStartHorizontal" /></Button>
+                                <Button Classes="icon" Command="{Binding AlignCommand}" CommandParameter="middle" ToolTip.Tip="Align middles" AutomationProperties.Name="Align middles"><controls:LucideIcon Icon="AlignCenterHorizontal" /></Button>
+                                <Button Classes="icon" Command="{Binding AlignCommand}" CommandParameter="bottom" ToolTip.Tip="Align bottom" AutomationProperties.Name="Align bottom"><controls:LucideIcon Icon="AlignEndHorizontal" /></Button>
+                                <Button Classes="icon" Command="{Binding AlignCommand}" CommandParameter="spread-x" ToolTip.Tip="Equal gaps across" AutomationProperties.Name="Distribute across"><controls:LucideIcon Icon="AlignHorizontalSpaceBetween" /></Button>
+                                <Button Classes="icon" Command="{Binding AlignCommand}" CommandParameter="spread-y" ToolTip.Tip="Equal gaps down" AutomationProperties.Name="Distribute down"><controls:LucideIcon Icon="AlignVerticalSpaceBetween" /></Button>
+                            </WrapPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+    </Panel>
+</UserControl>

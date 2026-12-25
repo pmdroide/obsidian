@@ -384,7 +384,9 @@ namespace Engine.Physics
             {
                 ApplyBuoyancy(entities, time, step);
                 for (int i = 0; i < _ragdolls.Count; i++) _ragdolls[i].BeforeStep(step);
+                RememberCharacters();
                 _physics.Step(step);
+                LimitCharacters(step);
             }
             using var eventsScope = FrameProfiler.Cpu("PhysicsEvents");
 
@@ -403,6 +405,58 @@ namespace Engine.Physics
             DispatchContactEvents();
             UpdateWaterContacts(time);
             DispatchWaterEvents();
+        }
+
+        // Character Controller bodies as they were before the step: what a script or an explosion gave them stays.
+        private readonly List<(BasicEntity entity, Components.CharacterControllerComponent character, Vector3 velocity, float height)>
+            _characters = new();
+
+        private void RememberCharacters()
+        {
+            _characters.Clear();
+            for (int i = 0; i < _attached.Count; i++)
+            {
+                BasicEntity e = _attached[i];
+                if (e.AttachedPhysicsType != PhysicsBodyType.Dynamic || e.AttachedTrigger) continue;
+                var character = e.GetComponent<Components.CharacterControllerComponent>();
+                if (character is not { Enabled: true }) continue;
+                _physics.GetBodyState(e.DynamicBody.Value, out Vector3 centre, out _, out Vector3 velocity, out _);
+                _characters.Add((e, character, velocity, centre.Z));
+            }
+        }
+
+        private void LimitCharacters(float step)
+        {
+            foreach (var (e, character, before, height) in _characters)
+            {
+                var body = e.DynamicBody.Value;
+                _physics.GetBodyState(body, out Vector3 centre, out Quaternion orientation, out Vector3 linear, out Vector3 angular);
+
+                Vector3 slope = character.GroundNormal; // of the step before, for the first step up a ramp
+                ColliderBounds(e, e.AttachedColliderStretch, out Vector3 min, out Vector3 max);
+                float half = (max.Z - min.Z) / 2 * e.Scale.Z;
+                character.IsGrounded = Raycast(centre - new Vector3(0, 0, half - 0.05f), -Vector3.UnitZ,
+                    0.05f + Math.Max(character.GroundProbe, 0), out RaycastHit ground, e) && ground.Normal.Z > 0.5f;
+                character.GroundNormal = character.IsGrounded ? ground.Normal : Vector3.UnitZ;
+
+                // Walking uphill rises with the ground; anything faster than that came from a contact.
+                float Climb(Vector3 n) => Math.Max(-(n.X * before.X + n.Y * before.Y) / n.Z, 0);
+                // Speed that contacts gave last step and no script changed since is not "set before the step".
+                float carried = Math.Abs(before.Z - character.EndRise) < 0.01f ? character.ContactRise : 0;
+                float own = Math.Max(before.Z - carried, 0);
+                float allowed = own + Math.Max(character.MaxContactRise, 0) + Math.Max(Climb(slope), Climb(character.GroundNormal));
+
+                if (linear.Z > allowed)
+                {
+                    linear.Z = allowed;
+                    _physics.SetBodyVelocity(body, linear, angular);
+                }
+                // The solver's substeps can move the body up further than the speed it ends with.
+                if (centre.Z > height + allowed * step)
+                    _physics.SetBodyPose(body, new Vector3(centre.X, centre.Y, height + allowed * step), orientation, resetVelocity: false);
+                character.EndRise = linear.Z;
+                character.ContactRise = Math.Max(linear.Z - own, 0);
+            }
         }
 
         /// <summary>True while the two gameobjects touch or overlap (as of the last physics step).</summary>

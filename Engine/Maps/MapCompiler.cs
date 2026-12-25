@@ -223,7 +223,8 @@ namespace Engine.Maps
                     if (node.Type != "room") continue;
                     Vector2[] outline = node.Outline?.ToArray() ?? MapGeometry.Corners(node.Rect.Value);
                     floors.Add((node, outline, node.Level, SlabThickness, node.Floor ?? _spec.FloorMaterial, "floor"));
-                    if (node.HasCeiling)
+                    // A gable roof closes the room itself.
+                    if (node.HasCeiling && node.Roof == null)
                         ceilings.Add((node, outline, node.Level + (node.Height ?? _spec.WallHeight) + SlabThickness, SlabThickness,
                             node.Ceiling ?? _spec.CeilingMaterial ?? node.Wall ?? _spec.WallMaterial, "ceiling"));
                 }
@@ -252,6 +253,11 @@ namespace Engine.Maps
                             holes.Add(MapGeometry.BoundsOf(floor.outline));
                     Slab(slab.node, slab.part, slab.material, slab.outline, slab.top, slab.thickness, holes, true);
                 }
+
+                foreach (MapNode node in _nodes.Where(n => n.Type == "room" && n.Roof != null && n.Rect != null))
+                    Add(node, "roof", node.Ceiling ?? _spec.CeilingMaterial ?? node.Wall ?? _spec.WallMaterial,
+                        MapGeometry.Gable(node.Rect.Value, node.Level + (node.Height ?? _spec.WallHeight),
+                            node.RoofHeight, 0.3f));
             }
 
             private void Slab(MapNode node, string part, string material, Vector2[] outline, float top, float thickness,

@@ -285,6 +285,10 @@ The viewport debug stats in `Engine/Logic/DebugScreen.cs` draw in `Color.White` 
 
 `Engine/Diagnostics/FrameProfiler.cs` is static and game-thread only. `Engine` enables it when `GameSettings.d_profiler` is set or the process runs `--bench`. `Update` opens the frame and `Engine.EndDraw` closes it: `ReadMetrics` (before `Present`, which resets MonoGame's draw counts), the `Present` scope, then `EndFrame`. `FrameProfiler.Cpu(name)` and `Gpu(name)` return struct scopes; GPU timestamps are read a few frames later, so `FrameCompleted` delivers a finished `FrameSample` with a delay. Scopes cover the steps of 4.1, the component and script types in `PlayModeController.UpdateScripts`, the physics stages in `ScenePhysics.Update` and every pass of `Renderer.Draw`. `DebugScreen` lists them under the stats.
 
+Controllers: `Engine.Update` polls `GamePadService` (SDL2, else XInput) before its focus gate; `GameInput`, the Input panel and Anvil's Listen window read its snapshot ([Input Architecture.md](Input%20Architecture.md) section 10).
+
+Command-line runs: `CommandLine` holds the table of every flag (unknown ones are refused), `--map` and `--model` run `MapCommand` and `ModelCommand` instead of the game, and `GameFlow.EndRun` ends an `--until-done` run with a result and exit code ([Command_Line.md](Command_Line.md)).
+
 `--bench` is parsed by `LookDevCapture` and run by `Engine/Logic/BenchmarkRun.cs`: warm up (also until scene loads and voxel generation finish), collect frames from `FrameCompleted`, write JSON and CSV, exit. In such a run time advances 1/60 s per frame (`Engine` passes a fixed `GameTime` to `Update` and `Draw`), VSync and the frame cap are off, `InactiveSleepTime` is zero, keyboard, mouse and gamepads read as untouched, and `ScriptRandom` is seeded. `--set` values are applied again after the scene's post processing. The runner is `Tools/Bench/bench.py` ([Performance.md](Performance.md)).
 
 ---
@@ -585,6 +589,7 @@ The physics *component* is just data. `ScenePhysics` reads it every frame throug
 - In: the bottom goes below the surface. Out: it rises more than `WaterExitMargin` (5 cm) above it, so bobbing never flickers.
 - Each crossing becomes a `WaterContact`: surface point, velocity, speed into or out of the water, the collider's horizontal half-size and the mass. It goes to the `WaterEntered`/`WaterExited` events first, then to the body's scripts (`OnWaterEnter`/`OnWaterExit`).
 - `MainSceneLogic.Initialize` connects the events to `WaterSplashes`. `IsInWater(entity)` and `RaycastWater` (rays march the wave surface, which `Raycast` ignores) read the same state.
+- `CharacterControllerComponent`: `ScenePhysics` notes each such body's velocity and height before `_physics.Step`, and `LimitCharacters` afterwards finds the ground with a ray and clamps both, so contacts can't throw the body upward faster than `MaxContactRise`.
 - Bodies that lose their body or leave the scene drop out quietly. Leaving simulation clears the set.
 
 ---
@@ -802,6 +807,8 @@ surfaces drawn after composition, and clipmaps.
 - `Recources/SpecDocuments/`: `SpecDocument` (operations, revisions, conflicts, undo, recovery) with a `SpecAdapter` per format. Every editor change and every MCP change goes through `Apply`.
 - `Recources/ModelGeneration/`: parser, shapes, builder, OBJ writer, in-memory factory and importer. The spec is stored next to the built model, and its materials are applied by mesh name after each load (`Assets.MarkOwnMaterials`).
 - `Renderer/Helper/Editor/ModelPreviewRenderer.cs` draws the editor's picture and the captures, before the main frame (`ScreenManager`).
+- Points on the model: `ModelBuildReport.Places` (each drawn part's matrix and `PartSpec`) -> `PartPoints` (lists, move/insert/remove as "set" fields) -> `ModelViewport.Points.cs` (dots, dragging); `SetModelPreviewFrameHeld` keeps the camera still during a drag. `PartPoints.ToMesh` (the Convert to mesh button) welds a shape's corners into "mesh" fields.
+- Reference pictures: `ModelEditorViewModel.Reference` -> `ModelPreviewOptions.References` -> `ModelPreviewRenderer.Reference.cs`, a textured quad drawn first without depth, chosen by the camera angle. Captures leave it out.
 - `Editor/EditorBridge.ModelGen.cs`: preview, capture, pick and import calls.
 - Anvil: `ModelEditorViewModel` + `Views/ModelEditorView` + `Controls/ModelViewport` (handles) and `ProfileCanvas`; `Services/SpecDocumentStore` shares open documents with `Mcp/Tools/ModelTools.cs`.
 
@@ -1034,6 +1041,25 @@ Avalonia binding → [ObservableProperty] partial OnXChanged → (SuppressPush? 
 - Dismemberment: `DismemberComponent` (`dismember`) listens to `Ragdoll.Contact` and queues work with `Ragdoll.Pending` (applied by `ScenePhysics` after the ragdoll step). `Ragdoll.RemovePart` removes parts' joints and bodies, `ScenePhysics.CreateRagdoll`'s `BodyRemoved` drops their owners, and `Reconcile` treats an empty ragdoll as shattered. Pieces go through `DebrisPieces` (shared with `FractureShatter`); `BodyPartMesh` + `DismemberCache` cut the skinned mesh. `ScenePhysics.RaycastBodyParts` skips the characters' own capsules and reports `RaycastHit.RagdollPart/BodyPart`.
 - Destructible structures: `DestructibleComponent` (`destructible`) owns nothing; `MainSceneLogic.Destructibles` (`DestructibleSystem`) is updated in `UpdatePhysics` right after `Voxels` and builds one `DestructibleStructure` per enabled entity (grid from a `.structure` file via `StructureFile` or `ModelVoxelizer`, `GridVisual` meshes registered in `MeshMaterialLibrary` under the entity id, per-chunk static compound colliders through `ScenePhysics.AddOwnedStaticCompound`). `StructureAnalysis` (pure CPU, worker thread, on a copy of the cells) finds loose voxels and overloaded sections; results are applied on the game thread. Cut-off parts become `FallingPiece`s (dynamic compound bodies, masses in `ScenePhysics.PieceMasses`). Landings arrive through `ScenePhysics.DestructionContact` (called before the `a == b` skip). `BasicEntity.DestructibleActive` makes `Reconcile` skip the entity's own collider. `ScriptBehaviour.Explode` calls `DestructibleSystem.DamageAll`. Stop and scene changes call `Reset`/`OnPlayStopped`, which restore the pristine grid. Doc: `Docs/markdown/Destructible_Structures.md`.
 - First person: `Camera.NearPlane` (per camera, saved in the scene) feeds the main projection and `ScreenPointToRay`; `GameInput.MouseCaptured` hides and re-centres the cursor (released on pause, console, focus loss, Stop, scene change) and `ScriptBehaviour.MouseLookDelta` reads it. `NpcComponent.ModelYaw` turns the model relative to its heading.
+
+## The UI Editor
+
+```
+UiEditorView / UiCanvas  ->  UiEditorViewModel  ->  UIDocument (Vista/Editing: the two texts, undo, save)
+                                    |                     ^ UIEdits, written by UIPlacement from the UICascade
+                                    v
+                        IEditorBridge (UiPreview calls, queued)
+                                    v
+            UiPreviewRenderer (game thread: its own UIManager + UIRenderer, off screen)
+                                    v
+                 frame bytes + UiPreviewLayout (boxes by source element number)  ->  UiCanvas
+```
+
+- **The text is the truth.** `UISource` numbers the elements and records the range of every tag, attribute, rule and declaration. The preview copy gets `data-v-src="N"`; that attribute is never written to disk. The same numbers identify elements in the tree, the layout and the edits.
+- **No scripts run in the preview.** Settled mode draws with `UIMotion.Reduced` set only around its own update and draw, so the game's UI keeps animating. Screens a script opens look as they do before it runs.
+- `ScreenManager.Draw` calls `RenderUiPreview` before the frame (it switches render targets) and `CaptureUiPreviewScene` after the scene, for the "Scene still" backdrop.
+- A Script component's UI button: `ScriptBehaviourComponentViewModel.FindUiDocuments` reads a `UI/...` field, else the `"UI/..."` strings in `Content/Scripts/<Type>.cs`.
+- Editor-only state (recent, hidden, locked) is in `%LOCALAPPDATA%\Anvil\UiEditor\`; recovery copies in `%LOCALAPPDATA%\Anvil\Recovery\`.
 
 ## Punch Dungeon and capture
 

@@ -184,6 +184,14 @@ namespace Engine.Recources
             return renamed;
         }
 
+        /// <summary>True when two manifests build the same things the same way, whatever their order and blank lines.</summary>
+        public static bool SameEntries(string a, string b) => Blocks(a).SequenceEqual(Blocks(b), StringComparer.Ordinal);
+
+        private static IEnumerable<string> Blocks(string text) =>
+            ((text ?? string.Empty).Replace("\r\n", "\n")).Split(new[] { BeginPrefix }, StringSplitOptions.None)
+                .Select(block => string.Join("\n", block.Split('\n').Select(l => l.TrimEnd()).Where(l => l.Length > 0)))
+                .OrderBy(block => block, StringComparer.Ordinal);
+
         // -------- Helpers --------
 
         private static void Edit(Func<List<string>, bool> mutate) => Edit(ManifestPath, mutate);

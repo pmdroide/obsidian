@@ -181,7 +181,7 @@ behind.
 - **Choppy retro animation:** the Animator's **Frame Rate** (`"FrameRate": 8`). 0 is smooth.
 
 **Check:** play the scene. To test without a player, copy the scene into the build output, shorten the wait or move the
-spawn points there, capture with `--play --frames N`, and delete the copy. `--camera` does not work while a player script
+spawn points there, capture with `--play --seconds N` (game time; `Docs/markdown/Command_Line.md`), and delete the copy. `--camera` does not work while a player script
 moves the camera. When something looks wrong, run the original scene the same way first: it may always have done that.
 
 ## Traps

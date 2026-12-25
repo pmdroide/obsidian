@@ -1,8 +1,16 @@
 namespace Engine.Recources.ModelGeneration
 {
     /// <summary>What the model preview draws on top of the model.</summary>
+    /// <summary>
+    /// A picture standing in the world behind the model, to model against. <see cref="View"/> is "front", "side" or
+    /// "top"; sizes are in metres. For front and side <see cref="Up"/> is the height of its lower edge.
+    /// </summary>
+    public sealed record ModelReference(string View, string Path, float Height, float Across, float Up, float Opacity);
+
     public sealed record ModelPreviewOptions
     {
+        /// <summary>At most one per view; the one facing the camera is drawn.</summary>
+        public IReadOnlyList<ModelReference> References { get; init; } = Array.Empty<ModelReference>();
         public bool Wireframe { get; init; }
         public bool Normals { get; init; }
         public bool Bounds { get; init; }

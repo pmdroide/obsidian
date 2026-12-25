@@ -84,6 +84,10 @@ public partial class MapEditorViewModel : ViewModelBase
     public double GridSize => GridSizes[Math.Clamp(GridIndex, 0, GridSizes.Length - 1)];
     public bool IsDragTool => Tool is "room" or "floor" or "zone" or "scatter" or "stairs";
     public Vector3? Camera { get; private set; }
+    public Vector3 CameraForward { get; private set; }
+    public float CameraFieldOfView { get; private set; }
+    /// <summary>Outline, under the cursor, what the camera would see if it looked there.</summary>
+    public bool ShowCameraFrame { get; set; }
 
     private List<float> _levels = new() { 0 };
     public float Level => _levels[Math.Clamp(LevelIndex, 0, _levels.Count - 1)];
@@ -119,9 +123,12 @@ public partial class MapEditorViewModel : ViewModelBase
         bridge.SelectionChanged += id => Dispatcher.UIThread.Post(() => FollowSceneSelection(id));
         bridge.SnapshotUpdated += snapshot =>
         {
-            var camera = snapshot.Where(o => o.Kind == EditorObjectKind.Camera).Select(o => (Vector3?)o.Position).FirstOrDefault();
-            if (!_visible || camera == null || Camera is { } old && Vector3.DistanceSquared(old, camera.Value) < 0.04f) return;
-            Camera = camera;
+            var camera = snapshot.Where(o => o.Kind == EditorObjectKind.Camera).Select(o => (EditorObjectSnapshot?)o).FirstOrDefault();
+            if (!_visible || camera is not { } seen || Camera is { } old && Vector3.DistanceSquared(old, seen.Position) < 0.04f &&
+                Vector3.DistanceSquared(CameraForward, seen.CameraForward) < 0.001f && MathF.Abs(CameraFieldOfView - seen.CameraFieldOfView) < 0.01f) return;
+            Camera = seen.Position;
+            CameraForward = seen.CameraForward;
+            CameraFieldOfView = seen.CameraFieldOfView;
             Dispatcher.UIThread.Post(() => Redraw?.Invoke());
         };
     }
@@ -455,7 +462,11 @@ public partial class MapEditorViewModel : ViewModelBase
             string stem = asset.Split(':', '/')[^1].Split('.')[0].ToLowerInvariant();
             stem = new string(stem.Select(c => char.IsLetterOrDigit(c) ? c : '_').ToArray());
             var node = Node(asset.StartsWith("structure:") ? "structure" : "place", stem.Length == 0 ? "prop" : stem);
-            if (asset.StartsWith("structure:")) node["structure"] = asset["structure:".Length..];
+            if (asset.StartsWith("structure:"))
+            {
+                node["structure"] = asset["structure:".Length..];
+                node["anchor"] = "centre"; // lands where it was clicked
+            }
             else node["asset"] = asset;
             if (asset == "cube") node["size"] = new JsonArray(1, 1, 1);
             node["at"] = Point(at);

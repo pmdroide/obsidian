@@ -2,7 +2,6 @@
   "Scenes": [
     "Scenes/MainMenu.obsc",
     "Scenes/GodRayTest.obsc",
-    "Scenes/AutoExposureTest.obsc",
     "Scenes/AnimationTest.obsc",
     "Scenes/RigTest.obsc",
     "Scenes/MultiplayerTest.obsc",

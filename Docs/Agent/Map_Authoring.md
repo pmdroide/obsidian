@@ -10,6 +10,17 @@ doors, windows, stairs -> `maps_check` -> `assets_describe`, then props -> light
 
 Block out rooms and doors first and get `maps_check` clean before decorating.
 
+**Without the editor:** a scene loads a map file when its `.obsc` has `"Map": {"Path": "Maps/x.omap", "Hash": ""}`;
+the empty hash makes the engine build the map when the scene loads. `Engine.exe --map` checks, draws and edits a
+map file without the editor:
+
+```bash
+./Engine.exe --map Maps/x.omap                                  # compile errors, warnings, playability; exit 1 on an error
+./Engine.exe --map x.omap --plan plan.png --camera-frame 0,20   # labelled top view; outline of what the game camera sees
+./Engine.exe --map x.omap --walk hall kitchen                   # or two points: 0,0 4,12
+./Engine.exe --map x.omap --edit ops.json --dry-run             # the operations of maps_edit; without --dry-run it saves
+```
+
 Map writes take `sceneGeneration` (from `editor_get_status` or `maps_create`), `docId` and `baseRevision` (from
 `maps_get`). A person may be editing the same map: on `REVISION_CONFLICT` read again and apply your change to what is
 there. Nodes marked `"locked": true` were locked by a person; leave them alone. `documents_undo` takes a map back.
@@ -48,7 +59,7 @@ Common fields: `id` (unique, a-z, 0-9, `_`, at most 48), `type`, `name`, `level`
 
 | type | main fields | makes |
 |---|---|---|
-| `room` | `rect` [x0,y0,x1,y1] or `outline` [[x,y],...], `height`, `thickness`, `wall`/`floor`/`ceiling` material, `ceiling: false` for open air, `walls` (which sides) | floor, walls, ceiling |
+| `room` | `rect` [x0,y0,x1,y1] or `outline` [[x,y],...], `height`, `thickness`, `wall`/`floor`/`ceiling` material, `ceiling: false` for open air, `walls` (which sides), `scenery: true` (nobody has to get in: no walking, door or light check), `roof: "gable"` + `roofHeight` (rect rooms; replaces the flat ceiling, 0.3 m overhang) | floor, walls, ceiling |
 | `wall` | `points`, `height`, `thickness`, `closed`, `material` | a free wall or fence |
 | `door`, `window`, `opening` | `in` + `wall` (`north`/`east`/`south`/`west`, or an edge index for outlines), or `between` [roomA, roomB], or `on` a wall node + `segment`; `at` 0..1 along the wall (0.5 = middle) or `offset` in metres from its west/south end; `width`, `height`, `sill`, `asset` | a hole, plus the asset in it |
 | `floor` | `rect` or `outline`, `thickness`, `material`; the top is at `level` | a slab, platform or roof |
@@ -58,11 +69,11 @@ Common fields: `id` (unique, a-z, 0-9, `_`, at most 48), `type`, `name`, `level`
 | `path` | `points`, `width`, `smooth`, `flattenTerrain`, `material` | a road following the ground |
 | `water` | `rect`, `surface` (Z), `depth`, `material` | a water sheet |
 | `place` | `asset`, `at` [x,y] or [x,y,z]; or `in` a room with `against` a side and `at` 0..1 along it; `rotate` (degrees), `scale`, `drop` (default true), `array` {count, offset}, `size` (for `cube`), `material` | props |
-| `structure` | `structure` (a `.structure` path), `at`, `rotate` | a destructible building |
+| `structure` | `structure` (a `.structure` path), `at`, `rotate`, `anchor`: `"corner"` (default: `at` is its least corner) or `"centre"` (`at` is the middle of its footprint, and it turns around it) | a destructible building |
 | `scatter` | `assets` (names or {asset, weight}), `rect`/`outline`, `count` or `density`, `minDistance`, `scale` [min,max], `avoid` (node ids) | many props |
 | `light` | `kind` (`point`, `spot`, `sun`), `at` or `in`, `height`, `color`, `intensity`, `radius`, `angle`, `target`, `shadows` | a light |
 | `zone` | `rect`, `height`, `script`, `components` | an invisible trigger volume |
-| `spawn` | `at`, `facing`, `kind` (`player` or a free name) | a marker; `player` is where the walking check starts |
+| `spawn` | `at`, `facing`, `kind` (`player` or a free name) | a marker; `player` is where the walking check starts, and the scene's camera moves there unless `"camera": false` |
 | `group` | `at`, `rotate`, `children`; or `use` (another group's id) | moves nodes together; `use` repeats a group |
 
 `asset` is `model:<key>`, `prefab:<path>` or `cube` (with `size` in metres). A missing asset is a warning: a grey box stands in until the model exists, so lay the map out first.
@@ -71,6 +82,7 @@ Terrain features: `{ "kind": "hill" | "valley", "at", "radius", "height" }`, `{ 
 
 ## rules
 
+- A material may have `"emissive"` (0-8): the surface glows.
 - `rect` runs along the **middle** of the walls. Rooms that share an edge share one wall.
 - A floor in the height band of the ceiling below it replaces that ceiling. With 3 m walls put the next level at 3.2.
 - Children of a group are measured from the group's `at`.

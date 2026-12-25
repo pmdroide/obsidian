@@ -40,6 +40,10 @@ namespace Vista
         public float RuntimeOpacity { get; set; } = 1f;
         /// <summary>Script-driven offset added after layout, in UI units. Moves the children too.</summary>
         public Vector2 RuntimeOffset { get; set; }
+        /// <summary>Replaces the styled width and height while set (an editor's resize drag).</summary>
+        public Vector2? RuntimeSize { get; set; }
+        /// <summary>Children in the order they are painted: by z-index, then document order.</summary>
+        public IReadOnlyList<UIElement> PaintOrder => DrawOrder();
         /// <summary>Script-driven transform on top of the CSS one. Doesn't affect hit testing.</summary>
         public UITransform RuntimeTransform = UITransform.Identity;
         /// <summary>Script-driven blur in UI units, added to the CSS one.</summary>
@@ -182,6 +186,8 @@ namespace Vista
                     : !s.Top.IsAuto && !s.Bottom.IsAuto ? ph - s.Top.Resolve(ph, 0) - s.Bottom.Resolve(ph, 0) - mt - mb
                     : ph;
 
+            if (RuntimeSize is Vector2 forced) { w = forced.X; h = forced.Y; }
+
             float x = !s.Left.IsAuto ? s.Left.Resolve(pw, 0) + ml
                     : !s.Right.IsAuto ? pw - w - s.Right.Resolve(pw, 0) - mr
                     : ml;
@@ -261,8 +267,10 @@ namespace Vista
                 AnimationPlayer player = _players[i];
                 if (player.Name != specs[i].Name) { player.Name = specs[i].Name; player.Time = 0; }
                 else player.Time += dt;
+                if (Manager.PreviewTime is float shown) player.Time = shown;
                 Keyframes frames = Manager.FindKeyframes(player.Name);
-                frames?.Apply(specs[i], player.Time, ref opacity, ref blur, ref transform, ref _background, ref _color);
+                frames?.Apply(specs[i], player.Time, ref opacity, ref blur, ref transform, ref _background, ref _color,
+                              Manager.PreviewTime.HasValue);
             }
         }
 
@@ -647,6 +655,30 @@ namespace Vista
         {
             Vector2 p = ToLocal(point);
             return p.X >= _absX && p.Y >= _absY && p.X < _absX + _w && p.Y < _absY + _h;
+        }
+
+        internal void Pick(Vector2 point, List<UIElement> found)
+        {
+            if (Style == null || Style.DisplayNone) return;
+            bool inside = Contains(point);
+            if (inside || !Style.ClipChildren)
+            {
+                List<UIElement> order = DrawOrder();
+                for (int i = order.Count - 1; i >= 0; i--) order[i].Pick(point, found);
+            }
+            if (inside) found.Add(this);
+        }
+
+        /// <summary>The corners of the box as drawn (transforms included), clockwise from the top left, in canvas units.</summary>
+        public Vector2[] Corners()
+        {
+            Vector2 Drawn(float x, float y)
+            {
+                if (!IsTransformed) return new Vector2(x, y);
+                Vector4 v = Vector4.Transform(new Vector4(x, y, 0, 1), World);
+                return new Vector2(v.X, v.Y) / (v.W == 0 ? 1 : v.W);
+            }
+            return new[] { Drawn(_absX, _absY), Drawn(_absX + _w, _absY), Drawn(_absX + _w, _absY + _h), Drawn(_absX, _absY + _h) };
         }
 
         /// <summary>Deepest visible element under <paramref name="point"/> (UI units) that accepts pointer events.</summary>

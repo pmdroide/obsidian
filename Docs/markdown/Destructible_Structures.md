@@ -30,6 +30,31 @@ JSON with `//` comments allowed. All positions are metres from the lowest corner
 
 Ops: `box`, `walls` (four sides, `thickness`), `clear` (air), `gable` (pitched shell plus end walls, `axis` x or y is the ridge), `repeat` (`offset`, `count`, `ops`). Errors are reported with a JSON path such as `$.ops[0].min`. Materials: Plaster, Wood, Planks, RoofTile, Brick, Concrete, Metal, Stone. Shipped examples: `brick_wall`, `shed`, `house`, `shelf`, `table`, `balcony`, `water_tower`, `pillar_building`.
 
+## How much power breaks it
+
+A voxel breaks when `power * (1 - d²/radius²) * noise` reaches the toughness of its block (times Toughness Scale),
+where `d` is the distance from the hit to the voxel's **centre** and `noise` is 0.85 to 1.15. A hit on a face is at
+least half a voxel from the nearest centre, so use a radius of at least 1.5 voxels (0.3 m at 0.2 m voxels): below
+that even a strong hit can do nothing.
+
+Power that surely breaks a voxel, hit in the middle of its face, 0.2 m voxels:
+
+| Block | Toughness | radius 0.15 | 0.3 | 0.6 | 1 |
+|---|---|---|---|---|---|
+| Plaster | 1 | 2.2 | 1.4 | 1.3 | 1.2 |
+| RoofTile | 1.5 | 3.2 | 2.0 | 1.9 | 1.8 |
+| Wood | 2 | 4.3 | 2.7 | 2.5 | 2.4 |
+| Brick | 3 | 6.4 | 4.0 | 3.7 | 3.6 |
+| Concrete | 4 | 8.5 | 5.3 | 4.9 | 4.8 |
+| Metal | 8 | 17.0 | 10.6 | 9.7 | 9.6 |
+
+Stone is as Concrete. `TryDamage` says why nothing went (`TooWeak` with `PowerNeeded`, `Missed`, `Unbreakable`,
+`NotReady`), and a command-line run prints it once per structure. `Health` is the share of voxels still standing;
+`Integrity` is the worst load on what stands, not health.
+
+A swing that casts a ray passes through the hole it made: damage around the point of contact instead
+(`DamageAll` in scripts).
+
 ## How it collapses
 
 A worker thread analyses a copy of the grid (every 0.1 s after a change):
@@ -49,6 +74,7 @@ A piece is a trimmed voxel grid with one dynamic compound body (up to 256 boxes)
 ```csharp
 var wall = GameObject.GetComponent<DestructibleComponent>();
 wall.Damage(point, radius: 0.5f, power: 4f, direction);   // returns voxels removed
+var result = wall.TryDamage(point, 0.3f, 5f, direction);  // Removed, Result, Block, PowerNeeded
 Explode(point, 3f, 8f);                                    // ScriptBehaviour: structures + dynamic bodies
 wall.Damaged += (point, volume) => { };
 wall.Collapsing += (point, mass) => { };

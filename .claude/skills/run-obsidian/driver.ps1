@@ -12,8 +12,11 @@
     clickxy -Target "x,y"        click at x,y relative to the window = pixel x,y in a `shot` image
     wheel   -Target "x,y,notches" scroll down `notches` at window-relative x,y (negative notches = up)
     key   -Target k     press and release a key, named as in System.Windows.Forms.Keys (Enter, Escape, Space, W, F1...)
-    shot  [-Out p]    screenshot of the window (default .claude/skills/run-obsidian/shots/shot.png)
+    shot  [-Out p]    picture of the window alone (default .claude/skills/run-obsidian/shots/shot.png)
     quit              close the window (force-kill after 5 s)
+
+  Clicks, keys and the wheel are refused unless the window is in front, so they can't land in another program.
+  shot asks the window to draw itself, so nothing lying over it is in the picture and focus stays where it is.
 #>
 param(
     [Parameter(Position = 0, Mandatory = $true)]
@@ -36,6 +39,8 @@ using System; using System.Runtime.InteropServices;
 namespace ObsidianDriver {
 public static class Win {
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, int d, IntPtr e);
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
@@ -63,7 +68,27 @@ function Get-Rect($h) {
     $r
 }
 
-function Click-Screen([int]$x, [int]$y) {
+# Input goes to whatever is in front: check right before sending any.
+function Assert-Front($h) {
+    if ([ObsidianDriver.Win]::GetForegroundWindow() -ne $h) {
+        throw "$App is not the window in front, so no input was sent. Bring it forward (or ask the person at the PC) and try again."
+    }
+}
+
+# True when a large part of the picture is pure black: PrintWindow did not get the embedded engine view.
+function Test-Black($bmp) {
+    $black = 0; $all = 0
+    for ($x = 4; $x -lt $bmp.Width; $x += 16) {
+        for ($y = 4; $y -lt $bmp.Height; $y += 16) {
+            $c = $bmp.GetPixel($x, $y); $all++
+            if ($c.R -eq 0 -and $c.G -eq 0 -and $c.B -eq 0) { $black++ }
+        }
+    }
+    $all -eq 0 -or $black -gt $all / 4
+}
+
+function Click-Screen($h, [int]$x, [int]$y) {
+    Assert-Front $h
     [ObsidianDriver.Win]::SetCursorPos($x, $y) | Out-Null
     Start-Sleep -Milliseconds 100
     [ObsidianDriver.Win]::mouse_event(0x2, 0, 0, 0, [IntPtr]::Zero)   # left down
@@ -126,32 +151,35 @@ switch ($Action) {
         $e = Find-Exact $h $Target
         if (-not $e) { throw "No element named '$Target'. Try: driver.ps1 find -Target '$Target'" }
         $r = $e.Current.BoundingRectangle
-        Click-Screen ([int]($r.X + $r.Width / 2)) ([int]($r.Y + $r.Height / 2))
+        Click-Screen $h ([int]($r.X + $r.Width / 2)) ([int]($r.Y + $r.Height / 2))
         "clicked '$Target'"
     }
     "clickxy" {
         $h = Get-Window
         $r = Get-Rect $h
         $xy = $Target.Split(",")
-        Click-Screen ($r.L + [int]$xy[0]) ($r.T + [int]$xy[1])
+        Click-Screen $h ($r.L + [int]$xy[0]) ($r.T + [int]$xy[1])
         "clicked window pixel $Target"
     }
     "wheel" {
         $h = Get-Window
         $r = Get-Rect $h
         $xy = $Target.Split(",")
+        Assert-Front $h
         [ObsidianDriver.Win]::SetCursorPos($r.L + [int]$xy[0], $r.T + [int]$xy[1]) | Out-Null
         Start-Sleep -Milliseconds 100
         $notches = [int]$xy[2]
         $delta = if ($notches -ge 0) { -120 } else { 120 }
         for ($i = 0; $i -lt [Math]::Abs($notches); $i++) {
+            Assert-Front $h
             [ObsidianDriver.Win]::mouse_event(0x0800, 0, 0, $delta, [IntPtr]::Zero)
             Start-Sleep -Milliseconds 50
         }
         "scrolled $notches notch(es)"
     }
     "key" {
-        Get-Window | Out-Null
+        $h = Get-Window
+        Assert-Front $h
         $vk = [byte][System.Windows.Forms.Keys]$Target
         [ObsidianDriver.Win]::keybd_event($vk, 0, 0, [IntPtr]::Zero)
         Start-Sleep -Milliseconds 80
@@ -159,14 +187,26 @@ switch ($Action) {
         "pressed $Target"
     }
     "shot" {
-        $h = Get-Window
+        $p = Get-AppProcess
+        if (-not $p) { throw "$App is not running (or has no window yet). Run: driver.ps1 launch -App $App" }
+        $h = $p.MainWindowHandle
         $r = Get-Rect $h
         if (-not $Out) { $Out = Join-Path $PSScriptRoot "shots\shot.png" }
         $dir = Split-Path $Out -Parent
         if ($dir -and -not (Test-Path $dir)) { New-Item -ItemType Directory -Force $dir | Out-Null }
         $bmp = New-Object System.Drawing.Bitmap ($r.R - $r.L), ($r.B - $r.T)
         $g = [System.Drawing.Graphics]::FromImage($bmp)
-        $g.CopyFromScreen($r.L, $r.T, 0, 0, $bmp.Size)
+        $dc = $g.GetHdc()
+        $drawn = [ObsidianDriver.Win]::PrintWindow($h, $dc, 2)   # PW_RENDERFULLCONTENT
+        $g.ReleaseHdc($dc)
+        if (-not $drawn -or (Test-Black $bmp)) {
+            # The screen shows whatever lies on top, so only copy it when that is this window.
+            if ([ObsidianDriver.Win]::GetForegroundWindow() -ne $h) {
+                $g.Dispose(); $bmp.Dispose()
+                throw "$App did not draw itself and is not in front; no picture was taken."
+            }
+            $g.CopyFromScreen($r.L, $r.T, 0, 0, $bmp.Size)
+        }
         $bmp.Save($Out, [System.Drawing.Imaging.ImageFormat]::Png)
         $g.Dispose(); $bmp.Dispose()
         "saved $Out ($($r.R - $r.L)x$($r.B - $r.T))"

@@ -23,7 +23,7 @@ floor with AO proxies.
 | Light source size | Inspector of a point/spot light: **Source Radius**, **Tube Length** | the scene |
 | Local reflections | Add Component > **Reflection Probe** on a box gameobject | the scene + `.reflections` sidecar |
 | Exact reflections on flat glass (windows, mirrors, the player in them) | Add Component > **Planar Reflection** on a Forward Shaded pane | the scene |
-| Finer baked light in a room | Add Component > **Probe Volume** on a box gameobject, then Inspector > Lighting > Bake | the scene + `<scene>.probes` |
+| Finer baked light in a room | Add Component > **Probe Volume** on a box gameobject, then Window > Lighting > Bake | the scene + `<scene>.probes` |
 | Lightmaps (bounce light, AO, soft static shadows) | Inspector > **Lightmap Static** (+ Scale), lights' **Baked Shadows**, Lighting > Lightmaps, then Bake | the scene + `<scene>.lightmaps` |
 | Contact shadows under moving objects | Add Component > **AO Proxy** | the scene |
 | Material ambient occlusion map | Material component > Textures > **Ambient Occlusion** | the scene / `.mat` |
@@ -174,7 +174,7 @@ probes and tests sun, shadows and fog on forward glass.
 
 ## Baked probes
 
-Inspector > Lighting > **Bake** now:
+Window > Lighting > **Bake** now:
 
 - reads each surface's albedo per texel (from the Material component when there is one, else the model's material),
 - treats emissive surfaces as lights (next-event estimation, so a glowing panel lights a room without noise),

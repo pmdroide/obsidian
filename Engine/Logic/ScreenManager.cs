@@ -69,7 +69,7 @@ namespace Engine.Logic
                 _videoIntro.Initialize();
 
             _renderer.Initialize(graphicsDevice, _assets);
-            _audio.Initialize("Content");
+            _audio.Initialize("Content", recordTo: LookDevCapture.SoundPath);
             if (_bridge?.IsHostedByEditor == true)
                 _audio.EditorContentRoot = AssetImporter.LocateEngineContentRoot();
             _sceneLogic.Initialize(_assets, physics, graphicsDevice);
@@ -249,6 +249,7 @@ namespace Engine.Logic
 
             // The Model Editor's picture: drawn first, since switching render targets discards the back buffer.
             _bridge?.RenderModelPreview();
+            _bridge?.RenderUiPreview();
             using (FrameProfiler.Gpu("GameUIPrepare"))
                 GameUI.Prepare();
 
@@ -268,6 +269,8 @@ namespace Engine.Logic
                     lightingSettings: _sceneLogic.ActiveScene.Lighting,
                     scene: _sceneLogic.ActiveScene);
             }
+
+            _bridge?.CaptureUiPreviewScene();
 
             // Script UI (menus, HUDs) over the scene, under the debug stats and console.
             using (FrameProfiler.Gpu("GameUIDraw"))

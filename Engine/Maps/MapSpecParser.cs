@@ -20,7 +20,7 @@ namespace Engine.Maps
 
         public static readonly IReadOnlyDictionary<string, string[]> TypeFields = new Dictionary<string, string[]>
         {
-            ["room"] = new[] { "rect", "outline", "height", "wall", "floor", "ceiling", "walls", "thickness" },
+            ["room"] = new[] { "rect", "outline", "height", "wall", "floor", "ceiling", "walls", "thickness", "scenery", "roof", "roofheight" },
             ["wall"] = new[] { "points", "height", "thickness", "closed", "material" },
             ["door"] = new[] { "in", "wall", "between", "on", "segment", "at", "offset", "width", "height", "sill", "asset" },
             ["window"] = new[] { "in", "wall", "between", "on", "segment", "at", "offset", "width", "height", "sill", "asset" },
@@ -33,11 +33,11 @@ namespace Engine.Maps
             ["path"] = new[] { "points", "width", "smooth", "flattenterrain", "material" },
             ["water"] = new[] { "rect", "surface", "depth", "material" },
             ["place"] = new[] { "asset", "at", "in", "against", "rotate", "scale", "drop", "array", "size", "material" },
-            ["structure"] = new[] { "structure", "at", "rotate" },
+            ["structure"] = new[] { "structure", "at", "rotate", "anchor" },
             ["scatter"] = new[] { "assets", "rect", "outline", "count", "density", "mindistance", "scale", "aligntoslope", "avoid" },
             ["light"] = new[] { "kind", "color", "intensity", "radius", "angle", "target", "shadows", "at", "in", "height" },
             ["zone"] = new[] { "rect", "height", "script" },
-            ["spawn"] = new[] { "at", "facing", "kind" },
+            ["spawn"] = new[] { "at", "facing", "kind", "camera" },
             ["group"] = new[] { "at", "rotate", "children", "use" },
         };
 
@@ -82,7 +82,7 @@ namespace Engine.Maps
                     string path = "materials." + property.Name;
                     if (!IdPattern.IsMatch(property.Name)) reader.Error(path, "a material name is 1-48 characters of a-z, 0-9 and _");
                     else if (reader.Object(property.Value, path))
-                        spec.Materials[property.Name] = ModelSpecParser.ReadMaterial(property.Value, path, reader);
+                        spec.Materials[property.Name] = ModelSpecParser.ReadMaterial(property.Value, path, reader, "emissive");
                 }
 
             if (SpecReader.TryGet(root, "defaults", out JsonElement defaults) && reader.Object(defaults, "defaults"))
@@ -245,6 +245,11 @@ namespace Engine.Maps
                                 node.Walls.Add(name);
                             }
                     }
+                    node.Scenery = reader.Flag(e, "scenery", path, false);
+                    node.Roof = reader.Text(e, "roof", path, null);
+                    if (node.Roof != null && node.Roof != "gable") reader.Error(path + ".roof", "is gable");
+                    else if (node.Roof != null && node.Rect == null) reader.Error(path + ".roof", "a gable roof needs a room with a rect, not an outline");
+                    node.RoofHeight = reader.Number(e, "roofHeight", path, 1.5f, 0.2f, 20);
                     break;
 
                 case "wall":
@@ -326,6 +331,8 @@ namespace Engine.Maps
                         reader.Error(path + ".structure", "name a .structure file inside Content");
                     ReadAt(e, node, reader, true);
                     node.Rotate = reader.Number(e, "rotate", path, 0);
+                    node.Anchor = reader.Text(e, "anchor", path, "corner");
+                    if (node.Anchor is not ("corner" or "centre")) reader.Error(path + ".anchor", "is corner or centre");
                     break;
 
                 case "scatter":
@@ -358,6 +365,7 @@ namespace Engine.Maps
                     node.Kind = reader.Text(e, "kind", path, "player");
                     node.Facing = reader.Text(e, "facing", path, "north");
                     if (!Sides.Contains(node.Facing)) reader.Error(path + ".facing", "is north, east, south or west");
+                    node.Camera = reader.Flag(e, "camera", path, true);
                     break;
 
                 case "group":

@@ -47,6 +47,13 @@ public partial class MapEditorView : UserControl
                 button.IsChecked = (string?)button.Tag == Model?.Tool;
     }
 
+    private void CameraFrame_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Model == null || sender is not Avalonia.Controls.Primitives.ToggleButton button) return;
+        Model.ShowCameraFrame = button.IsChecked == true;
+        this.FindControl<MapPlanCanvas>("Plan")!.InvalidateVisual();
+    }
+
     private void Preview_Loaded(object? sender, RoutedEventArgs e)
     {
         if (sender is MapPlanCanvas { DataContext: MapTemplate template } canvas)

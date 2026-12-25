@@ -87,6 +87,10 @@ namespace Engine.Recources.ModelGeneration
                     }
                 }
 
+                // A re-import removes the entries and appends them again; when nothing came of it the file goes back.
+                string manifest = Path.Combine(contentRoot, "Content.mgcb");
+                string before = reimport && File.Exists(manifest) ? File.ReadAllText(manifest) : null;
+
                 if (reimport)
                 {
                     assets.UnregisterModel(key);
@@ -104,6 +108,7 @@ namespace Engine.Recources.ModelGeneration
                 foreach (var (file, bytes) in brushFiles) File.WriteAllBytes(Path.Combine(paintFolder, file), bytes);
 
                 string registered = importer.ImportFbx(obj, key, out _);
+                if (before != null) RestoreOrder(manifest, before);
                 ModelDefinition definition = assets.FindModel(registered);
                 if (registered != key || definition == null || definition == assets.ErrorModel)
                     return new ModelImportReport(false, registered, reimport, report, "The content build failed; see the log.");
@@ -123,6 +128,17 @@ namespace Engine.Recources.ModelGeneration
                 try { if (Directory.Exists(temp)) Directory.Delete(temp, true); }
                 catch (IOException) { /* temp folder */ }
             }
+        }
+
+        private static void RestoreOrder(string manifest, string before)
+        {
+            ContentManifest.EditMutex.WaitOne();
+            try
+            {
+                string now = File.ReadAllText(manifest);
+                if (now != before && ContentManifest.SameEntries(before, now)) File.WriteAllText(manifest, before);
+            }
+            finally { ContentManifest.EditMutex.ReleaseMutex(); }
         }
 
         // Boot re-registration reads the built folder, so the materials' source has to be there too.

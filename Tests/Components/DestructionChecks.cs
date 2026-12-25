@@ -23,6 +23,7 @@ internal static class DestructionChecks
     {
         CheckMaterials();
         CheckGrid();
+        CheckDamagePower();
         CheckMesher();
         CheckBoxMerger();
         CheckCompounds();
@@ -56,6 +57,38 @@ internal static class DestructionChecks
             var normal = new Color[color.Length];
             VoxelTextures.Paint(VoxelBlocks.Surface(block, VoxelFace.Side), color, normal);
             Check(color.Distinct().Count() > 3 && VoxelBlocks.IsSolid(block), $"{block} paints a texture and is solid");
+        }
+    }
+
+    // Why a shot did nothing, and the power table of Destructible_Structures.md.
+    private static void CheckDamagePower()
+    {
+        static (int removed, float needed, VoxelBlock block) Hit(VoxelBlock of, float radius, float power)
+        {
+            var grid = new VoxelGrid(10, 4, 10, 0.2f);
+            grid.Fill(0, 0, 0, 9, 3, 9, of);
+            var weakest = (needed: float.PositiveInfinity, block: VoxelBlock.Air);
+            // The middle of the face of one voxel.
+            int removed = DestructibleStructure.DamageGrid(grid, Matrix.Identity, new Vector3(1.1f, 0, 1.1f), radius, power, 1, null, ref weakest);
+            return (removed, weakest.needed, weakest.block);
+        }
+
+        var rifle = Hit(VoxelBlock.Concrete, 0.15f, 5);
+        Check(rifle.removed == 0 && rifle.block == VoxelBlock.Concrete && rifle.needed > 5,
+            $"radius 0.15, power 5 is too weak for concrete (needs {rifle.needed:0.#})");
+        Check(Hit(VoxelBlock.Concrete, 0.15f, rifle.needed).removed > 0, "and the reported power breaks a voxel");
+
+        string doc = File.ReadAllText(Path.Combine(new Engine.Editor.EditorBridge().ContentSourceRoot, "..", "..",
+            "Docs", "markdown", "Destructible_Structures.md"));
+        foreach (VoxelBlock block in new[] { VoxelBlock.Plaster, VoxelBlock.RoofTile, VoxelBlock.Wood, VoxelBlock.Brick,
+                     VoxelBlock.Concrete, VoxelBlock.Metal })
+        {
+            // The same voxel position with the least favourable noise (0.85), so the number holds anywhere.
+            string row = FormattableString.Invariant($"| {block} | {StructureMaterials.Toughness(block):0.#} |");
+            foreach (float radius in new[] { 0.15f, 0.3f, 0.6f, 1f })
+                row += FormattableString.Invariant(
+                    $" {MathF.Ceiling(StructureMaterials.Toughness(block) / ((1 - 0.01f / (radius * radius)) * 0.85f) * 10) / 10:0.0} |");
+            Check(doc.Contains(row), "Destructible_Structures.md has the power row: " + row);
         }
     }
 

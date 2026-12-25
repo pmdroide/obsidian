@@ -4,9 +4,9 @@ using System.Linq;
 
 namespace Engine.InputDevices
 {
-    public sealed record ControllerDeviceSnapshot(int Slot, string Name, string Type, string Features)
+    public sealed record ControllerDeviceSnapshot(int Slot, string Name, string Type, string Features, long Id = 0)
     {
-        public string PlayerLabel => $"Player {Slot + 1}";
+        public string PlayerLabel => Slot < 0 ? "No free player slot" : $"Player {Slot + 1}";
     }
 
     public sealed class InputDeviceSnapshot
@@ -44,7 +44,8 @@ namespace Engine.InputDevices
         private TimeSpan _untilNextScan;
         public InputDeviceSnapshot Snapshot => _snapshot;
 
-        public InputDeviceMonitor() : this(new WindowsInputDeviceProvider()) { }
+        public InputDeviceMonitor() : this(new WindowsInputDeviceProvider(() => null)) { }
+        internal InputDeviceMonitor(Func<GamePadService> gamePads) : this(new WindowsInputDeviceProvider(gamePads)) { }
         internal InputDeviceMonitor(IInputDeviceProvider provider) => _provider = provider;
 
         public void Update(TimeSpan elapsed)

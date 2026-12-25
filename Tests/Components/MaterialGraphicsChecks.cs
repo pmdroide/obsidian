@@ -16,7 +16,8 @@ using DirectionalLight = Engine.Entities.DirectionalLight;
 internal static class MaterialGraphicsChecks
 {
     // A hidden native window lets WindowsDX render/read back without opening the editor.
-    public static void Run(bool forwardOnly = false, bool destructionOnly = false, bool modelGenOnly = false)
+    public static void Run(bool forwardOnly = false, bool destructionOnly = false, bool modelGenOnly = false, bool mapsOnly = false,
+        bool uiOnly = false)
     {
         IntPtr window = CreateWindowEx(0, "STATIC", "Material checks", 0, 0, 0, 96, 96,
             IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
@@ -30,6 +31,21 @@ internal static class MaterialGraphicsChecks
             services.AddService<IGraphicsDeviceService>(new DeviceService(graphics));
             using var content = new ContentManager(services,
                 Path.Combine(AppContext.BaseDirectory, "Content"));
+            if (uiOnly)
+            {
+                Engine.Recources.Globals.content = content;
+                Engine.Recources.Shaders.Load(content);
+                UiEditorChecks.RunGraphics(graphics, content);
+                UiEditorChecks.RunView(graphics);
+                return;
+            }
+            if (mapsOnly)
+            {
+                Engine.Recources.Globals.content = content;
+                Engine.Recources.Shaders.Load(content);
+                MapChecks.RunGraphics(graphics, content);
+                return;
+            }
             if (modelGenOnly)
             {
                 ModelGenChecks.RunGraphics(graphics, content);
@@ -62,6 +78,7 @@ internal static class MaterialGraphicsChecks
             SpotLightChecks.RunGraphics(content);
             PersistenceChecks.RunGraphics(graphics, content);
             PauseChecks.RunGraphics(graphics, content);
+            UiEditorChecks.RunGraphics(graphics, content);
             LodChecks.RunGraphics(graphics, content);
             FoliageChecks.RunGraphics(graphics, content);
             ParticleChecks.RunGraphics(graphics, content);

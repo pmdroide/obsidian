@@ -45,6 +45,20 @@ skeleton lose the hips' up and down. A file that names no textures takes picture
 (Rig mode) has no textures, a part using a `.mat` file exports its own colour, and an FBX dragged into Assets gets one
 material. The exported files have been checked in Blender, not in Unity, Unreal or Autodesk programs.
 
+## Points on the model
+
+Press the dots button in the toolbar, or **V**, and the selected part shows its points on the model:
+
+- **Lathe**: the profile. **Extrude**: the outline and holes, on the top face. **Sweep**: the path (orange) and the cross section at its start (blue). **Mesh**: every vertex.
+- Drag a dot to move it (it snaps to the step; **Alt** turns snapping off), click a line to add one, **Delete** removes the chosen one. Removing a mesh vertex closes the gap it leaves.
+- Profile, outline and cross-section dots move in their own flat plane, so turn the view to face it. Path and vertex dots move in the plane facing the camera: use the front, side and top views to place them exactly.
+- Box, cylinder and the other fixed shapes have no points until converted: **Convert to mesh** in the part's properties gives it a dot on every corner. That bakes its sizes and formulas in and removes its paint layers; **Undo** brings the shape back. Round shapes have many corners, so lower **Segments** first.
+- With a base or centre pivot the model can shift as its bounds change.
+
+## Reference pictures
+
+To model against a drawing or photo, press the picture button in the toolbar and choose a PNG (or JPG). It goes behind the model for the view the camera is on: front, side or top, one picture each, and the camera turns to that view. It starts as tall as the model (1.75 m for an empty one); set **Height**, **Across**, **Up** and **Opacity** in the same panel. The settings are kept in `%LOCALAPPDATA%\Anvil\ModelEditor\references.json`; the picture stays where it is on disk, so moving it loses it. From a free angle you see the picture of the nearest view.
+
 ## Mouse and keys
 
 | Input | Does |

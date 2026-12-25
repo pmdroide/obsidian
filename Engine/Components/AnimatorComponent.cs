@@ -64,6 +64,8 @@ public sealed class AnimatorComponent : GameComponent
     public List<AnimationAction> Actions { get; set; } = new();
     /// <summary>Action playing when Play starts; empty = the default clip.</summary>
     public string StartAction { get; set; } = "";
+    /// <summary>Seconds into the Start Action it begins at, so that copies of a model need not move in step.</summary>
+    public float StartTime { get; set; }
     /// <summary>Seconds <see cref="Play(string, float)"/> blends from the previous animation; 0 switches at once.</summary>
     public float FadeTime { get; set; } = 0.2f;
 
@@ -394,6 +396,7 @@ public sealed class AnimatorComponent : GameComponent
     {
         if (_selected) return;
         _selected = true;
+        _atStart = true;
         _actionName = StartAction?.Trim() ?? DefaultClip;
         _action = FindAction(_actionName);
         _time = 0;
@@ -428,6 +431,7 @@ public sealed class AnimatorComponent : GameComponent
         _then = null;
         _actionName = name;
         _action = FindAction(name);
+        _atStart = false;
         _time = 0;
         _rewind = true;
         _posedTime = float.NaN;
@@ -461,11 +465,18 @@ public sealed class AnimatorComponent : GameComponent
         Rewind();
     }
 
+    // The Start Action has not begun yet.
+    private bool _atStart;
+
     private void Rewind()
     {
         if (!_rewind || _player?.Clip == null) return;
         _rewind = false;
         _time = EffectiveSpeed(ClipSpeed) < 0 ? _player.Clip.Duration : 0;
+        float duration = _player.Clip.Duration;
+        if (_atStart && float.IsFinite(StartTime) && StartTime > 0 && duration > 0)
+            _time = ClipLoop ? StartTime % duration : Math.Min(StartTime, duration);
+        _atStart = false;
     }
 
     private float ClipSpeed => _action == null ? 1f : float.IsFinite(_action.Speed) ? _action.Speed : 1f;

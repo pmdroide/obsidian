@@ -130,7 +130,7 @@ public sealed class MapTools(EditorAutomationService editor)
         if (rect != null && rect.Length != 4) throw new McpException("INVALID_ARGUMENT: rect is [x0, y0, x1, y1].");
         var (document, report) = await OpenMap(cancellationToken);
         var root = SpecDocument.Parse(document.Text);
-        var places = Places(report.Build!);
+        var places = MapPlaces.Of(report.Build!);
         bool Wanted(JsonObject item)
         {
             string id = SpecDocument.Str(item, "id") ?? "";
@@ -212,7 +212,7 @@ public sealed class MapTools(EditorAutomationService editor)
         Vector4? area = rect == null ? null : new Vector4(rect[0], rect[1], rect[2], rect[3]);
         if (focus != null)
         {
-            if (!Places(map).TryGetValue(focus, out var place)) throw new McpException("NOT_FOUND: no node of that id builds anything.");
+            if (!MapPlaces.Of(map).TryGetValue(focus, out var place)) throw new McpException("NOT_FOUND: no node of that id builds anything.");
             area = new Vector4(place.box.X - 2, place.box.Y - 2, place.box.Z + 2, place.box.W + 2);
             level ??= MapPlan.Levels(map).Where(l => l <= place.level + 0.5f).DefaultIfEmpty(0).Max();
         }
@@ -232,9 +232,7 @@ public sealed class MapTools(EditorAutomationService editor)
             if (from == null || to == null) throw new McpException("INVALID_ARGUMENT: give both from and to.");
             var starts = Points(report.Build!, from.Value);
             var ends = Points(report.Build!, to.Value);
-            // Something may stand on the middle of a room, so a node is reached when any spot of it is.
-            var found = starts.Take(3).SelectMany(a => ends.Select(b => MapCheck.Walk(report.Build!, a, b)))
-                .FirstOrDefault(w => w.reachable);
+            var found = MapPlaces.Walk(report.Build!, starts, ends);
             walk = new { found.reachable, distance = Round(found.distance) };
         }
         return Result(new { document.DocId, document.Revision, report = Summary(report), issues = report.Issues.Select(Issue).ToArray(), walk });
@@ -288,7 +286,7 @@ public sealed class MapTools(EditorAutomationService editor)
             if (node != null)
             {
                 var (_, report) = await OpenMap(cancellationToken);
-                if (!Places(report.Build!).TryGetValue(node, out var place)) throw new McpException("NOT_FOUND: no node of that id builds anything.");
+                if (!MapPlaces.Of(report.Build!).TryGetValue(node, out var place)) throw new McpException("NOT_FOUND: no node of that id builds anything.");
                 look = new Vector3((place.box.X + place.box.Z) / 2, (place.box.Y + place.box.W) / 2, place.level + 0.8f);
                 reach = Math.Max(new Vector2(place.box.Z - place.box.X, place.box.W - place.box.Y).Length() * 1.1f, 4);
             }
@@ -386,38 +384,6 @@ public sealed class MapTools(EditorAutomationService editor)
         return MapCompiler.Compile(File.ReadAllText(path));
     }
 
-    /// <summary>Where each node's things are: its box seen from above and the height it stands at.</summary>
-    private static Dictionary<string, (Vector4 box, float level)> Places(MapBuildResult map)
-    {
-        var places = new Dictionary<string, (Vector4 box, float level)>(StringComparer.Ordinal);
-        void Add(string nodeId, float x0, float y0, float x1, float y1, float z)
-        {
-            // "house/door" is also the child "door" and part of the group "house".
-            var keys = new List<string> { nodeId };
-            if (nodeId.Contains('/')) keys.AddRange(nodeId.Split('/'));
-            foreach (string key in keys)
-                places[key] = places.TryGetValue(key, out var p)
-                    ? (new Vector4(Math.Min(p.box.X, x0), Math.Min(p.box.Y, y0), Math.Max(p.box.Z, x1), Math.Max(p.box.W, y1)), Math.Min(p.level, z))
-                    : (new Vector4(x0, y0, x1, y1), z);
-        }
-        void Outline(string nodeId, Vector2[] points, float z)
-        {
-            Vector4 b = MapGeometry.BoundsOf(points);
-            Add(nodeId, b.X, b.Y, b.Z, b.W, z);
-        }
-        foreach (MapRoom room in map.Rooms) Outline(room.Id, room.Outline, room.Level);
-        foreach (MapWall wall in map.Walls) Outline(wall.NodeId, wall.Footprint, wall.Level);
-        foreach (MapOpening o in map.Openings) Outline(o.NodeId, new[] { o.From, o.To }, o.Level);
-        foreach (MapSlab s in map.Slabs.Where(s => !s.Ceiling)) Outline(s.NodeId, s.Outline, s.Top);
-        foreach (MapStairs s in map.Stairs) Outline(s.NodeId, new[] { new Vector2(s.From.X, s.From.Y), new Vector2(s.To.X, s.To.Y) }, s.From.Z);
-        foreach (MapObject o in map.Objects) Add(o.NodeId, o.Bounds.Min.X, o.Bounds.Min.Y, o.Bounds.Max.X, o.Bounds.Max.Y, o.Bounds.Min.Z);
-        foreach (MapZone z in map.Zones) Add(z.NodeId, z.Min.X, z.Min.Y, z.Max.X, z.Max.Y, z.Min.Z);
-        foreach (MapSpawn s in map.Spawns) Add(s.NodeId, s.Position.X, s.Position.Y, s.Position.X, s.Position.Y, s.Position.Z);
-        foreach (MapLight l in map.Lights.Where(l => l.Kind != "sun"))
-            Add(l.NodeId, l.Position.X, l.Position.Y, l.Position.X, l.Position.Y, l.Position.Z);
-        return places;
-    }
-
     // A point as given, or for a node its middle first and then spots around inside it.
     private static List<Vector3> Points(MapBuildResult map, JsonElement value)
     {
@@ -426,14 +392,7 @@ public sealed class MapTools(EditorAutomationService editor)
             float[] p = value.EnumerateArray().Select(v => v.GetSingle()).ToArray();
             return new List<Vector3> { new(p[0], p[1], p.Length == 3 ? p[2] : 0) };
         }
-        if (value.ValueKind == JsonValueKind.String && Places(map).TryGetValue(value.GetString()!, out var place))
-        {
-            var spots = new List<Vector3>();
-            foreach (float fx in new[] { 0.5f, 0.2f, 0.8f })
-                foreach (float fy in new[] { 0.5f, 0.2f, 0.8f })
-                    spots.Add(new Vector3(MathHelper.Lerp(place.box.X, place.box.Z, fx), MathHelper.Lerp(place.box.Y, place.box.W, fy), place.level));
-            return spots;
-        }
+        if (value.ValueKind == JsonValueKind.String && MapPlaces.Spots(map, value.GetString()!) is { } spots) return spots;
         throw new McpException("INVALID_ARGUMENT: from and to are node ids that build something, or [x, y, z] points.");
     }
 

@@ -71,6 +71,9 @@ namespace Engine.Destruction
         public int Frame;
         public string Error { get; private set; }
         public float Integrity { get; private set; }
+        public float Health => _initialVoxels > 0 ? Math.Min((float)VoxelCount / _initialVoxels, 1) : 0;
+        private int _initialVoxels;
+        private bool _toldTooWeak;
         public int PieceCount => _pieces.Count;
         public VoxelGrid Grid => _grid;
         public IReadOnlyList<FallingPiece> Pieces => _pieces;
@@ -195,10 +198,13 @@ namespace Engine.Destruction
                 _analysisDirty = false;
                 _sinceAnalysis = 0;
                 Integrity = 0;
+                _initialVoxels = VoxelCount;
+                _toldTooWeak = false;
             }
             catch (Exception ex)
             {
                 Error = ex.Message;
+                global::Engine.Logic.CommandLine.Error($"structure '{Entity.Name}': {ex.Message}");
                 EditorBridge.Log($"Destructible '{Entity.Name}': {ex.Message}");
                 TearDown();
                 Error = ex.Message;
@@ -214,23 +220,27 @@ namespace Engine.Destruction
                 VoxelGrid grid = ModelVoxelizer.Fill(Entity, c.Material, c.ClampedVoxelSize, out string problem);
                 if (grid == null) Error = problem;
                 if (grid == null) EditorBridge.Log($"Destructible '{Entity.Name}': {problem}");
+                if (grid == null) global::Engine.Logic.CommandLine.Error($"structure '{Entity.Name}': {problem}");
                 return grid;
             }
             if (string.IsNullOrWhiteSpace(c.Structure))
             {
                 Error = "no structure file chosen";
+                global::Engine.Logic.CommandLine.Error($"structure '{Entity.Name}': {Error}");
                 return null;
             }
             string path = StructureFile.FindInContent(c.Structure);
             if (path == null)
             {
                 Error = $"structure file '{c.Structure}' not found in Content/Structures";
+                global::Engine.Logic.CommandLine.Error($"structure '{Entity.Name}': {Error}");
                 EditorBridge.Log($"Destructible '{Entity.Name}': {Error}");
                 return null;
             }
             if (!StructureFile.TryLoad(path, out StructureDefinition definition, out List<string> errors))
             {
                 Error = errors[0];
+                global::Engine.Logic.CommandLine.Error($"structure '{Entity.Name}': {Error}");
                 foreach (string error in errors) EditorBridge.Log($"Destructible '{Entity.Name}': {error}");
                 return null;
             }
@@ -315,13 +325,15 @@ namespace Engine.Destruction
         ////////////////////////////////////////////////////////////////////////////////
 
         /// <summary>Voxels removed (standing structure and pieces together).</summary>
-        public int Damage(Vector3 point, float radius, float power, Vector3 direction)
+        public DamageResult Damage(Vector3 point, float radius, float power, Vector3 direction)
         {
-            if (!_system.Playing || _grid == null || !(radius > 0) || !(power > 0)) return 0;
+            if (!_system.Playing || _grid == null) return new DamageResult(0, DamageOutcome.NotReady);
+            if (!(radius > 0) || !(power > 0)) return new DamageResult(0, DamageOutcome.Missed);
             float toughness = Component.ClampedToughnessScale;
-            if (toughness <= 0) return 0;
+            if (toughness <= 0) return new DamageResult(0, DamageOutcome.Unbreakable);
             var removed = new List<(Vector3 World, VoxelBlock Block)>();
-            int count = DamageGrid(_grid, World, point, radius, power, toughness, removed);
+            var weakest = (needed: float.PositiveInfinity, block: VoxelBlock.Air);
+            int count = DamageGrid(_grid, World, point, radius, power, toughness, removed, ref weakest);
             if (count > 0)
             {
                 _analysisDirty = true;
@@ -331,7 +343,7 @@ namespace Engine.Destruction
             {
                 FallingPiece piece = _pieces[i];
                 var pieceRemoved = new List<(Vector3, VoxelBlock)>();
-                int n = DamageGrid(piece.Grid, piece.World, point, radius, power, toughness, pieceRemoved);
+                int n = DamageGrid(piece.Grid, piece.World, point, radius, power, toughness, pieceRemoved, ref weakest);
                 if (n == 0) continue;
                 count += n;
                 removed.AddRange(pieceRemoved);
@@ -342,13 +354,22 @@ namespace Engine.Destruction
             {
                 SpawnDebris(removed, point, direction);
                 Component.RaiseDamaged(point, count * _vs * _vs * _vs);
+                return new DamageResult(count, DamageOutcome.Broke);
             }
-            return count;
+            if (weakest.block == VoxelBlock.Air) return new DamageResult(0, DamageOutcome.Missed);
+            if (!_toldTooWeak && Logic.CommandLine.Reporting)
+            {
+                _toldTooWeak = true;
+                EditorBridge.Log(FormattableString.Invariant(
+                    $"{Entity.Name}: power {power:0.##}, radius {radius:0.##} is too weak for {weakest.block} here; it needs {weakest.needed:0.#}"));
+            }
+            return new DamageResult(0, DamageOutcome.TooWeak, weakest.block, weakest.needed);
         }
 
         // Removes the voxels around a world point that `power` (falling off with distance) can break.
-        private int DamageGrid(VoxelGrid grid, Matrix world, Vector3 point, float radius, float power, float toughnessScale,
-            List<(Vector3 World, VoxelBlock Block)> removed)
+        // `weakest` collects the least power that would have broken one of the voxels in reach.
+        internal static int DamageGrid(VoxelGrid grid, Matrix world, Vector3 point, float radius, float power, float toughnessScale,
+            List<(Vector3 World, VoxelBlock Block)> removed, ref (float needed, VoxelBlock block) weakest)
         {
             Vector3 local = Vector3.Transform(point, Matrix.Invert(world));
             float vs = grid.VoxelSize;
@@ -370,8 +391,11 @@ namespace Engine.Destruction
                 if (d2 > r2) continue;
                 // Power falls off towards the edge; a little noise per voxel keeps holes from being perfect spheres.
                 float noise = 0.85f + 0.3f * Hash(x, y, z);
-                float effective = power * (1 - d2 / r2) * noise;
-                if (effective < StructureMaterials.Toughness(block) * toughnessScale) continue;
+                float share = (1 - d2 / r2) * noise;
+                float required = StructureMaterials.Toughness(block) * toughnessScale;
+                // Rounded up, so that a hit with the reported power does break it.
+                if (share > 0 && required / share * 1.0001f < weakest.needed) weakest = (required / share * 1.0001f, block);
+                if (power * share < required) continue;
                 if (grid.Set(x, y, z, VoxelBlock.Air))
                 {
                     count++;

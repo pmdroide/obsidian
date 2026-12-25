@@ -23,6 +23,7 @@ namespace Engine.Logic
         private static string _preview;
         private static bool _import;
         private static int _size = 1024;
+        private static readonly System.Collections.Generic.List<string> Views = new();
 
         public static bool Active => Models.Count > 0;
 
@@ -39,6 +40,7 @@ namespace Engine.Logic
                 if (args[i] == "--import") _import = true;
                 else if (args[i] == "--preview" && next != null) _preview = Path.GetFullPath(next);
                 else if (args[i] == "--size" && int.TryParse(next, out int size)) _size = size;
+                else if (args[i] == "--view" && next != null) Views.Add(next);
             }
         }
 
@@ -98,8 +100,21 @@ namespace Engine.Logic
                 renderer.SetModel(GeneratedModelFactory.CreateModel(graphics, assets, build), build, true);
                 string png = Models.Count == 1 ? _preview
                     : Path.Combine(Path.GetDirectoryName(_preview), $"{Path.GetFileNameWithoutExtension(_preview)}_{key}.png");
-                File.WriteAllBytes(png, renderer.CapturePng("sheet", _size));
-                Console.WriteLine($"  preview: {png}");
+                // One picture per --view; with several, each is named after its view.
+                foreach (string view in Views.Count > 0 ? Views.ToArray() : new[] { "sheet" })
+                {
+                    byte[] picture = renderer.CapturePng(view, _size);
+                    if (picture == null)
+                    {
+                        Console.WriteLine($"  error: no view '{view}'; this model has {string.Join(", ", renderer.ViewNames())}" +
+                                          " (clip:Name@0.2 for one moment)");
+                        return false;
+                    }
+                    string path = Views.Count < 2 ? png : Path.Combine(Path.GetDirectoryName(png),
+                        $"{Path.GetFileNameWithoutExtension(png)}_{view.Replace(':', '_').Replace('@', '_')}.png");
+                    File.WriteAllBytes(path, picture);
+                    Console.WriteLine($"  preview: {path}");
+                }
             }
             if (!_import) return true;
             ModelImportReport imported = GeneratedModelImporter.Import(assets, importer, json, root, paintFolders);

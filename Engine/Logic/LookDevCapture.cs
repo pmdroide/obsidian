@@ -21,8 +21,7 @@ namespace Engine.Logic
     ///     [--material Materials/X.mat | --import-generated Tools/TexGen/cache/ID] [--tiling 1]</code>
     /// --bake bakes the scene's probe volume first (Inspector > Lighting > Bake) and --save writes the scene with it.
     /// --set g_name=value (repeatable) sets a GameSettings field or property, e.g. --set g_occlusionculling=true.
-    /// --record out.raw [--record-from s] [--record-seconds n] writes the frames as raw RGBA at 30 a second of real
-    /// time (for ffmpeg: -f rawvideo -pix_fmt rgba -s WxH -r 30), then quits.
+    /// --record out.mp4 [--record-from s] [--record-seconds n] records 30 pictures a second (<see cref="VideoRecorder"/>).
     /// Paths are relative to the Content folder (scene) or the working directory (shot).
     /// </summary>
     public static class LookDevCapture
@@ -30,16 +29,18 @@ namespace Engine.Logic
         public static bool Active { get; private set; }
         /// <summary>A --bench run: the frame profiler is on and the capture ends with the benchmark's JSON.</summary>
         public static bool Benchmarking => Active && Bench != null;
+        /// <summary>Game time advances 1/60 s a frame, as fast as the computer allows. Networked runs follow the clock.</summary>
+        public static bool FixedStep => Active && (Benchmarking ||
+            Play && !CommandLine.Realtime && !Networking.NetworkTestOptions.Active);
         /// <summary>The benchmark options of this run; null without --bench.</summary>
         public static BenchmarkOptions Bench { get; private set; }
         public static string ScenePath { get; private set; }
         public static string ShotPath { get; private set; }
-        private const int RecordFps = 30;
         private static string _recordPath;
         private static double _recordFrom, _recordSeconds = 8;
-        private static int _recorded;
-        private static FileStream _record;
-        private static readonly System.Diagnostics.Stopwatch RecordClock = new();
+        private static VideoRecorder _recorder;
+        /// <summary>Where the sound of a recording run is written; null otherwise.</summary>
+        internal static string SoundPath => _recorder?.SoundPath;
         public static int Frames { get; private set; } = 90;
         public static bool Play { get; private set; }
         public static Vector3? CameraPosition { get; private set; }
@@ -74,6 +75,7 @@ namespace Engine.Logic
         public static void Parse(string[] args)
         {
             var bench = new BenchmarkOptions();
+            CommandLine.Parse(args);
             for (int i = 0; i < args.Length; i++)
             {
                 string next = i + 1 < args.Length ? args[i + 1] : null;
@@ -128,7 +130,11 @@ namespace Engine.Logic
                 }
             }
             Bench = string.IsNullOrEmpty(bench.OutPath) ? null : bench;
-            Active = !string.IsNullOrEmpty(ScenePath) && (!string.IsNullOrEmpty(ShotPath) || _recordPath != null || Bench != null);
+            if (CommandLine.Seconds is double run) Frames = (int)Math.Min(int.MaxValue, Math.Ceiling(run * 60));
+            _recorder = _recordPath == null ? null
+                : new VideoRecorder(_recordPath, _recordFrom, _recordSeconds, CommandLine.Realtime || !Play);
+            Active = !string.IsNullOrEmpty(ScenePath) &&
+                     (!string.IsNullOrEmpty(ShotPath) || _recordPath != null || Bench != null || CommandLine.UntilDone);
         }
 
         private static string Full(string path) => string.IsNullOrEmpty(path) ? path : System.IO.Path.GetFullPath(path);
@@ -156,11 +162,11 @@ namespace Engine.Logic
             GameSettings.e_enableeditor = false;
             GameSettings.e_showgrid = false;
             GameSettings.u_showdisplayinfo = 0;
-            if (Benchmarking) ScriptRandom.Seed(1);
+            if (FixedStep) ScriptRandom.Seed(CommandLine.Seed);
             if (RenderMode is Renderer.Renderer.RenderModes renderMode) GameSettings.g_rendermode = renderMode;
             Applied.Clear();
             foreach (var (name, value) in Overrides) ApplyOverride(name, value);
-            if (Benchmarking)
+            if (FixedStep)
             {
                 //A VSync or frame cap from GameInfo.json would be measured instead of the frame
                 GameSettings.g_vsync = false;
@@ -196,11 +202,13 @@ namespace Engine.Logic
         /// <summary>Loads the scene (Edit mode unless --play) and places the camera.</summary>
         public static bool Start(MainSceneLogic sceneLogic)
         {
+            CommandLine.StartReporting();
             string path = ScenePath;
             if (!Path.IsPathRooted(path))
                 path = Path.Combine(AppContext.BaseDirectory, "Content", path);
             if (sceneLogic.SceneManager.LoadScene(path) == null)
             {
+                CommandLine.Error("can't load " + path);
                 EditorBridge.Log("LookDevCapture: can't load " + path);
                 return false;
             }
@@ -255,30 +263,18 @@ namespace Engine.Logic
             camera.HasChanged = true;
         }
 
-        // Real time, like the game: a slow frame is written more than once, a fast one is skipped.
-        private static bool Record(GraphicsDevice graphics)
-        {
-            RecordClock.Start();
-            double time = RecordClock.Elapsed.TotalSeconds - _recordFrom;
-            int due = (int)(Math.Min(time, _recordSeconds) * RecordFps);
-            if (due <= _recorded) return false;
-            var pixels = new Color[graphics.PresentationParameters.BackBufferWidth * graphics.PresentationParameters.BackBufferHeight];
-            graphics.GetBackBufferData(pixels);
-            for (int i = 0; i < pixels.Length; i++) pixels[i].A = 255;
-            _record ??= File.Create(_recordPath);
-            for (; _recorded < due; _recorded++) _record.Write(System.Runtime.InteropServices.MemoryMarshal.AsBytes(pixels.AsSpan()));
-            if (time < _recordSeconds) return false;
-            _record.Dispose();
-            EditorBridge.Log($"LookDevCapture: recorded {_recorded} frames to {_recordPath}");
-            return true;
-        }
-
         /// <summary>Call after each drawn frame (before Present). Saves the back buffer once enough frames settled.</summary>
         /// <returns>True when the shot was written and the engine should quit.</returns>
         public static bool AfterDraw(GraphicsDevice graphics, Renderer.Renderer renderer = null)
         {
             if (!Active) return false;
-            if (_recordPath != null) return Record(graphics);
+            CommandLine.GameSeconds = ++_drawn / 60.0;
+            if (_recorder != null)
+            {
+                bool timeUp = CommandLine.UntilDone && CommandLine.GameSeconds >= CommandLine.Timeout;
+                if (timeUp) CommandLine.TimedOut();
+                return Ended(_recorder.Add(graphics, _drawn, !FixedStep, CommandLine.EndRequested || timeUp));
+            }
             //A bake finishes first (frames don't count until the probes are in)
             if (_bakeStarted && _sceneLogic != null)
             {
@@ -298,10 +294,20 @@ namespace Engine.Logic
             if (_benchmark != null)
             {
                 //The picture, if asked for, is taken after the last measured frame
-                if (!_benchmark.Update()) return false;
-                if (string.IsNullOrEmpty(ShotPath)) return true;
+                if (!_benchmark.Update() && !CommandLine.EndRequested) return false;
+                if (string.IsNullOrEmpty(ShotPath)) return Ended(true);
             }
-            else if (++_frame < Frames) return false;
+            else if (CommandLine.UntilDone)
+            {
+                if (!CommandLine.EndRequested)
+                {
+                    if (CommandLine.GameSeconds < CommandLine.Timeout) return false;
+                    CommandLine.TimedOut();
+                }
+                if (string.IsNullOrEmpty(ShotPath)) return Ended(true);
+            }
+            else if (++_frame < Frames && !CommandLine.EndRequested) return false;
+            else if (string.IsNullOrEmpty(ShotPath)) return Ended(true);
             if (renderer != null)
                 EditorBridge.Log($"LookDevCapture: auto exposure {renderer.ReadAutoExposureEV():0.00} EV, " +
                     $"compensation {GameSettings.Exposure:0.00} EV, metering {GameSettings.g_ExposureMetering}");
@@ -320,7 +326,15 @@ namespace Engine.Logic
                 texture.SaveAsPng(stream, width, height);
             }
             EditorBridge.Log("LookDevCapture: wrote " + Path.GetFullPath(ShotPath));
-            return true;
+            return Ended(true);
+        }
+
+        private static int _drawn;
+
+        private static bool Ended(bool ended)
+        {
+            if (ended) CommandLine.Completed();
+            return ended;
         }
     }
 }

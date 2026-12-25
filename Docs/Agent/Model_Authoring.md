@@ -261,6 +261,10 @@ No editor needed (from `Engine/bin/Debug/net10.0-windows`, after a build):
 .\Engine.exe --model C:\path\stool.omodel --import                        # same as Import as Asset
 ```
 
+`--view` picks what `--preview` shows and may be repeated (one file each): `sheet`, `front`, `rig`, `bend`, `texture`,
+`clip:Wave` (six moments) or `clip:Wave@0.2`; an unknown name lists what the model has. A too large `bevel`, and `bones`
+or `skin` before there is a rig, are warnings that name the part, not errors.
+
 A model is a spec's path, or a name in `Content/GameObjects/Models` or `Content/ModelSpecs`. `--size` sets the picture size
 (256-1024). The exit code is 1 when something failed. Don't `--import` while Anvil is open: both write `Content.mgcb`.
 An imported model's source is `Content/GameObjects/Models/<key>/<key>.omodel`: edit that file, not a copy.

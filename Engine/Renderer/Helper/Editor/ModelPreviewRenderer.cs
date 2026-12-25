@@ -55,12 +55,15 @@ namespace Engine.Renderer.Helper
                 _build = build;
                 _ownsModel = owns;
                 ResetPaint();
-                _bounds = build != null && build.Meshes.Count > 0 ? build.Bounds()
+                // Held while a point is dragged, so the camera does not reframe under the cursor.
+                if (!HoldFrame) _bounds = build != null && build.Meshes.Count > 0 ? build.Bounds()
                     : model?.BoundingBox ?? new BoundingBox(new Vector3(-0.5f), new Vector3(0.5f));
                 Pose();
                 _dirty = true;
             }
         }
+
+        public bool HoldFrame { get; set; }
 
         public void SetCamera(float yawDegrees, float pitchDegrees, float distanceScale, Vector3 pan = default)
         {
@@ -188,7 +191,8 @@ namespace Engine.Renderer.Helper
             lock (_sync)
             {
                 Advance();
-                if (!_dirty || !Visible || _model == null) return;
+                // Without a model too: the grid and a reference picture are still something to see.
+                if (!_dirty || !Visible) return;
                 _dirty = false;
                 int width = Width(_options), height = Height(_options);
                 Color[] pixels = _options.FlatTexture && _build?.Paint != null
@@ -221,6 +225,20 @@ namespace Engine.Renderer.Helper
             }
         }
 
+        /// <summary>The views <see cref="CapturePng"/> knows for the model that is loaded.</summary>
+        public List<string> ViewNames()
+        {
+            var names = new List<string> { "sheet", "front", "back", "left", "right", "top", "iso", "iso_back" };
+            if (_build is { Bones.Count: > 0 })
+            {
+                names.Add("rig");
+                names.Add("bend");
+            }
+            if (Skeleton != null) names.AddRange(Skeleton.Clips.Select(c => "clip:" + c.Name));
+            if (_build?.Paint != null) names.AddRange(new[] { "texture", "texture_grid" });
+            return names;
+        }
+
         /// <summary>A PNG of a named view. "sheet" is front, right, top and iso in one labelled picture.</summary>
         public byte[] CapturePng(string view, int size, IReadOnlyList<string> highlight = null)
         {
@@ -231,6 +249,7 @@ namespace Engine.Renderer.Helper
                 var options = _options with
                 {
                     Wireframe = false, Normals = false, Bounds = false, Grid = true, Pivot = true, ScaleFigure = false,
+                    References = Array.Empty<ModelReference>(),
                     Highlight = highlight ?? Array.Empty<string>(),
                 };
                 if (view.StartsWith("clip:", StringComparison.Ordinal))
@@ -241,7 +260,7 @@ namespace Engine.Renderer.Helper
                         : Encode(view == "rig" ? RigView(size, options) : BendView(size, options with { Highlight = Array.Empty<string>() }), size);
                 if (view is "texture" or "texture_grid")
                     return _build?.Paint == null ? null : Encode(TextureView(size, view == "texture_grid"), size);
-                if (view != "sheet") return Encode(View(view, size, options), size);
+                if (view != "sheet") return ViewNames().Contains(view) ? Encode(View(view, size, options), size) : null;
 
                 int half = size / 2;
                 var sheet = new Color[size * size];
@@ -413,6 +432,8 @@ namespace Engine.Renderer.Helper
             _graphics.RasterizerState = RasterizerState.CullNone;
             DrawBackground();
 
+            DrawReference(camera, options);
+
             _graphics.DepthStencilState = DepthStencilState.Default;
             _lines.World = Matrix.Identity;
             _lines.View = camera.View;
@@ -421,9 +442,10 @@ namespace Engine.Renderer.Helper
 
             _graphics.RasterizerState = RasterizerState.CullCounterClockwise;
             _graphics.SamplerStates[0] = SamplerState.LinearWrap;
-            if (ShowsWeights(options)) DrawWeights(camera, options);
+            if (_model == null) { }
+            else if (ShowsWeights(options)) DrawWeights(camera, options);
             else DrawModel(camera, options, false);
-            if (options.Wireframe)
+            if (options.Wireframe && _model != null)
             {
                 _graphics.RasterizerState = _wireframe;
                 DrawModel(camera, options, true);
@@ -614,6 +636,7 @@ namespace Engine.Renderer.Helper
             _surface?.Dispose();
             _lines?.Dispose();
             _wireframe?.Dispose();
+            DisposeReferences();
         }
     }
 }

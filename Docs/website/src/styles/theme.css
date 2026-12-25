@@ -2,7 +2,7 @@
  * Theme tokens.
  *
  * Theme-independent tokens (typography, radius) live on :root. Color tokens come
- * in two palettes — Dark and Light. Dark also lives on :root so the app is themed
+ * in two palettes, Light and Dark. Light also lives on :root so the app is themed
  * before JS runs (no flash), and each `[data-theme]` block overrides it.
  *
  * Switching theme = setting `data-theme="dark" | "light"` on <html> (see the
@@ -18,56 +18,61 @@
   --radius: 0.5rem;
 }
 
-/* The palette of the Anvil editor (Editor/Anvil/App.axaml). Dark is the editor itself. */
-:root, [data-theme='dark'] {
-  --background: #1b1b1b;
-  --chrome: #151515;
-  --foreground: #e8e8e8;
-  --card: #232323;
-  --primary: #3273eb;
-  --primary-hover: #4a85ee;
-  --primary-foreground: #ffffff;
-  --link: #7fb6fa;
-  --secondary: #2d2d2d;
-  --muted-foreground: #a6a6a6;
-  --accent: #2d2d2d;
-  --border: #313131;
-  --border-strong: #3b3b3b;
-  --input: #161616;
-  --ring: #5d9cf7;
-  --sidebar: var(--background);
-  --sidebar-border: var(--border);
-  --sidebar-accent: var(--secondary);
-  --tone-mesh: #a4abff;
-  --tone-script: #4ed18a;
-  --tone-light: #e0c34e;
-  color-scheme: dark;
+/* Pastels on a pale lilac page. The --pastel-* blocks always carry --on-pastel text, in both themes. */
+:root {
+  --font-sans: 'Aster Sans', 'Segoe UI', system-ui, sans-serif;
+  --font-serif: 'Aster Serif', Georgia, serif;
+  --pastel-lilac: #ddd2f4;
+  --pastel-peach: #fadbc8;
+  --pastel-mint: #cdead9;
+  --pastel-sky: #cde0f6;
+  --pastel-butter: #f8ecbc;
+  --on-pastel: #2b2340;
+  --on-pastel-muted: #564d6e;
 }
 
-/* The same accent on light greys. */
-[data-theme='light'] {
-  --background: #f5f5f5;
-  --chrome: #ffffff;
-  --foreground: #1b1b1b;
+:root, [data-theme='light'] {
+  --background: #faf7fd;
+  --chrome: #faf7fd;
+  --foreground: #2b2340;
   --card: #ffffff;
-  --primary: #1f62dc;
-  --primary-hover: #1452c4;
+  --primary: #2b2340;
+  --primary-hover: #463a66;
   --primary-foreground: #ffffff;
-  --link: #1452c4;
-  --secondary: #ebebeb;
-  --muted-foreground: #5c5c5c;
-  --accent: #e6e6e6;
-  --border: #dcdcdc;
-  --border-strong: #c6c6c6;
+  --link: #6546b0;
+  --secondary: #f0eaf8;
+  --muted-foreground: #645b7a;
+  --accent: #efe8f9;
+  --border: #e6deef;
+  --border-strong: #cfc3df;
   --input: #ffffff;
-  --ring: #1f62dc;
+  --ring: #7c5cd0;
   --sidebar: var(--background);
   --sidebar-border: var(--border);
   --sidebar-accent: var(--secondary);
-  --tone-mesh: #4a50b8;
-  --tone-script: #187a47;
-  --tone-light: #86700a;
   color-scheme: light;
+}
+
+[data-theme='dark'] {
+  --background: #1f1a2b;
+  --chrome: #1f1a2b;
+  --foreground: #f3eefb;
+  --card: #2a2339;
+  --primary: #ddd2f4;
+  --primary-hover: #ede6fb;
+  --primary-foreground: #2b2340;
+  --link: #cbb8f5;
+  --secondary: #322a44;
+  --muted-foreground: #b5abc9;
+  --accent: #342b47;
+  --border: #3a314e;
+  --border-strong: #53476d;
+  --input: #18141f;
+  --ring: #cbb8f5;
+  --sidebar: var(--background);
+  --sidebar-border: var(--border);
+  --sidebar-accent: var(--secondary);
+  color-scheme: dark;
 }
 
 /*
@@ -111,7 +116,7 @@
 
   body {
     @apply bg-background text-foreground;
-    font-family: Inter, 'Segoe UI', system-ui, sans-serif;
+    font-family: var(--font-sans);
     /* Animate palette swaps for a smooth transition between themes */
     transition: background-color 0.3s ease, color 0.3s ease;
   }

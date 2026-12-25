@@ -44,18 +44,15 @@ are drawn from the weapon models, so run the icon script after changing one.
 
 ```
 python Tools/Scripts/generate_punch_dungeon_scene.py --bot city run.obsc --quit
-Engine.exe --scene <full path>/run.obsc --play --shot end.png --frames 60000
+Engine.exe --scene <full path>/run.obsc --play --until-done --shot end.png --seed 2
 dotnet run --project Tests/Components/Components.csproj -- --dungeon
 ```
 
-The bot logs `BOT PASS` or `BOT FAIL` in `%LOCALAPPDATA%\Anvil\Logs\anvil-bridge.log`. Other rooms:
+The run ends with `RESULT PASS` or `RESULT FAIL` and the matching exit code (`Command_Line.md`); another `--seed`
+gives other loot. Other rooms:
 `--bot market|bridge|plaza|hall|tower|bank`.
 
 ## Recording a clip
 
-`Engine.exe --scene <scene> --play --record out.raw --record-from 3 --record-seconds 10` writes raw RGBA frames at
-30 a second, without sound. Turn them into a video with ffmpeg:
-
-```
-ffmpeg -f rawvideo -pix_fmt rgba -s 1280x720 -r 30 -i out.raw -c:v libx264 -pix_fmt yuv420p -movflags +faststart out.mp4
-```
+`Engine.exe --scene <scene> --play --record out.mp4 --record-from 3 --record-seconds 10` (`Command_Line.md`, needs
+ffmpeg).

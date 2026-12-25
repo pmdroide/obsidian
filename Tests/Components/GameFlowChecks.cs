@@ -111,9 +111,9 @@ internal static class GameFlowChecks
             Check(logic.ActiveScene.Name == "GodRayTest" && logic.PlayMode.Mode == GameMode.Play &&
                   GameFlow.ActiveSceneIndex == godRays && GameFlow.ActiveSceneName == "GodRayTest",
                 "the queued scene loads and keeps playing");
-            Check(GameFlow.LoadScene("AutoExposureTest"), "scenes load by name as well");
+            Check(GameFlow.LoadScene("AnimationTest"), "scenes load by name as well");
             ApplyPending(logic);
-            Check(logic.ActiveScene.Name == "AutoExposureTest" && logic.PlayMode.Mode == GameMode.Play && stopped == 0,
+            Check(logic.ActiveScene.Name == "AnimationTest" && logic.PlayMode.Mode == GameMode.Play && stopped == 0,
                 "switching again stays in the same Play session");
             Check(!GameFlow.LoadScene(99) && !GameFlow.LoadScene("NoSuchScene"), "unknown scenes are refused");
 

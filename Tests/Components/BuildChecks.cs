@@ -61,6 +61,7 @@ internal static class BuildChecks
             "the build ships the scene list, game settings, scenes and built content");
         Check(Directory.Exists(Path.Combine(output, "libvlc", "win-x64")) && !Directory.Exists(Path.Combine(output, "libvlc", "win-x86")) &&
               !Directory.Exists(Path.Combine(output, "de")), "the x64 build leaves out LibVLC's x86 natives and translated resources");
+        Check(File.Exists(Path.Combine(output, "SDL2.dll")), "the build ships SDL2.dll for controllers");
         Directory.Delete(output, true);
     }
 

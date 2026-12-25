@@ -186,3 +186,7 @@ to animate them.
   picked in the viewport; select them in the Hierarchy.
 
 Checks: `AnimationChecks` in `Tests/Components`. The real-asset and rendering checks need `--graphics`.
+
+## Start time and posing by script
+
+The Animator's **Start at** (`StartTime`, seconds) begins the Start Action part-way in, so copies of a model do not move in step. A `BonePose` turn is in the bone's own space, before the clip; to point a bone use `BonePose.Aim` (`Script_Behaviours.md`).

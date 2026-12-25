@@ -14,6 +14,10 @@ namespace Engine.Recources.ModelGeneration
     {
         /// <summary>Empty for a model without a rig.</summary>
         public IReadOnlyList<ModelBoneReport> Bones { get; init; } = System.Array.Empty<ModelBoneReport>();
+
+        /// <summary>For editing points in the 3D view; not part of the report's text.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public IReadOnlyDictionary<string, PartPlace> Places { get; init; } = new Dictionary<string, PartPlace>();
     }
 
     /// <summary>A bone in built space, and how many vertices it moves more than any other bone does.</summary>
@@ -30,6 +34,8 @@ namespace Engine.Recources.ModelGeneration
         public readonly Dictionary<string, Vector3> ResolvedPositions = new Dictionary<string, Vector3>();
         /// <summary>Where the painted parts sit in the texture, or null when nothing is painted.</summary>
         public PaintLayout Paint;
+        /// <summary>Each drawn part's first copy, before the pivot is applied.</summary>
+        public readonly Dictionary<string, PartPlace> Places = new Dictionary<string, PartPlace>(StringComparer.Ordinal);
         /// <summary>The offset the pivot added to every part.</summary>
         public Vector3 PivotOffset;
         /// <summary>For a .rig: how the imported meshes were turned, so their tangents can follow.</summary>
@@ -79,6 +85,8 @@ namespace Engine.Recources.ModelGeneration
                 Meshes.Select(m => m.Material).Distinct().ToList(), OpenEdges, Errors, Warnings)
             {
                 Bones = BoneReports(),
+                Places = Places.ToDictionary(p => p.Key,
+                    p => p.Value with { World = p.Value.World * Matrix.CreateTranslation(PivotOffset) }),
             };
         }
 
@@ -312,6 +320,7 @@ namespace Engine.Recources.ModelGeneration
                         GenMesh mesh = shape.Finish(part.Scale, place, smooth, uvScale, part.SmoothAngle == null);
                         if (part.Skin != null && mesh.Imported?.Weights != null) mesh.Skin = Sided(part.Skin, swapped);
                         mesh.Painted = painted;
+                        Result.Places.TryAdd(part.Name, new PartPlace(Matrix.CreateScale(part.Scale) * place, part));
                         mesh.Part = part.Name + copySuffix;
                         mesh.Material = part.Material;
                         mesh.Bones = Sided(bones, swapped);

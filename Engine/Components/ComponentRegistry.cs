@@ -35,6 +35,7 @@ public static class ComponentRegistry
         Register<RagdollComponent>(RagdollComponent.TypeId, "Ragdoll");
         Register<IkComponent>(IkComponent.TypeId, "Inverse Kinematics");
         Register<InteractableComponent>(InteractableComponent.TypeId, "Interactable");
+        Register<CharacterControllerComponent>(CharacterControllerComponent.TypeId, "Character Controller");
         Register<ClothComponent>(ClothComponent.TypeId, "Cloth");
         Register<NpcComponent>(NpcComponent.TypeId, "NPC");
         Register<LodComponent>(LodComponent.TypeId, "LOD");

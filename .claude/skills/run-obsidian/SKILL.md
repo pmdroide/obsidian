@@ -68,6 +68,11 @@ Start-Sleep 5
 
 `key` takes any `System.Windows.Forms.Keys` name (`Enter`, `Escape`, `Space`, `W`, `F1`...). The game boots scene 0 of `Engine\Content\System\SceneList.json` (MainMenu) after the videos of `IntroVideos.json`.
 
+## Run a scene and get pass or fail
+
+`Engine.exe --scene <file> --play --until-done --shot out.png` (or `--seconds 10` instead of `--until-done`) prints the
+log and ends with `RESULT PASS|FAIL|TIMEOUT` and exit code 0, 1 or 2. See `Docs/markdown/Command_Line.md`.
+
 ## Direct invocation (no window)
 
 Most engine and editor logic (bridge, components, view models, render features) is covered by the framework-free check app. It drives `EditorBridge` and Anvil view models directly:
@@ -85,7 +90,7 @@ Other groups: `--destruction --graphics`, `--modelgen --graphics` (includes FBX 
 - **A button whose content is icon + text has no UIA name** unless it sets `AutomationProperties.Name`. The inner `Text` element is still found, and `click` uses the first exact name match. The Pipeline button now has a name.
 - **Walking the UIA tree is slow, and every element shows up many times** (Avalonia exposes duplicates). `find` de-duplicates but takes about 13 s. `click` and `launch` use a name-filtered query, which takes about 1 s. Never poll `find` in a loop.
 - **The Anvil window appears before the editor is usable.** `launch` waits for the `Pipeline` toolbar element, then 3 s more. The console reads "Anvil ready — waiting for engine bridge" while the engine boots.
-- **`shot` copies the screen, not the window.** Toasts and overlapping windows end up in the image: a Discord notification appeared in one. The standalone Engine window's rect also includes about 8 px of Windows' invisible resize border, so the edges show what is behind it. Keep the window unobscured, and don't commit shots.
+- **`shot` takes the window alone** (`PrintWindow`), without taking focus. Only if the window does not draw itself does it copy the screen, and then only when the window is in front. **Clicks and keys are refused** unless the window is in front. Don't commit shots.
 - **Timing the intro skips matters.** An extra Enter after the menu is up goes through "PRESS ANY BUTTON", and the next one activates **Play**, which loads GodRayTest. Two Enters about 1.5 s apart right after `launch` stop at the menu.
 - **`CloseMainWindow` may not close Anvil.** One Anvil kept running after a close request. `quit` waits 5 s, then kills the process and says so. Check with `Get-Process Anvil` before `launch`: `launch` reuses a running instance.
 - **Creating content from the UI writes to the source tree.** For example, Render Pipeline > + New writes `Engine\Content\RenderFeatures\*.fx`/`.xnb` and `Engine\Content\System\RenderFeatures.json`. Delete them from the UI (Delete Feature sends files to the Recycle Bin) and remove the leftover JSON and folder after a test.

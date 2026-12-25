@@ -19,8 +19,15 @@ namespace Anvil.Views;
 
 public partial class MainWindow : Window
 {
+    private bool _uiEditsAnswered;
+
     protected override void OnClosing(WindowClosingEventArgs e)
     {
+        if (!e.Cancel && !_uiEditsAnswered && DataContext is MainWindowViewModel editing && editing.UiEditor.Unsaved.Any())
+        {
+            e.Cancel = true;
+            _ = AskAboutUiEditsAsync(editing);
+        }
         base.OnClosing(e);
         if (!e.Cancel && DataContext is MainWindowViewModel vm) vm.Mcp.BeginShutdown();
     }
@@ -479,6 +486,11 @@ public partial class MainWindow : Window
     private void ScriptAsset_DragOver(object? sender, DragEventArgs e) =>
         ReferenceDragOver(sender, e, ScriptBehaviourComponentViewModel.ScriptFromAsset(e.DataTransfer.TryGetValue(ScriptAssetFormat)) != null);
 
+    private void ScriptUi_Click(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainWindowViewModel vm && (sender as Control)?.DataContext is string key) vm.OpenUiDocument(key);
+    }
+
     private void ScriptAsset_Drop(object? sender, DragEventArgs e)
     {
         (sender as ReferenceSlot)?.SetDropTarget(false);
@@ -577,6 +589,11 @@ public partial class MainWindow : Window
 
     // Delete from the Assets panel (context-menu "Delete"). Confirms first because this
     // removes files from disk and their Content.mgcb entries.
+    private void AssetOpenAsText_Click(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainWindowViewModel vm) vm.OpenInTextEditor((sender as Control)?.DataContext as AssetNode);
+    }
+
     private void AssetOpenInModelEditor_Click(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not MainWindowViewModel vm) return;
@@ -635,13 +652,58 @@ public partial class MainWindow : Window
         if (await ConfirmAsync(message)) vm.DeleteAssetFromDisk(node);
     }
 
+    // Unsaved UI documents are never dropped without asking.
+    private async System.Threading.Tasks.Task AskAboutUiEditsAsync(MainWindowViewModel vm)
+    {
+        string? answer = null;
+        var dialog = new Window
+        {
+            Title = "Unsaved UI documents",
+            Width = 420,
+            SizeToContent = SizeToContent.Height,
+            CanResize = false,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+        };
+        var buttons = new StackPanel
+        {
+            Orientation = Avalonia.Layout.Orientation.Horizontal,
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
+            Spacing = 8,
+        };
+        foreach (string choice in new[] { "Cancel", "Discard", "Save" })
+        {
+            var button = new Button { Content = choice, MinWidth = 80, IsDefault = choice == "Save", IsCancel = choice == "Cancel" };
+            button.Click += (_, _) => { answer = choice; dialog.Close(); };
+            buttons.Children.Add(button);
+        }
+        dialog.Content = new StackPanel
+        {
+            Margin = new Thickness(18),
+            Spacing = 16,
+            Children =
+            {
+                new TextBlock { Text = "Save the changes to " + string.Join(", ", vm.UiEditor.Unsaved) + "?",
+                    TextWrapping = Avalonia.Media.TextWrapping.Wrap },
+                buttons,
+            },
+        };
+        await dialog.ShowDialog(this);
+        if (answer == "Save" && !vm.UiEditor.SaveAll()) return;
+        if (answer == "Discard") vm.UiEditor.DiscardAll();
+        if (answer is "Save" or "Discard")
+        {
+            _uiEditsAnswered = true;
+            Close();
+        }
+    }
+
     // Minimal modal yes/no dialog (Avalonia has no built-in MessageBox).
-    private async System.Threading.Tasks.Task<bool> ConfirmAsync(string message)
+    private async System.Threading.Tasks.Task<bool> ConfirmAsync(string message, string title = "Confirm delete", string confirm = "Delete")
     {
         var result = false;
         var dialog = new Window
         {
-            Title = "Confirm delete",
+            Title = title,
             Width = 380,
             SizeToContent = SizeToContent.Height,
             CanResize = false,
@@ -650,7 +712,7 @@ public partial class MainWindow : Window
 
         var cancel = new Button { Content = "Cancel", MinWidth = 80 };
         cancel.Click += (_, _) => dialog.Close();
-        var delete = new Button { Content = "Delete", MinWidth = 80, IsDefault = true };
+        var delete = new Button { Content = confirm, MinWidth = 80, IsDefault = true };
         delete.Click += (_, _) => { result = true; dialog.Close(); };
 
         dialog.Content = new StackPanel
@@ -717,7 +779,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private void AssetsTree_DoubleTapped(object? sender, TappedEventArgs e)
+    private async void AssetsTree_DoubleTapped(object? sender, TappedEventArgs e)
     {
         // Reliable, drag-free path to add a mesh to the scene: double-click it.
         // Scenes open in the viewport, cutscenes in the Cutscenes panel; text assets (shaders, UI XML/CSS) open in an external editor.
@@ -743,7 +805,15 @@ public partial class MainWindow : Window
             e.Handled = true;
             return;
         }
-        if (vm.OpenSceneAsset(node) || vm.OpenCutsceneAsset(node) || vm.OpenInTextEditor(node))
+        if (vm.UnpairedUiAsset(node) is { } unpaired)
+        {
+            e.Handled = true;
+            if (await ConfirmAsync($"{unpaired} has no XML and CSS pair. Create the missing file so it can open in the UI Editor?",
+                    "Create UI file", "Create"))
+                vm.CreateUiPair(unpaired);
+            return;
+        }
+        if (vm.OpenSceneAsset(node) || vm.OpenCutsceneAsset(node) || vm.OpenUiAsset(node) || vm.OpenInTextEditor(node))
             e.Handled = true;
     }
 

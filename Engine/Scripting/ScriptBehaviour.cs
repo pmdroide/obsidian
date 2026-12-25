@@ -282,6 +282,22 @@ public abstract partial class ScriptBehaviour
         return scene != null && scene.Raycast(origin, direction, maxDistance, out hit, GameObject, includeTriggers);
     }
 
+    /// <summary>A ray that passes through <paramref name="ignore"/> in place of this gameobject.</summary>
+    public bool Raycast(Vector3 origin, Vector3 direction, float maxDistance, out RaycastHit hit, BasicEntity ignore, bool includeTriggers = false)
+    {
+        hit = default;
+        return PhysicsScene?.Raycast(origin, direction, maxDistance, out hit, ignore, includeTriggers) == true;
+    }
+
+    /// <summary><see cref="RaycastBodyParts(Vector3, Vector3, float, out RaycastHit, bool)"/> passing through
+    /// <paramref name="ignore"/> in place of this gameobject.</summary>
+    public bool RaycastBodyParts(Vector3 origin, Vector3 direction, float maxDistance, out RaycastHit hit, BasicEntity ignore,
+        bool includeTriggers = false)
+    {
+        hit = default;
+        return PhysicsScene?.RaycastBodyParts(origin, direction, maxDistance, out hit, ignore, includeTriggers) == true;
+    }
+
     /// <summary>
     /// Like <see cref="Raycast(Vector3, Vector3, float, out RaycastHit, bool)"/> but characters with a live Ragdoll are
     /// hit part by part (<see cref="RaycastHit.RagdollPart"/> / <see cref="RaycastHit.BodyPart"/>): their own capsule

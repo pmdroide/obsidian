@@ -580,6 +580,7 @@ public partial class ModelEditorViewModel : ViewModelBase
         FlatTexture = PaintMode && FlatTexture,
         WeightBone = RigMode && ShowWeights ? SelectedBone ?? "" : null,
         Brightness = RigMode ? 0.75f : 1,
+        References = References(),
     });
 
     partial void OnWireframeChanged(bool value) => PushOptions();

@@ -27,6 +27,11 @@ namespace Engine.Editor
         public global::Engine.InputDevices.InputDeviceSnapshot InputDevices => _inputDevices?.Snapshot ??
             global::Engine.InputDevices.InputDeviceSnapshot.Waiting;
         internal void BindInputDevices(global::Engine.InputDevices.InputDeviceMonitor inputDevices) => _inputDevices = inputDevices;
+
+        private volatile global::Engine.InputDevices.GamePadService _gamePads;
+        public System.Collections.Generic.IReadOnlyList<global::Engine.InputDevices.PadSnapshot> GamePads =>
+            _gamePads?.Snapshot ?? System.Array.Empty<global::Engine.InputDevices.PadSnapshot>();
+        internal void BindGamePads(global::Engine.InputDevices.GamePadService gamePads) => _gamePads = gamePads;
         private Steam.SteamService _steam;
         public Steam.SteamConnectionStatus SteamStatus => _steam?.Status ??
             Steam.SteamConnectionStatus.Disconnected("Waiting for the engine Steam service.");
@@ -170,6 +175,7 @@ namespace Engine.Editor
                 RecentLogs.Enqueue(entry);
                 if (RecentLogs.Count > LogCapacity) RecentLogs.Dequeue();
                 string line = $"[{entry.Timestamp:HH:mm:ss.fff}] {entry.Message}{Environment.NewLine}";
+                Logic.CommandLine.Echo(entry.Message);
                 System.Diagnostics.Debug.WriteLine(line);
                 try
                 {
@@ -1255,7 +1261,11 @@ namespace Engine.Editor
                     isEnabled: true,
                     light: null,
                     material: null,
-                    components: _scene.ActiveScene?.MainCamera?.Components.Select(ComponentRegistry.Capture).ToArray()));
+                    components: _scene.ActiveScene?.MainCamera?.Components.Select(ComponentRegistry.Capture).ToArray())
+                {
+                    CameraForward = _scene.Camera.Forward,
+                    CameraFieldOfView = _scene.Camera.FieldOfView,
+                });
             }
 
             for (int i = 0; i < _scene.BasicEntities.Count; i++)

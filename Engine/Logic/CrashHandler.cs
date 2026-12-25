@@ -51,6 +51,9 @@ namespace Engine.Logic
 
         public static string AppName => _appName;
 
+        /// <summary>False for runs nobody watches: the crash report is still written.</summary>
+        public static bool ShowDialogs { set => _showDialog &= value; }
+
         /// <summary>
         /// Hooks the global exception events. Call first thing in Main, before any window exists
         /// (the WinForms exception mode can only be set before the first control is created).

@@ -90,10 +90,10 @@ namespace Engine
             //works fine without an attached editor — the bridge just sits idle.
             _bridge = new EditorBridge();
             _bridge.BindSteam(_steam);
-            _inputDevices = new global::Engine.InputDevices.InputDeviceMonitor();
+            _inputDevices = new global::Engine.InputDevices.InputDeviceMonitor(() => GameInput.GamePads);
             _bridge.BindInputDevices(_inputDevices);
 
-            if (LookDevCapture.Benchmarking)
+            if (LookDevCapture.FixedStep)
             {
                 //MonoGame sleeps 20 ms every frame while the window isn't active
                 InactiveSleepTime = TimeSpan.Zero;
@@ -130,7 +130,7 @@ namespace Engine
             Window.ClientSizeChanged += ClientChangedWindowSize;
 
             //Update framerate etc. when not the active window
-            if (!LookDevCapture.Benchmarking) GameInput.WindowActive = () => IsActive;
+            if (!LookDevCapture.FixedStep) GameInput.WindowActive = () => IsActive;
             GameInput.SetCursorVisible = visible => IsMouseVisible = visible;
             Activated += IsActivated;
             Deactivated += IsDeactivated;
@@ -147,7 +147,7 @@ namespace Engine
             //Standalone window/display settings come from Content/System/GameInfo.json (edited in
             //Anvil > Game Settings). Skipped when hosted: Anvil owns the embedded viewport's size.
             _bridge.PublishSnapshots = _bridge.IsHostedByEditor;
-            if (!_bridge.IsHostedByEditor && !ModelCommand.Active)
+            if (!_bridge.IsHostedByEditor && !ModelCommand.Active && !MapCommand.Active)
                 ApplyGameInfo();
 
             //Look-dev capture (--scene/--shot): fixed size, no overlays
@@ -231,7 +231,7 @@ namespace Engine
             FrameProfiler.Enabled = GameSettings.d_profiler || LookDevCapture.Benchmarking;
             FrameProfiler.BeginFrame();
             using var updateScope = FrameProfiler.Cpu("Update");
-            if (LookDevCapture.Benchmarking)
+            if (LookDevCapture.FixedStep)
             {
                 _benchTime.TotalGameTime += _benchTime.ElapsedGameTime;
                 gameTime = _benchTime;
@@ -244,8 +244,16 @@ namespace Engine
                 Exit();
                 return;
             }
+            // Engine.exe --map: check, draw or edit a map, then quit.
+            if (MapCommand.Active)
+            {
+                MapCommand.Run(GraphicsDevice, Content);
+                Exit();
+                return;
+            }
 
             _steam.Update();
+            PollGamePads();
             _inputDevices.Update(gameTime.ElapsedGameTime);
             //Apply any pending window resize here, on the game thread but OUTSIDE the
             //WinForms WndProc/OnResize callstack. Resetting the swap chain from inside
@@ -296,7 +304,7 @@ namespace Engine
             CheckFPSLimitChange();
 
             using (FrameProfiler.Gpu("Draw"))
-                _screenManager.Draw(LookDevCapture.Benchmarking ? _benchTime : gameTime);
+                _screenManager.Draw(LookDevCapture.FixedStep ? _benchTime : gameTime);
 
             //GraphicsDevice.Clear(Color.CornflowerBlue);
 
@@ -322,9 +330,39 @@ namespace Engine
                 {
                     if (global::Engine.Steam.SteamService.Current == _steam) global::Engine.Steam.SteamService.Current = null;
                     _steam?.Dispose();
+                    if (GameInput.GamePads == _gamePads) { GameInput.GamePads = null; GameInput.HostActive = null; }
+                    _gamePads?.Dispose();
                 }
             }
             finally { base.Dispose(disposing); }
+        }
+
+        private global::Engine.InputDevices.GamePadService _gamePads;
+
+        // Before the focus gate in Update, so controllers are still found while in the background.
+        private void PollGamePads()
+        {
+            if (_gamePads == null)
+            {
+                _gamePads = global::Engine.InputDevices.GamePadService.Create();
+                GameInput.GamePads = _gamePads;
+                // Inside Anvil the game window never has focus of its own: any Anvil window in front counts.
+                GameInput.HostActive = () => !_bridge.IsHostedByEditor || OwnProcessInFront();
+                _bridge.BindGamePads(_gamePads);
+                if (_gamePads.Error.Length > 0) Console.WriteLine("Controllers: " + _gamePads.Error);
+            }
+            _gamePads.Poll();
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern IntPtr GetForegroundWindow();
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
+
+        private static bool OwnProcessInFront()
+        {
+            GetWindowThreadProcessId(GetForegroundWindow(), out uint process);
+            return process == (uint)Environment.ProcessId;
         }
 
         private void CheckFPSLimitChange()

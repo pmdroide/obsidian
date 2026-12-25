@@ -132,13 +132,21 @@ namespace Engine.Recources.ModelGeneration
             foreach (PartSpec part in parts)
             {
                 reader.Id = part.Name;
-                if (part.Bones != null && !rigged) reader.Error(part.Path + ".bones", "the model has no rig; add bones first");
+                if (part.Bones != null && !rigged)
+                {
+                    reader.Warn(part.Path + ".bones", "the model has no rig yet, so this is ignored; add bones first");
+                    part.Bones = null;
+                }
                 else if (part.Bones != null)
                     for (int i = 0; i < part.Bones.Count; i++)
                         if (!bones.Contains(part.Bones[i]))
                             reader.Error(part.Path + ".bones[" + i + "]", "no bone named '" + part.Bones[i] + "'" +
                                 SpecReader.DidYouMean(part.Bones[i], bones));
-                if (part.Skin != null && !rigged) reader.Error(part.Path + ".skin", "the model has no rig; add bones first");
+                if (part.Skin != null && !rigged)
+                {
+                    reader.Warn(part.Path + ".skin", "the model has no rig yet, so this is ignored; add bones first");
+                    part.Skin = null;
+                }
                 else if (part.Skin != null)
                     for (int i = 0; i < part.Skin.Count; i++)
                         if (part.Skin[i].Length > 0 && !bones.Contains(part.Skin[i]))
@@ -210,6 +218,7 @@ namespace Engine.Recources.ModelGeneration
                 reader.Error(path + ".color", "must look like \"#8A5A32\"");
             material.Roughness = reader.Number(element, "roughness", path, 0.6f, 0, 1);
             material.Metallic = reader.Number(element, "metallic", path, 0, 0, 1);
+            if (extraFields.Contains("emissive")) material.Emissive = reader.Number(element, "emissive", path, 0, 0, 8);
             material.Mat = reader.Text(element, "mat", path, null);
             if (material.Mat != null && !IsContentRelative(material.Mat))
             {
@@ -405,8 +414,9 @@ namespace Engine.Recources.ModelGeneration
                     part.Bevel = reader.Number(item, "bevel", path, 0, 0, 1000);
                     if (part.Bevel > 0 && part.Bevel * 2 >= Math.Min(part.Size.X, Math.Min(part.Size.Y, part.Size.Z)))
                     {
-                        reader.Error(path + ".bevel", "must be less than half of the smallest size");
-                        part.Bevel = 0;
+                        part.Bevel = 0.49f * Math.Min(part.Size.X, Math.Min(part.Size.Y, part.Size.Z));
+                        reader.Warn(path + ".bevel", "must be less than half of the smallest size; cut to " +
+                            part.Bevel.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture));
                     }
                     break;
                 case "plane":
@@ -525,8 +535,9 @@ namespace Engine.Recources.ModelGeneration
             part.Bevel = reader.Number(item, "bevel", path, 0, 0, 1000);
             if (part.Bevel > 0 && part.Bevel * 2 >= part.Depth)
             {
-                reader.Error(path + ".bevel", "must be less than half of the depth");
-                part.Bevel = 0;
+                part.Bevel = 0.49f * part.Depth;
+                reader.Warn(path + ".bevel", "must be less than half of the depth; cut to " +
+                    part.Bevel.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture));
             }
             if (SpecReader.TryGet(item, "outline", out JsonElement outline))
                 part.Outline = reader.Points2(outline, path + ".outline", 3, 1024);

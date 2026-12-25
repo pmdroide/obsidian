@@ -58,9 +58,15 @@ def script(script_id, seed, fields=None):
     return comp("script-behaviour", {"ScriptId": script_id, "Enabled": True, "Fields": fields or {}}, seed + script_id)
 
 
+def character_controller(seed):
+    """Contacts cannot throw the body into the air."""
+    return comp("character-controller", {"Enabled": True, "MaxContactRise": 1.0, "GroundProbe": 0.15}, seed)
+
+
 def player(start):
     return entity("Player", "Capsule", start, components=[
         comp("physics", physics("Dynamic", 80.0, True), "player"),
+        character_controller("player"),
         script("dungeon-player", "player"),
         script("dungeon-weapon", "player"),
         script("pause-menu", "player"),

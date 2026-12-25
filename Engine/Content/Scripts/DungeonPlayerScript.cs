@@ -36,7 +36,7 @@ public sealed class DungeonPlayerScript : ScriptBehaviour
     private const float HalfHeight = 1f, FootProbe = 0.3f;
     private const float DashDistance = 4f, DashSeconds = 0.22f, DashCooldown = 1.2f;
     private const float PotionHeal = 60f, PotionCooldown = 20f;
-    private const float FallDamage = 25f, FallDepth = -6f, LaunchHeight = 2.6f;
+    private const float FallDamage = 25f, FallDepth = -6f;
     private const float ChestHeight = 0.25f, AimPlane = 1.1f;
     private static readonly Vector3 CameraOffset = new(0f, -9.5f, 11.5f);
     private const string Hero = "GameObjects/Models/dg_hero/dg_hero";
@@ -169,7 +169,6 @@ public sealed class DungeonPlayerScript : ScriptBehaviour
                 PlaySound("Audio/Dungeon/potion.wav", 0.8f);
             }
         }
-        CheckLaunched();
         CheckFall();
         CheckBuried(dt);
         PlaceHero(intent, dt);
@@ -298,17 +297,6 @@ public sealed class DungeonPlayerScript : ScriptBehaviour
         _safeTimer = 0.5f;
         _olderSafe = _safe;
         _safe = Position;
-    }
-
-    // Nobody jumps in this game, so upward speed only comes from being squeezed between a body and a wall; and there
-    // is nothing to stand on up high.
-    private void CheckLaunched()
-    {
-        if (Velocity.Z > 1f) Velocity = new Vector3(Velocity.X, Velocity.Y, 1f);
-        if (Position.Z <= LaunchHeight) return;
-        Velocity = Vector3.Zero;
-        Position = _olderSafe;
-        _dashTimer = 0f;
     }
 
     private void CheckFall()

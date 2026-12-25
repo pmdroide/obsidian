@@ -355,3 +355,16 @@ For richer commands, extend `UseConsoleCommand()` in `DebugScreen`.
 [EditorLogic.cs](../Engine/Logic/EditorLogic.cs) ·
 [MainSceneLogic.cs](../Engine/Logic/MainSceneLogic.cs) ·
 [DebugScreen.cs](../Engine/Logic/DebugScreen.cs)
+
+---
+
+## 10. Controllers
+
+`Engine/InputDevices/GamePadService.cs` is the only reader. `Engine.Update` polls it once per frame, also in the
+background; it reads with SDL2 (`Sdl/SdlGamePadSource.cs`: Xbox, PlayStation, Switch Pro and many generic pads) and
+falls back to XInput (Xbox-compatible only) when `SDL2.dll` can't load. It publishes immutable `PadSnapshot`s,
+gives pads the player slots 0..3 and turns them into MonoGame's `GamePadState` with MonoGame's own dead zones.
+`GameInput`, the Window > Input panel (`IEditorBridge.InputDevices`) and Input Actions' Listen
+(`IEditorBridge.GamePads`) all read it; don't call `GamePad.GetState`. In Anvil the pads read as untouched while
+another program is in front. `Tests/Components/InputDeviceChecks.cs` covers it with pads that only exist there;
+`-- --input-native` lists the real ones.

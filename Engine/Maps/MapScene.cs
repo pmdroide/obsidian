@@ -122,7 +122,9 @@ namespace Engine.Maps
 
         private static string Describe(ModelMaterialSpec spec) =>
             spec.Color.PackedValue + "," + spec.Roughness.ToString("R", CultureInfo.InvariantCulture) + "," +
-            spec.Metallic.ToString("R", CultureInfo.InvariantCulture) + "," + spec.Mat;
+            spec.Metallic.ToString("R", CultureInfo.InvariantCulture) + "," + spec.Mat +
+            // Only when set, so maps without it keep their model keys.
+            (spec.Emissive > 0 ? "," + spec.Emissive.ToString("R", CultureInfo.InvariantCulture) : "");
 
         private static string MeshText(GenMesh mesh)
         {
@@ -328,7 +330,7 @@ namespace Engine.Maps
 
             changed += SyncLights(scene, map);
             scene.MapObjects = Entries(map);
-            MapSpawn player = map.Spawns.FirstOrDefault(s => s.Kind == "player");
+            MapSpawn player = map.Spawns.FirstOrDefault(s => s.Kind == "player" && s.Camera);
             string camera = player == null ? null : player.Position + player.Facing;
             if (camera != null && camera != scene.MapSpawn)
             {

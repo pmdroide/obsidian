@@ -19,29 +19,51 @@ using Microsoft.Xna.Framework.Input;
 using GameComponent = Engine.Components.GameComponent;
 
 // Integration checks without a graphics device or a test-framework dependency.
-if (args.Contains("--map"))
+string[] flags =
 {
-    // Compile errors and playability issues of one .omap, as maps_check reports them.
-    var map = Engine.Maps.MapCompiler.Compile(File.ReadAllText(args[Array.IndexOf(args, "--map") + 1]));
-    foreach (var issue in Engine.Maps.MapCheck.Run(map))
-        Console.WriteLine($"{issue.Severity} {issue.Id} {issue.Position}: {issue.Message} {issue.Suggestion}");
-    Console.WriteLine("Map checked.");
+    "--maps", "--dungeon", "--networking", "--destruction", "--modelgen", "--mcp", "--audio-checks",
+    "--cutscenes", "--profiler", "--liquid", "--forward-graphics", "--graphics", "--audio", "--input-native",
+    "--steam-native", "--build", "--ui",
+};
+if (args.FirstOrDefault(a => a.StartsWith("--") && !flags.Contains(a)) is { } unknown)
+{
+    Console.WriteLine($"Unknown flag '{unknown}'. Known: {string.Join(" ", flags)}");
+    Environment.ExitCode = 1;
+    return;
+}
+bool gpu = args.Contains("--graphics");
+void Ran(string name, bool graphics = false) => Console.WriteLine($"Ran: {name}{(graphics ? $", {name} graphics" : "")}");
+if (args.Contains("--ui"))
+{
+    UiEditorChecks.Run();
+    if (gpu) MaterialGraphicsChecks.Run(uiOnly: true);
+    Ran("ui", gpu);
+    return;
+}
+if (args.Contains("--maps"))
+{
+    MapChecks.Run();
+    if (gpu) MaterialGraphicsChecks.Run(mapsOnly: true);
+    Ran("maps", gpu);
     return;
 }
 if (args.Contains("--dungeon"))
 {
     DungeonItemChecks.Run();
+    Ran("dungeon");
     return;
 }
 if (args.Contains("--networking"))
 {
     NetworkingChecks.Run();
+    Ran("networking");
     return;
 }
 if (args.Contains("--destruction"))
 {
     DestructionChecks.Run();
-    if (args.Contains("--graphics")) MaterialGraphicsChecks.Run(destructionOnly: true);
+    if (gpu) MaterialGraphicsChecks.Run(destructionOnly: true);
+    Ran("destruction", gpu);
     return;
 }
 if (args.Contains("--modelgen"))
@@ -49,38 +71,45 @@ if (args.Contains("--modelgen"))
     ModelGenChecks.Run();
     PaintChecks.Run(); RigChecks.Run(); FbxChecks.Run(); IkChecks.Run();
     SpecDocumentChecks.Run(); MapChecks.Run();
-    if (args.Contains("--graphics")) MaterialGraphicsChecks.Run(modelGenOnly: true);
+    if (gpu) MaterialGraphicsChecks.Run(modelGenOnly: true);
     Console.WriteLine("ModelGen checks passed.");
+    Ran("modelgen", gpu);
     return;
 }
 if (args.Contains("--mcp"))
 {
     McpChecks.Run();
+    Ran("mcp");
     return;
 }
 if (args.Contains("--audio-checks"))
 {
     AudioChecks.Run();
+    Ran("audio-checks");
     return;
 }
 if (args.Contains("--cutscenes"))
 {
     CutsceneChecks.Run();
+    Ran("cutscenes");
     return;
 }
 if (args.Contains("--profiler"))
 {
     FrameProfilerChecks.Run();
+    Ran("profiler");
     return;
 }
 if (args.Contains("--liquid"))
 {
     LiquidChecks.Run();
+    Ran("liquid");
     return;
 }
 if (args.Contains("--forward-graphics"))
 {
     MaterialGraphicsChecks.Run(forwardOnly: true);
+    Ran("forward graphics");
     return;
 }
 
@@ -150,7 +179,7 @@ mainVm.OpenWorkspaceTabCommand.Execute("Environment");
 Check(mainVm.IsWorkspaceEnvironmentView && ReferenceEquals(mainVm.Environment, environmentEditor),
     "reopening a closed panel preserves its editor state");
 mainVm.CloseWorkspaceTabCommand.Execute(mainVm.SelectedWorkspaceTab);
-Check(mainVm.IsWorkspaceMapEditorView, "closing the last selected tab selects its left neighbor");
+Check(mainVm.IsWorkspaceUiEditorView, "closing the last selected tab selects its left neighbor");
 mainVm.OpenWorkspaceTabCommand.Execute("Engine");
 var nextTab = mainVm.WorkspaceTabs[1];
 mainVm.CloseWorkspaceTabCommand.Execute(engineTab);
@@ -673,6 +702,7 @@ WaterChecks.Run();
 WaterSplashChecks.Run();
 SteamChecks.Run();
 InputDeviceChecks.Run();
+UiEditorChecks.Run();
 InputActionChecks.Run();
 GameFlowChecks.Run();
 VistaChecks.Run();
@@ -717,7 +747,8 @@ if (args.Contains("--input-native")) InputDeviceChecks.RunNative();
 if (args.Contains("--steam-native")) SteamChecks.RunNative();
 if (args.Contains("--build")) BuildChecks.RunPublish();
 Console.WriteLine("All component checks passed.");
-if (args.Contains("--graphics")) MaterialGraphicsChecks.Run();
+if (gpu) MaterialGraphicsChecks.Run();
+Ran("all", gpu);
 
 void Publish()
 {

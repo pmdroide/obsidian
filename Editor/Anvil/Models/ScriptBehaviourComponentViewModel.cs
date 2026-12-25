@@ -8,6 +8,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Engine.Components;
 using Engine.Editor;
 using Engine.Scripting;
+using System.Text.RegularExpressions;
+using Engine.Recources;
 
 namespace Anvil.Models;
 
@@ -107,6 +109,30 @@ public partial class ScriptBehaviourComponentViewModel : ComponentViewModel
             Fields.Add(field);
         }
         OnPropertyChanged(nameof(HasFields));
+        OnPropertyChanged(nameof(UiDocuments));
+    }
+
+    /// <summary>
+    /// The Vista documents this script opens ("UI/MainMenu"): a serialized field naming one, else the "UI/..." names in
+    /// its source file.
+    /// </summary>
+    public IReadOnlyList<string> UiDocuments => FindUiDocuments(ScriptRegistry.Find(ScriptId)?.ScriptType,
+        Fields.OfType<ScriptTextFieldViewModel>().Select(f => f.Value));
+
+    public static IReadOnlyList<string> FindUiDocuments(Type? script, IEnumerable<string?> fieldValues)
+    {
+        static bool Exists(string key) => File.Exists(GameInfo.ResolveContentFile(key + ".xml"));
+        var named = fieldValues.Where(v => v != null && v.StartsWith("UI/", StringComparison.Ordinal) && Exists(v))
+            .Select(v => v!).Distinct().ToList();
+        if (named.Count > 0 || script == null) return named;
+        string source = GameInfo.ResolveContentFile($"Scripts/{script.Name}.cs");
+        try
+        {
+            if (!File.Exists(source)) return named;
+            return Regex.Matches(File.ReadAllText(source), "\"(UI/[\\w./-]+)\"").Select(m => m.Groups[1].Value)
+                .Distinct().Where(Exists).ToList();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return named; }
     }
 
     public override void Apply(GameComponent component, bool freezeFields)

@@ -216,6 +216,7 @@ public sealed class ScriptBehaviourComponent : GameComponent
     {
         _faulted = true;
         LastError = $"Script '{ScriptId}' {hook} failed: {ex.Message}";
+        Logic.CommandLine.Error(LastError);
         EditorBridge.Log(LastError + Environment.NewLine + ex);
     }
 }

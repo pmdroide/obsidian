@@ -11,6 +11,7 @@ internal static partial class ModelGenChecks
     {
         RunParser();
         RunShapes();
+        RunPoints();
         RunBuilder();
         RunObj();
         RunSamples();
@@ -30,6 +31,13 @@ internal static partial class ModelGenChecks
         Check(reader.Errors.Count == 1 && reader.Errors[0].Path == "parts[1].size[1]" && reader.Errors[0].Id == "b" &&
               reader.Warnings.Any(w => w.Path == "parts[1].colour"),
             "a bad size is reported at its path, an unknown field is a warning");
+
+        ModelSpec lenient = ModelSpecParser.Parse("{ \"parts\": [ { \"name\": \"barrel\", \"shape\": \"box\", \"size\": [1, 1, 0.2]," +
+            " \"bevel\": 0.5, \"bones\": [\"hand\"] } ] }", out reader);
+        Check(reader.Errors.Count == 0 && reader.Warnings.Count == 2 && MathF.Abs(lenient.Parts[0].Bevel - 0.098f) < 1e-4f &&
+              reader.Warnings.All(w => w.ToString().StartsWith("part 'barrel' (parts[0].")),
+            "a large bevel is cut and bones without a rig are ignored, each with a warning naming the part: " +
+            string.Join("; ", reader.Warnings));
 
         ModelSpecParser.Parse("{ \"parts\": [ { \"name\": \"a\", \"shape\": \"cilinder\" } ] }", out reader);
         Check(reader.Errors.Any(e => e.Message.Contains("did you mean 'cylinder'")), "an unknown shape suggests the closest one");
@@ -176,6 +184,57 @@ internal static partial class ModelGenChecks
             ModelBuildResult result = ModelBuilder.Build(File.ReadAllText(SamplePath(name)));
             Check(result.Ok && result.Warnings.Count == 0 && result.TriangleCount > 0, "sample " + name + " is clean: " +
                 string.Join("; ", result.Errors.Select(e => e.ToString()).Concat(result.Warnings)));
+        }
+    }
+
+    // Removing points by the 3D dots: a mesh stays closed and a lathe keeps its creases on the same points.
+    private static void RunPoints()
+    {
+        JsonObject Edit(string json, int index, out ModelBuildResult result)
+        {
+            var document = (JsonObject)JsonNode.Parse(json);
+            var part = (JsonObject)document["parts"][0];
+            var spec = ModelBuilder.Build(json).Places["p"].Part;
+            var fields = PartPoints.Remove(part, spec, PartPoints.Of(spec)[0], index);
+            foreach (var (key, value) in fields) part[key] = value.DeepClone();
+            result = ModelBuilder.Build(document.ToJsonString());
+            return part;
+        }
+
+        Edit("{\"parts\":[{\"name\":\"p\",\"shape\":\"mesh\",\"vertices\":" +
+             "[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]],\"faces\":" +
+             "[[0,3,2,1],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]]}]}", 6, out var cube);
+        Check(cube.Ok && cube.OpenEdges == 0 && cube.Places["p"].Part.Vertices.Count == 7,
+            "removing a mesh corner leaves the mesh closed: " + cube.OpenEdges);
+        var lathe = Edit("{\"parts\":[{\"name\":\"p\",\"shape\":\"lathe\",\"profile\":" +
+            "[[0,0],[0.2,0],[0.3,0.2],[0.2,0.4],[0,0.4]],\"hardPoints\":[1,3]}]}", 2, out var turned);
+        Check(turned.Ok && lathe["hardPoints"].ToJsonString() == "[1,2]", "creases follow their points: " + lathe["hardPoints"]);
+
+        // Every fixed shape converts to a closed mesh of the same size.
+        foreach (string shape in new[]
+        {
+            "\"box\",\"size\":[1,2,3]", "\"box\",\"size\":[1,1,1],\"bevel\":0.1", "\"cylinder\",\"radius\":0.5,\"height\":1",
+            "\"cone\",\"radius\":0.5,\"height\":1", "\"sphere\",\"radius\":0.5", "\"capsule\",\"radius\":0.2,\"height\":1",
+            "\"torus\",\"radius\":0.5,\"tube\":0.1", "\"box\",\"size\":[1,1,1],\"loops\":2",
+            "\"lathe\",\"profile\":[[0,0],[0.2,0],[0.2,0.4],[0,0.4]]",
+            "\"extrude\",\"outline\":[[0,0],[1,0],[0,1]],\"depth\":0.2",
+            "\"sweep\",\"profile\":[[0,0],[0.1,0],[0.1,0.1]],\"path\":[[0,0,0],[0,0,1],[1,0,1]]",
+        })
+        {
+            var document = (JsonObject)JsonNode.Parse("{\"parts\":[{\"name\":\"p\",\"shape\":" + shape + "}]}");
+            var before = ModelBuilder.Build(document.ToJsonString());
+            var part = (JsonObject)document["parts"][0];
+            var fields = PartPoints.ToMesh(before.Places["p"].Part, out string error);
+            Check(fields != null, shape + " converts: " + error);
+            foreach (var (key, value) in fields)
+                if (value == null) part.Remove(key);
+                else part[key] = value.DeepClone();
+            var after = ModelBuilder.Build(document.ToJsonString());
+            Check(after.Ok && after.Warnings.Count == before.Warnings.Count && after.OpenEdges == 0 &&
+                  after.TriangleCount == before.TriangleCount &&
+                  Vector3.Distance(after.Bounds().Max - after.Bounds().Min, before.Bounds().Max - before.Bounds().Min) < 0.001f,
+                $"{shape} is the same as a mesh: {after.TriangleCount} of {before.TriangleCount}, open {after.OpenEdges}, " +
+                string.Join("; ", after.Errors.Concat<object>(after.Warnings)));
         }
     }
 

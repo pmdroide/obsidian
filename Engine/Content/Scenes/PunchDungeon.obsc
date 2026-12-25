@@ -1738,6 +1738,15 @@
      }
     },
     {
+     "Type": "character-controller",
+     "InstanceId": "0f7754d7-e56d-5df7-9a5c-36ee2c0b77e6",
+     "Data": {
+      "Enabled": true,
+      "MaxContactRise": 1.0,
+      "GroundProbe": 0.15
+     }
+    },
+    {
      "Type": "script-behaviour",
      "InstanceId": "2dbafce5-ed54-548e-9eba-7597bf924abf",
      "Data": {

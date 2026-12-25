@@ -61,6 +61,55 @@ namespace Engine.Animation
             Version++;
         }
 
+        /// <summary>
+        /// Turns a bone so that the line to its child (for a bone without one: the line its parent makes to it) points
+        /// along <paramref name="worldDirection"/>. <paramref name="weight"/> blends from the clip (0) to the aimed pose
+        /// (1). It works from the bone as last drawn, so with a playing clip it is one frame behind; call it every
+        /// frame, once per bone. For a hand that should reach a point, use an IK component's Reach goal instead.
+        /// False when the model has no such bone.
+        /// </summary>
+        public bool Aim(BasicEntity owner, string bone, Vector3 worldDirection, float weight = 1f)
+        {
+            SkinningData skeleton = SkinningData.From(owner?.Model);
+            int index = skeleton?.FindBone(bone) ?? -1;
+            if (index < 0 || !(worldDirection.LengthSquared() > 1e-12f)) return false;
+            Matrix world = Matrix.CreateScale(owner.Scale) * owner.RotationMatrix;
+            Vector3 direction = Vector3.TransformNormal(worldDirection, Matrix.Invert(world));
+            if (AimTurn(skeleton, ModelBones(owner), index, Get(skeleton, index), direction) is not { } turn) return false;
+            Set(skeleton, index, Quaternion.Slerp(Quaternion.Identity, turn, MathHelper.Clamp(weight, 0, 1)));
+            return true;
+        }
+
+        /// <summary>The turn of a bone that points its line along a model-space direction, given the pose
+        /// <paramref name="bones"/> drawn with <paramref name="current"/> applied to it.</summary>
+        internal static Quaternion? AimTurn(SkinningData skeleton, Matrix[] bones, int index, Quaternion current, Vector3 direction)
+        {
+
+            // The bone as it would be without this pose's turn: what the turn is applied on top of.
+            Matrix unposed = Matrix.Invert(Matrix.CreateFromQuaternion(current)) * bones[index];
+            int child = Array.IndexOf(skeleton.ParentIndices, index);
+            int parent = skeleton.ParentIndices[index];
+            // In the bone's own space, where the turn happens.
+            Vector3 from = child >= 0 ? Vector3.Transform(bones[child].Translation, Matrix.Invert(bones[index]))
+                : parent >= 0 ? Vector3.Transform(bones[index].Translation - bones[parent].Translation + unposed.Translation,
+                    Matrix.Invert(unposed))
+                : Vector3.UnitZ;
+            Vector3 to = Vector3.TransformNormal(direction, Matrix.Invert(unposed));
+            if (!(from.LengthSquared() > 1e-12f) || !(to.LengthSquared() > 1e-12f)) return null;
+            from.Normalize();
+            to.Normalize();
+
+            Vector3 axis = Vector3.Cross(from, to);
+            float dot = Vector3.Dot(from, to);
+            if (dot < -0.9999f) // opposite: any axis across the line
+            {
+                axis = Vector3.Cross(from, Math.Abs(from.X) < 0.9f ? Vector3.UnitX : Vector3.UnitY);
+                dot = -1;
+                axis.Normalize();
+            }
+            return dot <= -1 ? new Quaternion(axis, 0) : Quaternion.Normalize(new Quaternion(axis, 1 + dot));
+        }
+
         public void Reset(SkinningData skeleton, int bone)
         {
             string key = KeyOf(skeleton, bone);

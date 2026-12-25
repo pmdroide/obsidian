@@ -271,6 +271,7 @@ namespace Engine.Logic
                 catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException)
                 {
                     Scene.MapMissing = true;
+                    CommandLine.Error($"map '{link.Path}': {ex.Message}");
                     EditorBridge.Log($"LoadScene: WARNING - couldn't read the map '{link.Path}': {ex.Message}. " +
                                      "Its geometry is missing and the scene cannot be saved until the map is back.");
                 }
@@ -287,7 +288,11 @@ namespace Engine.Logic
                 {
                     Prefab prefab = Prefab.Load(rec.Prefab);
                     if (prefab != null) rec = PrefabUtility.Sync(prefab, rec, rec.PrefabOverrides);
-                    else EditorBridge.Log($"LoadScene: prefab '{rec.Prefab}' of '{rec.Name}' not found, using the values saved in the scene");
+                    else
+                    {
+                        CommandLine.Error($"prefab '{rec.Prefab}' of '{rec.Name}' not found");
+                        EditorBridge.Log($"LoadScene: prefab '{rec.Prefab}' of '{rec.Name}' not found, using the values saved in the scene");
+                    }
                 }
                 BasicEntity be = RestoreEntity(rec, version, _assets, _textures, _materials);
                 if (be == null) return;
@@ -457,6 +462,7 @@ namespace Engine.Logic
             ModelDefinition model = string.IsNullOrEmpty(rec.ModelKey) ? null : assets.FindModel(rec.ModelKey);
             if (model == null)
             {
+                Logic.CommandLine.Error($"model '{rec.ModelKey}' of '{rec.Name}' is missing");
                 EditorBridge.Log($"LoadScene: skipping entity '{rec.Name}' — unknown ModelKey '{rec.ModelKey}'");
                 return null;
             }

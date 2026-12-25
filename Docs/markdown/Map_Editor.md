@@ -34,6 +34,11 @@ The panels: **Properties** of the selection (or of the map), **Outline** (with l
 locked node), **Assets**, **Issues** (with one-click fixes for narrow doors and floating props), **History** and
 **JSON**. The level box picks the floor you are working on; the one below shows in grey.
 
+The camera button above the plan draws, under the mouse, the ground the game's camera would see if it looked there.
+The inspector also has `anchor` (structures), `camera` (player spawns) and `scenery`, `roof`, `roofHeight` (rooms).
+A structure placed here is anchored at its centre, so it lands where you clicked. Without the editor:
+`Engine.exe --map <file>` (`Command_Line.md`).
+
 ## Working with the 3D view
 
 Selection is shared. Moving or deleting a generated prop or light with the gizmo changes the map. Walls, floors and

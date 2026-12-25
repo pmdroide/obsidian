@@ -22,6 +22,7 @@ internal static class BoneChecks
     {
         CheckIds();
         CheckPoseMath();
+        CheckAim();
     }
 
     private static void CheckIds()
@@ -35,6 +36,31 @@ internal static class BoneChecks
         Check(BoneObject.IdFor(105, BoneObject.ArmatureIndex) != BoneObject.IdFor(104, BoneObject.MaxBones - 1) &&
               BoneObject.IdFor(104, BoneObject.MaxBones) == 0 && BoneObject.IdFor(0, 0) == 0,
             "bone IDs of neighbouring gameobjects never collide; out-of-range bones get no ID");
+    }
+
+    // Aiming points a bone's line along a direction, whatever its own axes and whatever it is already turned by.
+    private static void CheckAim()
+    {
+        // Turned at rest, so the bones' own axes are not the model's.
+        var skeleton = Build(new[] { Matrix.CreateRotationZ(0.6f) * Matrix.CreateTranslation(0, 0, 1),
+            Matrix.CreateRotationY(0.3f) * Matrix.CreateTranslation(1, 0, 0), Matrix.CreateTranslation(1, 0, 0) });
+        var pose = new BonePose();
+        var player = new AnimationPlayer(skeleton) { Overrides = pose };
+        Vector3 wanted = Vector3.Normalize(new Vector3(0.2f, -0.5f, 0.8f));
+        foreach (int bone in new[] { 1, 2 }) // one with a child, and the end one
+        {
+            pose.Clear();
+            pose.Set(skeleton, bone, Quaternion.CreateFromAxisAngle(Vector3.UnitY, 1.2f));
+            player.Evaluate(0);
+            pose.Set(skeleton, bone, BonePose.AimTurn(skeleton, player.BoneTransforms, bone, pose.Get(skeleton, bone), wanted)!.Value);
+            player.Evaluate(0);
+            // The end bone continues its parent's line at rest, so its own point beyond the joint shows where it aims.
+            Vector3 line = bone == 1
+                ? player.BoneTransforms[2].Translation - player.BoneTransforms[1].Translation
+                : Vector3.TransformNormal(Vector3.UnitX, player.BoneTransforms[2]);
+            Check(Vector3.Dot(Vector3.Normalize(line), wanted) > MathF.Cos(MathHelper.ToRadians(1)),
+                $"aiming bone {bone} points it there ({Vector3.Normalize(line)} for {wanted})");
+        }
     }
 
     private static void CheckPoseMath()
@@ -113,6 +139,15 @@ internal static class BoneChecks
             "a skinned gameobject lists its Armature and bone tree as children; other gameobjects and the flat list don't change");
 
         int arm = skeleton.FindBone("mixamorig:LeftArm"), foreArm = skeleton.FindBone("mixamorig:LeftForeArm");
+
+        // On an imported rig, with the gameobject turned.
+        Vector3 aim = Vector3.Normalize(new Vector3(0.3f, 1, 0.4f));
+        Check(entity.BonePose.Aim(entity, "mixamorig:LeftArm", aim), "Aim knows the bone");
+        Matrix[] aimed = entity.BonePose.ModelBones(entity);
+        Vector3 along = Vector3.Normalize(Vector3.TransformNormal(aimed[foreArm].Translation - aimed[arm].Translation,
+            Matrix.CreateScale(entity.Scale) * entity.RotationMatrix));
+        Check(Vector3.Dot(along, aim) > MathF.Cos(MathHelper.ToRadians(1)), $"the forearm's joint lies along the aim ({along} for {aim})");
+        entity.BonePose.Clear();
         var armVm = Find(armature, "mixamorig:LeftArm")!;
         var foreArmVm = Find(armVm, "mixamorig:LeftForeArm")!;
         Check(armVm.Type == SceneObjectType.Bone && foreArmVm.EngineId == BoneObject.IdFor(entity.Id, foreArm) && !armVm.IsPosed,

@@ -159,6 +159,18 @@ namespace Vista
             Batch.End();
         }
 
+        /// <summary>A part of a texture, smoothly filtered (pictures).</summary>
+        public void SmoothQuad(Texture2D texture, Rectangle source, Vector4 rect, Color color)
+        {
+            Flush();
+            if (_clip is Rectangle clip) _device.ScissorRectangle = clip;
+            Batch.Begin(SpriteSortMode.Deferred, BlendState.NonPremultiplied, SamplerState.LinearClamp, DepthStencilState.None,
+                        _clip == null ? Plain : Scissor, null, Matrix_);
+            Batch.Draw(texture, new Vector2(rect.X, rect.Y), source, color, 0, Vector2.Zero,
+                       new Vector2(rect.Z / source.Width, rect.W / source.Height), SpriteEffects.None, 0);
+            Batch.End();
+        }
+
         ////////////////////////////////////////////////////////////////////////////////
         //  SHAPES
         ////////////////////////////////////////////////////////////////////////////////

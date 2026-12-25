@@ -62,7 +62,8 @@ internal static partial class RigChecks
             "rig.bones", "129 bones");
         const string named = "{\"name\":\"a\",\"shape\":\"box\",\"bones\":[\"zz\"]}";
         OneError(Build(named, root), "parts[0].bones[0]", "a part naming a missing bone");
-        OneError(Build(named, null), "parts[0].bones", "bones without a rig");
+        ModelBuildResult unrigged = Build(named.Replace("\"box\"", "\"box\",\"size\":[1,1,1]"), null);
+        Check(unrigged.Ok && unrigged.Warnings.Any(w => w.Contains("parts[0].bones")), "bones without a rig are ignored with a warning");
 
         Check(RigNames.Swap("mixamorig:LeftUpLeg") == "mixamorig:RightUpLeg" && RigNames.Swap("arm_r") == "arm_l" &&
               RigNames.Swap("hand_L") == "hand_R" && RigNames.Swap("Spine") == null, "side names swap");

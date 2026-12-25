@@ -180,6 +180,12 @@ public sealed class MapPlanCanvas : Control
             Point eye = Screen(new XnaVector2(camera.X, camera.Y));
             context.DrawEllipse(null, new Pen(Draft, 2), eye, 6, 6);
         }
+        if (Model is { ShowCameraFrame: true, Camera: { } position } &&
+            CameraFrame.Corners(position, Model.CameraForward, Model.CameraFieldOfView, Level, _cursor) is { } frame)
+        {
+            var pen = new Pen(LightFill, 1.5);
+            for (int i = 0; i < frame.Length; i++) context.DrawLine(pen, Screen(frame[i]), Screen(frame[(i + 1) % frame.Length]));
+        }
         DrawDraft(context);
     }
 

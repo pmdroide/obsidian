@@ -24,6 +24,15 @@ Search filters guides by topic, title, and full content. Links between Markdown
 files navigate to their corresponding guide; code and diagram links open on GitHub.
 The logo uses Vite's `BASE_URL` so it works under a repository base path.
 
+## Look
+
+- Colours are tokens in `src/styles/theme.css`: a light and a dark theme, plus `--pastel-*` blocks shared by both.
+  Light is the default; the visitor's choice is saved as `site-theme`.
+- Aster Serif (headings) and Aster Sans (everything else) are in `src/assets/fonts` with their licences.
+- `src/game-video.tsx` is the welcome video. It widens to the window's edges while scrolling (`--grow`), pauses off
+  screen, and does not autoplay with reduced motion. The clip is `public/punch-dungeon.mp4`: the first 10.1 seconds of
+  `Docs/Research/PunchDungeon/videos/boss_fight.mp4`, without sound. `punch-dungeon.jpg` is its first frame.
+
 ## Build and preview locally
 
 Install Node.js 22.12 or newer with npm. From the repository root, run:

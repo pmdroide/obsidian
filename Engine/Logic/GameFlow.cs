@@ -140,7 +140,19 @@ namespace Engine.Logic
                 EditorBridge.Log("GameFlow.Quit: ignored inside the editor — press Stop to leave Play mode");
                 return;
             }
-            QuitHandler();
+            // A capture run still writes its picture and result line before it closes.
+            if (CommandLine.Reporting) CommandLine.RequestEnd(true, "");
+            else QuitHandler();
+        }
+
+        /// <summary>
+        /// Says how a command-line run went (--shot, --record, --until-done): the picture is taken, the result line
+        /// printed and the engine closes with exit code 0 or 1. In the game and in Anvil this only logs.
+        /// </summary>
+        public static void EndRun(bool passed, string message)
+        {
+            if (CommandLine.Reporting) CommandLine.RequestEnd(passed, message);
+            else EditorBridge.Log($"GameFlow.EndRun: {(passed ? "passed" : "failed")} {message}");
         }
 
         private static string ResolveIndex(int index, string caller)

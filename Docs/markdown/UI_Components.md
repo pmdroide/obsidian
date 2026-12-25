@@ -8,6 +8,20 @@ page (`Content/UI/UIShowcase.xml`, `Scripts/UIShowcaseScript.cs`; the script's `
 Never write a custom tag self-closing (`<aurora-bg></aurora-bg>`, not `<aurora-bg />`): the document is HTML.
 Elements are still positioned by CSS (`left`, `top`, `width`, `height`). Attributes may also be written `data-name`.
 
+## Editing visually
+
+Window > **UI Editor** in Anvil (or double-click a `.xml`/`.css` under `Content/UI`).
+
+| To | Do |
+|---|---|
+| Select | Click. Click again for the element below, Alt+click for a list, Shift to add, drag on empty space for a box, Esc for the parent |
+| Move or resize | Drag, or the handles. Arrows move 1 (Shift 10). Shift keeps one axis, Ctrl turns snapping off |
+| Pan and zoom | Wheel (over a scrolling page it scrolls it), middle-drag, Ctrl+wheel, Fit, 100% |
+| Rearrange | Drag a row in the tree onto another (middle: inside; top or bottom edge: before or after) |
+| Hide or lock while editing | The eye and lock in the tree. Neither is saved to the files |
+
+A change goes to the rule that already sets the value, so it can change several elements; the inspector says how many, and **Only this one** writes to the element's `style` instead. No scripts run in the editor.
+
 ## Text
 
 One element stays one element; the letters are animated while drawing. Entrances start when the element scrolls
@@ -60,6 +74,15 @@ take the element's `border-radius`.
 | `ui-slider` | 0..1 slider (`value`, `color`), `Changed` event; left/right while focused |
 | `page-transition` | `Run(action)` covers with a dissolve, runs the action, uncovers |
 | `focus-ring` | A ring that slides to the focused element |
+
+## Pictures
+
+| Tag | Does |
+| --- | --- |
+| `pixel-image` | Pixel art, as large as fits in whole multiples of its pixels, hard edges: `<pixel-image src="Icons/axe.png">` |
+| `image` | An ordinary picture, smoothly filtered: `<image src="Art/title.png" fit="cover">`. `fit`: `contain` (default), `cover`, `fill`. No closing tag (the parser reads it as `img`) |
+
+`src` is relative to the document's folder and scripts may change it. Give the element a size in CSS.
 
 ## Focus, glass and reduced motion
 

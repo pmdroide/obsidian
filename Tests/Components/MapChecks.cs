@@ -35,6 +35,8 @@ internal static partial class MapChecks
         Playability();
         Templates();
         Editing();
+        NoSharedWall();
+        StructuresAndSpawns();
         Console.WriteLine("Map checks passed.");
     }
 
@@ -161,6 +163,44 @@ internal static partial class MapChecks
             foreach (float level in MapPlan.Levels(result)) Check(MapPlan.Build(result, level) != null, "plan");
         }
         Check(Directory.GetFiles(Folder(), "*.omap").Length == 6, "there are six templates");
+    }
+
+    // The message says which of the three reasons there is.
+    private static void NoSharedWall()
+    {
+        string Why(string second) => string.Join("; ", Compile("{\"id\":\"one\",\"type\":\"room\",\"rect\":[0,0,4,4]}," + second +
+            ",{\"id\":\"d\",\"type\":\"door\",\"between\":[\"one\",\"two\"]}").Errors);
+        string left = Why("{\"id\":\"two\",\"type\":\"room\",\"rect\":[4,0,8,4],\"walls\":[\"north\",\"east\",\"south\"]}");
+        // The first room's east wall is still there, so the door has a wall to go in.
+        Check(left.Length == 0 || left.Contains("\"walls\" list leaves it out"), "a side left out is named: " + left);
+        string both = string.Join("; ", Compile("{\"id\":\"one\",\"type\":\"room\",\"rect\":[0,0,4,4],\"walls\":[\"north\"]}," +
+            "{\"id\":\"two\",\"type\":\"room\",\"rect\":[4,0,8,4],\"walls\":[\"north\"]}," +
+            "{\"id\":\"d\",\"type\":\"door\",\"between\":[\"one\",\"two\"]}").Errors);
+        Check(both.Contains("has no east wall there"), "a missing wall says which: " + both);
+        Check(Why("{\"id\":\"two\",\"type\":\"room\",\"rect\":[4,3.8,8,8]}").Contains("touch along only 0.2 m"), "a short edge is named");
+        Check(Why("{\"id\":\"two\",\"type\":\"room\",\"rect\":[5,0,8,4]}").Contains("gap of 1 m"), "a gap is measured");
+    }
+
+    private static void StructuresAndSpawns()
+    {
+        var sources = new MapSources { Bounds = _ => new BoundingBox(Vector3.Zero, new Vector3(4, 2, 3)) };
+        BoundingBox Built(string fields) => MapCompiler.Compile(Map("{\"id\":\"s\",\"type\":\"structure\",\"structure\":\"Structures/x.structure\"," +
+            "\"at\":[10,20]" + fields + "}"), sources).Objects.Single().Bounds;
+        bool Near(Vector3 a, float x, float y) => MathF.Abs(a.X - x) < 0.001f && MathF.Abs(a.Y - y) < 0.001f;
+        Check(Near(Built("").Min, 10, 20) && Near(Built("").Max, 14, 22), "a structure stands with its least corner at \"at\"");
+        BoundingBox centred = Built(",\"anchor\":\"centre\""), turned = Built(",\"anchor\":\"centre\",\"rotate\":90");
+        Check(Near(centred.Min, 8, 19) && Near(centred.Max, 12, 21), "anchored at its centre it surrounds \"at\"");
+        Check(Near(turned.Min, 9, 18) && Near(turned.Max, 11, 22), "and it turns around \"at\": " + turned);
+
+        MapBuildResult spawns = Compile("{\"id\":\"p\",\"type\":\"spawn\",\"at\":[0,0],\"camera\":false}");
+        Check(spawns.Ok && !spawns.Spawns[0].Camera, "a spawn can leave the camera alone");
+        MapBuildResult house = Compile("{\"id\":\"h\",\"type\":\"room\",\"rect\":[0,0,6,4],\"scenery\":true,\"roof\":\"gable\"}," +
+            "{\"id\":\"p\",\"type\":\"spawn\",\"at\":[-3,0]}");
+        Check(house.Ok && house.Objects.Any(o => o.Part == "roof" && o.Mesh.OpenEdges() == 0), "a gable roof is one closed mesh: " +
+            string.Join("; ", house.Errors));
+        Check(!MapCheck.Run(house).Any(i => i.Id == "h"), "a scenery room needs no way in, door or light");
+        Check(!Compile("{\"id\":\"h\",\"type\":\"room\",\"outline\":[[0,0],[4,0],[0,4]],\"roof\":\"gable\"}").Ok,
+            "a gable roof on an outline is refused");
     }
 
     private static void Editing()

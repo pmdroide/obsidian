@@ -50,7 +50,8 @@ public static class DungeonState
 
     public static void Reset()
     {
-        Seed = NextSeed != 0 ? NextSeed : Random.Shared.Next(1, 1_000_000);
+        // ScriptRandom, so that a command-line run with --seed repeats its loot.
+        Seed = NextSeed != 0 ? NextSeed : ScriptRandom.Range(1, 1_000_000);
         Loot = new DungeonLoot(Seed);
         Guns[0] = DungeonItems.NewGun("pistol");
         Guns[1] = null;

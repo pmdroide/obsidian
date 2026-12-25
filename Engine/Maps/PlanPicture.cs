@@ -45,7 +45,8 @@ namespace Engine.Maps
         }
 
         /// <summary>The PNG of one level. <paramref name="rect"/> is x0, y0, x1, y1 in metres; <paramref name="size"/> the long side in pixels.</summary>
-        public static byte[] Draw(MapBuildResult map, float level, Vector4 rect, int size)
+        /// <param name="frame">An outline drawn over the plan, such as <see cref="CameraFrame.Corners"/>.</param>
+        public static byte[] Draw(MapBuildResult map, float level, Vector4 rect, int size, Vector2[] frame = null)
         {
             float w = Math.Max(rect.Z - rect.X, 2), h = Math.Max(rect.W - rect.Y, 2);
             float scale = size / Math.Max(w, h);
@@ -61,6 +62,12 @@ namespace Engine.Maps
             var labels = new List<(Vector2 at, string text, Color color, int priority)>();
             foreach (PlanShape shape in MapPlan.Build(map, level)) picture.DrawShape(shape, labels);
             picture.DrawLabels(labels);
+            if (frame != null)
+            {
+                var corners = new Vector2[frame.Length];
+                for (int i = 0; i < frame.Length; i++) corners[i] = picture.Screen(frame[i]);
+                picture.Outline(corners, 2, LightFill, true);
+            }
             picture.DrawCoordinates(level);
             return picture.Png();
         }

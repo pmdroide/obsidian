@@ -159,6 +159,9 @@ namespace Engine.Editor
 
         /// <summary>The map node this was generated from ("shop/walls"), or null.</summary>
         public string MapNode { get; }
+        /// <summary>The camera's view direction and vertical field of view (radians). Only set for the camera.</summary>
+        public Vector3 CameraForward { get; init; }
+        public float CameraFieldOfView { get; init; }
         public EditorObjectSnapshot(int id, string name, EditorObjectKind kind, Vector3 position, Matrix rotation, Vector3 scale, bool isEnabled, LightSnapshot? light, MaterialSnapshot? material, IReadOnlyList<ComponentRecord> components = null, GameObjectRole role = GameObjectRole.Default, bool isPersistent = false, string decalTexture = null,
             string prefabPath = null, IReadOnlyList<string> prefabOverrides = null, bool prefabMissing = false, IReadOnlyList<BoneSnapshot> bones = null,
             string tag = "Untagged", string layer = "Default", string roleName = null, bool lightmapStatic = false, float lightmapScale = 1f, string mapNode = null)
@@ -218,6 +221,8 @@ namespace Engine.Editor
             System.Threading.CancellationToken cancellationToken = default, Func<bool> allowWrite = null);
 
         InputDevices.InputDeviceSnapshot InputDevices { get; }
+        /// <summary>Every connected controller as of the last frame. Safe to read from any thread.</summary>
+        System.Collections.Generic.IReadOnlyList<InputDevices.PadSnapshot> GamePads { get; }
         Steam.SteamConnectionStatus SteamStatus { get; }
         void EnqueueSteamConnect();
         void EnqueueSteamDisconnect();
@@ -477,8 +482,22 @@ namespace Engine.Editor
         /// <summary>Shows any registered model in the preview (no parts in the report).</summary>
         void EnqueuePreviewExistingModel(string modelKey, Action<Recources.ModelGeneration.ModelBuildReport> onCompleted);
         void SetModelPreviewVisible(bool visible);
+
+        // UI Editor preview: a Vista document drawn by the engine, off screen.
+        void SetUiPreviewVisible(bool visible);
+        void EnqueueUiPreviewDocument(string xml, string css, string folder, int revision);
+        void SetUiPreviewOptions(UiPreviewOptions options);
+        void RestartUiPreview();
+        void ScrollUiPreview(Microsoft.Xna.Framework.Point pixel, float wheel);
+        void ScrollUiPreviewTo(int element);
+        void SetUiPreviewDrag(System.Collections.Generic.IReadOnlyList<UiPreviewDrag> drags);
+        bool TryGetUiPreviewFrame(ref int lastFrameId, byte[] buffer, out int width, out int height);
+        UiPreviewLayout GetUiPreviewLayout();
+        void EnqueueCaptureUiPreview(Action<byte[]> onCompleted);
         void SetModelPreviewCamera(float yawDeg, float pitchDeg, float distanceScale, Vector3 pan = default);
         void SetModelPreviewOptions(Recources.ModelGeneration.ModelPreviewOptions options);
+        /// <summary>Keeps the camera framed as it is while the model changes under it.</summary>
+        void SetModelPreviewFrameHeld(bool held);
         /// <summary>Turns bones of the previewed rig, by name; null or empty goes back to the bind pose.</summary>
         void SetModelPreviewPose(IReadOnlyDictionary<string, Microsoft.Xna.Framework.Quaternion> rotations);
         /// <summary>Plays another model's clip (content path), or the model's own by name, on the rig in place.</summary>

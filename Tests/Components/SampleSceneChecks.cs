@@ -16,6 +16,12 @@ internal static class SampleSceneChecks
         string path = Path.Combine(bridge.ContentSourceRoot, "Scenes", "AutoExposureTest.obsc");
         var bounds = new BoundingBox(-Vector3.One, Vector3.One);
         var assets = new Assets { Cube = new ModelDefinition(null, bounds), IsoSphere = new ModelDefinition(null, bounds) };
+        // The sample scene is content a person may delete; the checks after this one still have to run.
+        if (!File.Exists(path))
+        {
+            Console.WriteLine("SKIP: AutoExposureTest.obsc is not in the project");
+            return;
+        }
         var scene = SceneSerialization.LoadFromFile(path, assets);
 
         Check(scene.BasicEntities.Count == 18 && scene.PointLights.Count == 1 && scene.DirectionalLights.Count == 1 &&

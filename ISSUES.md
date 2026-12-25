@@ -1,9 +1,9 @@
 # Current Issues
 
-- Physics: a capsule squeezed by a fast body can be thrown upwards, and a dash can get through a closed gate made of a thin mesh. The Punch Dungeon works around both. Cause not proven; see `Docs/Research/ToolFixes/PLAN.md` (4.1).
-- `run-obsidian` `driver.ps1 shot` copies the screen, so it can catch another program's window (`Docs/Research/ToolFixes/PLAN.md`, 1.6).
-- Maps: an opening `between` two rooms says they "do not share a wall" when they touch but one room's `walls` list leaves that side out.
-- `Engine.exe --scene ... --shot` prints nothing when the scene's map fails to compile and still writes a picture; the reason is only in `anvil-bridge.log`.
+- UI Editor: not tried with a real mouse in Anvil. MainMenu takes about 0.14 s to reload after an edit (goal 0.1 s). Recovery copies of unsaved documents are written but nothing offers them back. See `Docs/Research/UIEditor/PROGRESS.md`.
+
+- Physics: a dash through the Punch Dungeon's gate mesh was seen once but could not be reproduced (thin meshes, one-sided meshes and a gate moved onto a capsule all held); the invisible "Gate Block" slabs stay.
+- Physics: the dungeon boss has no Character Controller. With it the bot died to the boss in 4 of 14 runs, without it in 0 of 23; why is not known.
 
 - `--shot` runs on 2026-12-22 (commit 760b037) crashed: `isosphere.sdft` in use by another process while saving a distance field (two instances at once); `cube.sdft` folder not found when `Engine.exe` was started from the repository root; `TypeInitializationException` in `Engine.Recources.Shaders` three times (cause not examined). An Anvil null reference on 2026-12-21 was not examined either.
 - The DirectX 12 backend (`-p:ObsidianBackend=DX12`) is not usable: geometry turns black after a few hundred frames in some scenes, `WeatherTest` crashes and makes the NVIDIA driver report errors. See `Docs/Research/MonoGameUpgrade/PROGRESS.md`.
@@ -61,5 +61,7 @@ The final image is drawn twice per frame.
 - The component checks leave `*.modelrecovery` files in `%LOCALAPPDATA%\Anvil\Recovery`, so **Recover unsaved** can offer test documents.
 - Punch Dungeon: two ammo-hungry guns and no endless one can run dry in the boss fight (the boss drops no ammo until it dies). Balance, not judged by a person.
 - Punch Dungeon: the bridge has no railing, so strafing or a blast can put the player in the canal (25 damage). Intended as a hazard; a person should judge it.
-- Player capsules squeezed between a body and a wall are thrown upward; Punch Dungeon caps the upward speed in its player script, other scenes do not.
+- A capsule dashing over a low edge is thrown upward unless it has a Character Controller component; only the Punch Dungeon player has one.
 - Scripts that move a thin static mesh (a gate) cannot stop a fast body with it; Punch Dungeon moves a solid box along with each gate.
+- `Scenes/AutoExposureTest.obsc` was deleted in commit d8d4b9c and is no longer in the scene list; `Docs/markdown/Scenes_and_Game_Flow.md`, `Scene_Lighting_and_Fog.md` and `SampleSceneChecks` still mention it.
+- `DestructionChecks.CheckAnalysis` has a 50 ms wall-clock limit that can fail on a busy machine (57 ms seen once on 2026-12-25; it passed on the rerun).

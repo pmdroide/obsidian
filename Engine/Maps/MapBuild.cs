@@ -72,7 +72,7 @@ namespace Engine.Maps
 
     public sealed record MapZone(string NodeId, Vector3 Min, Vector3 Max, string Script, List<JsonElement> Components);
 
-    public sealed record MapSpawn(string NodeId, string Kind, Vector3 Position, string Facing);
+    public sealed record MapSpawn(string NodeId, string Kind, Vector3 Position, string Facing, bool Camera = true);
 
     /// <summary>A piece of wall between two junctions: its ground outline and heights.</summary>
     public sealed record MapWall(string NodeId, Vector2[] Footprint, float Bottom, float Top, float Level);

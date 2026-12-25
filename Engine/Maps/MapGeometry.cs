@@ -122,6 +122,28 @@ namespace Engine.Maps
             return poly.Finish(Vector3.One, Matrix.Identity, 0, 1);
         }
 
+        /// <summary>A closed gable roof over a rectangle: two slopes along its longer side, two end triangles and a
+        /// flat underside, reaching <paramref name="overhang"/> beyond the rectangle.</summary>
+        public static GenMesh Gable(Vector4 rect, float bottom, float rise, float overhang)
+        {
+            bool alongX = rect.Z - rect.X >= rect.W - rect.Y;
+            float length = (alongX ? rect.Z - rect.X : rect.W - rect.Y) / 2 + overhang;
+            float width = (alongX ? rect.W - rect.Y : rect.Z - rect.X) / 2 + overhang;
+            var centre = new Vector2(rect.X + rect.Z, rect.Y + rect.W) / 2;
+            // Built along +X, turned a quarter for the other direction (a turn keeps the faces outward).
+            Vector3 At(float u, float v, float z) => new(centre + (alongX ? new Vector2(u, v) : new Vector2(-v, u)), z);
+            var poly = new PolyMesh();
+            int a = poly.Add(At(-length, -width, bottom)), b = poly.Add(At(length, -width, bottom));
+            int c = poly.Add(At(length, width, bottom)), d = poly.Add(At(-length, width, bottom));
+            int e = poly.Add(At(-length, 0, bottom + rise)), f = poly.Add(At(length, 0, bottom + rise));
+            poly.Face(d, c, b, a);
+            poly.Face(a, b, f, e);
+            poly.Face(c, d, e, f);
+            poly.Face(d, a, e);
+            poly.Face(b, c, f);
+            return poly.Finish(Vector3.One, Matrix.Identity, 0, 1);
+        }
+
         /// <summary>A ramp over a rectangle: <paramref name="from"/> is the low end.</summary>
         public static GenMesh Wedge(Vector2 from, Vector2 to, float width, float low, float high)
         {

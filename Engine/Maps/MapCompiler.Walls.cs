@@ -111,6 +111,34 @@ namespace Engine.Maps
 
             private Line LineOf(Segment segment) => _lines.First(l => l.Segments.Contains(segment));
 
+            // Why there is no wall to cut between two rooms: a side left out, too short an edge, or a gap.
+            private string NoSharedWall(string first, string second)
+            {
+                string pair = "'" + first + "' and '" + second + "'";
+                MapNode a = _nodes.FirstOrDefault(n => n.Id == first && n.Type == "room");
+                MapNode b = _nodes.FirstOrDefault(n => n.Id == second && n.Type == "room");
+                if (a == null || b == null) return pair + " do not share a wall; \"between\" names two rooms";
+                Vector4 one = a.Outline == null ? a.Rect ?? default : MapGeometry.BoundsOf(a.Outline.ToArray());
+                Vector4 two = b.Outline == null ? b.Rect ?? default : MapGeometry.BoundsOf(b.Outline.ToArray());
+                // Negative: the length they have in common along that axis.
+                float x = Math.Max(two.X - one.Z, one.X - two.Z), y = Math.Max(two.Y - one.W, one.Y - two.W);
+                if (x > 0.001f || y > 0.001f)
+                    return pair + " do not share a wall: there is a gap of " +
+                           new Vector2(Math.Max(x, 0), Math.Max(y, 0)).Length().ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " m between them; make their rects meet along an edge";
+                bool sideways = x >= -0.001f;
+                float common = -(sideways ? y : x);
+                if (common <= 0.3f)
+                    return pair + " touch along only " + Math.Max(common, 0).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " m; an opening needs more than 0.3 m";
+                if (MathF.Abs(a.Level - b.Level) > 0.01f) return pair + " do not share a wall: they are on different levels";
+                string sideA = sideways ? (one.X < two.X ? "east" : "west") : (one.Y < two.Y ? "north" : "south");
+                string sideB = sideA switch { "east" => "west", "west" => "east", "north" => "south", _ => "north" };
+                foreach (var (room, side) in new[] { (a, sideA), (b, sideB) })
+                    if (room.Walls != null && !room.Walls.Contains(side))
+                        return "'" + room.Id + "' has no " + side + " wall there: its \"walls\" list leaves it out. Add \"" + side +
+                               "\", or drop the opening: there is nothing to cut";
+                return pair + " do not share a wall; make their rects meet along an edge";
+            }
+
             private void Openings()
             {
                 foreach (MapNode node in _nodes.Where(n => n.Type is "door" or "window" or "opening"))
@@ -128,7 +156,7 @@ namespace Engine.Maps
                             .OrderByDescending(x => x.high - x.low).FirstOrDefault();
                         if (shared.a == null)
                         {
-                            Error(node, "between", "'" + node.Between[0] + "' and '" + node.Between[1] + "' do not share a wall; make their rects meet along an edge");
+                            Error(node, "between", NoSharedWall(node.Between[0], node.Between[1]));
                             continue;
                         }
                         (line, from, to, thickness, height) = (LineOf(shared.a), shared.low, shared.high, shared.a.Thickness, shared.height);

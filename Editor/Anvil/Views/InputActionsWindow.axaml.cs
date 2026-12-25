@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using Anvil.Services;
 using Anvil.ViewModels;
@@ -6,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Engine.InputDevices;
 using Engine.Logic;
 using Microsoft.Xna.Framework.Input;
 using XnaKeys = Microsoft.Xna.Framework.Input.Keys;
@@ -15,13 +17,16 @@ namespace Anvil.Views;
 /// <summary>
 /// Modal Input Actions editor (Window > Input Actions). Closes with <c>true</c> when the user saves.
 /// While a slot listens, the next key (Esc cancels), mouse button or wheel notch over the overlay, or
-/// gamepad button/trigger/stick direction (polled through XInput) becomes its control.
+/// gamepad button/trigger/stick direction (from the engine's controller snapshot) becomes its control.
 /// </summary>
 public partial class InputActionsWindow : Window
 {
     private readonly DispatcherTimer _padTimer = new() { Interval = TimeSpan.FromMilliseconds(30) };
     private readonly GamePadState[] _lastPads = new GamePadState[GamePad.MaximumGamePadCount];
     private InputActionsViewModel? _vm;
+
+    /// <summary>The engine's controllers (the bridge's snapshot). The window never reads hardware itself.</summary>
+    public Func<IReadOnlyList<PadSnapshot>>? Pads { get; init; }
 
     public InputActionsWindow()
     {
@@ -103,10 +108,11 @@ public partial class InputActionsWindow : Window
         }
     }
 
-    private static GamePadState ReadPad(int index)
+    private GamePadState ReadPad(int slot)
     {
-        try { return GamePad.GetState(index); }
-        catch { return GamePadState.Default; }
+        foreach (PadSnapshot pad in Pads?.Invoke() ?? Array.Empty<PadSnapshot>())
+            if (pad.Slot == slot) return GamePadService.ToState(pad.Sample);
+        return GamePadState.Default;
     }
 
     private void Save_Click(object? sender, RoutedEventArgs e) => Close(true);

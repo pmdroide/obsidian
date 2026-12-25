@@ -12,7 +12,7 @@ Open it with the **Pipeline** button in the viewport toolbar (the flow-chart ico
 
 The list shows the whole pipeline in draw order:
 
-- **Built-in passes** have a green dot when on, and are greyed out when switched off in the render settings (Inspector > Post FX). Select one to read what it does.
+- **Built-in passes** have a green dot when on, and are greyed out when switched off in the render settings (Window > Post Processing). Select one to read what it does.
 - **Injection points** are the blue `AFTER ...` headers. Render features run there.
 - **Your features** sit under their injection point. The checkbox enables or disables a feature. The dot shows its compile status: green when compiled, amber while compiling, red on an error.
 

@@ -35,7 +35,7 @@ namespace Engine.Maps
             {
                 walk.Flood(player.Position);
                 foreach (MapRoom room in map.Rooms)
-                    if (!walk.Reached(room.Outline, room.Level))
+                    if (!Scenery(map, room) && !walk.Reached(room.Outline, room.Level))
                         issues.Add(new MapIssue("error", room.Id, Centre(room.Outline, room.Level),
                             "a player cannot get into this room", "add a door, or stairs up to its level"));
                 foreach (MapZone zone in map.Zones)
@@ -57,6 +57,8 @@ namespace Engine.Maps
             Npcs(map, issues);
             return issues;
         }
+
+        private static bool Scenery(MapBuildResult map, MapRoom room) => map.Spec.Nodes.FirstOrDefault(n => n.Id == room.Id)?.Scenery == true;
 
         /// <summary>Whether a player can walk between two points, and how far it is.</summary>
         public static (bool reachable, float distance) Walk(MapBuildResult map, Vector3 from, Vector3 to)
@@ -129,6 +131,7 @@ namespace Engine.Maps
             {
                 MapNode node = map.Spec.Nodes.FirstOrDefault(n => n.Id == room.Id);
                 Vector3 centre = Centre(room.Outline, room.Level);
+                if (node?.Scenery == true) continue;
                 if (room.Doors.Count == 0 && node?.Walls == null)
                     issues.Add(new MapIssue("warning", room.Id, centre, "the room has no door", "add a door or an opening"));
                 bool lit = map.Lights.Any(l => l.Kind != "sun" && l.Position.Z >= room.Level && l.Position.Z <= room.Level + room.Height + 0.1f &&

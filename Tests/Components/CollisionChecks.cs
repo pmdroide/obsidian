@@ -29,6 +29,7 @@ internal static class CollisionChecks
         CheckTriggers();
         CheckFreezeRotation();
         CheckColliderSize();
+        CheckCharacterController();
         CheckInteraction();
         CheckEditorAndSaving();
         CheckSampleScene();
@@ -37,6 +38,56 @@ internal static class CollisionChecks
     ////////////////////////////////////////////////////////////////////////////////
     //  ENGINE EVENTS
     ////////////////////////////////////////////////////////////////////////////////
+
+    // A capsule at 18 m/s rides up a low edge at several metres a second; a Character Controller stops that and
+    // leaves slopes, jumps and launch pads alone.
+    private static void CheckCharacterController()
+    {
+        // Walks the capsule at `speed` for `frames`, keeping its vertical speed, and returns how high it rose.
+        static (float rise, BasicEntity capsule, CharacterControllerComponent character) Walk(bool controlled, float speed, int frames,
+            Action<World> level, float jump = 0)
+        {
+            var world = new World();
+            world.Add("Ground", new Vector3(0, 0, -0.5f), new Vector3(30, 30, 0.5f), PhysicsBodyType.Static);
+            level(world);
+            BasicEntity capsule = world.Add("Capsule", new Vector3(-1, 0, 1.01f), Vector3.One, PhysicsBodyType.Dynamic, 80,
+                freeze: true, recorder: false);
+            var character = new CharacterControllerComponent { Enabled = controlled };
+            capsule.AddComponent(character);
+            world.Step(20);
+            float start = capsule.Position.Z, top = start;
+            for (int i = 0; i < frames; i++)
+            {
+                world.Scene.TryGetVelocity(capsule, out Vector3 v, out _);
+                world.Scene.SetVelocity(capsule, new Vector3(speed, 0, i == 0 && jump > 0 ? jump : v.Z), Vector3.Zero);
+                world.Step(1);
+                top = Math.Max(top, capsule.Position.Z);
+            }
+            world.Dispose();
+            return (top - start, capsule, character);
+        }
+        static void Ledge(World w) => w.Add("Ledge", new Vector3(2, 0, 0.05f), new Vector3(1, 3, 0.05f), PhysicsBodyType.Static);
+
+        float loose = Walk(false, 18, 18, Ledge).rise, held = Walk(true, 18, 18, Ledge).rise;
+        Check(loose > 0.4f, $"without a Character Controller a dash over a 10 cm edge launches ({loose:0.00} m)");
+        Check(held < 0.3f, $"with one it only steps up ({held:0.00} m)");
+
+        static void Ramp(World w)
+        {
+            BasicEntity ramp = w.Add("Ramp", new Vector3(4, 0, 1.2f), new Vector3(4, 3, 0.2f), PhysicsBodyType.Static);
+            ramp.RotationMatrix = Matrix.CreateRotationY(MathHelper.ToRadians(-30));
+        }
+        float free = Walk(false, 4, 60, Ramp).rise;
+        var climbed = Walk(true, 4, 60, Ramp);
+        Check(free > 0.7f && climbed.rise > free - 0.3f, $"a 30 degree slope is walked up as before ({climbed.rise:0.00} of {free:0.00} m)");
+
+        float jumpFree = Walk(false, 0, 40, _ => { }, jump: 6).rise;
+        var jumped = Walk(true, 0, 40, _ => { }, jump: 6);
+        Check(jumpFree > 1.5f && Math.Abs(jumped.rise - jumpFree) < 0.05f, $"a jump or launch pad speed stays ({jumped.rise:0.00} of {jumpFree:0.00} m)");
+        var standing = Walk(true, 0, 5, _ => { });
+        Check(standing.character.IsGrounded && standing.character.GroundNormal.Z > 0.99f, "standing on the floor is grounded");
+        Check(!Walk(true, 0, 12, _ => { }, jump: 6).character.IsGrounded, "in the air it is not");
+    }
 
     private static void CheckCollisionEvents()
     {
@@ -440,7 +491,7 @@ internal static class CollisionChecks
         public readonly List<BasicEntity> Entities = new();
         private readonly ModelDefinition _cube = new(null, new BoundingBox(-Vector3.One, Vector3.One));
 
-        public World() => Scene = new ScenePhysics(Physics) { FallbackGeometry = BoxGeometry };
+        public World() => Scene = new ScenePhysics(Physics) { FallbackGeometry = e => e.Name == "Capsule" ? CapsuleGeometry() : BoxGeometry(e) };
 
         public BasicEntity Add(string name, Vector3 position, Vector3 scale, PhysicsBodyType type, float mass = 1,
             bool trigger = false, bool freeze = false, bool recorder = true)
@@ -461,6 +512,21 @@ internal static class CollisionChecks
         public void Step(int frames)
         {
             for (int i = 0; i < frames; i++) Scene.Update(Entities, Dt, simulate: true);
+        }
+
+        // Radius 0.4 and 2 tall (the height of the test model's bounds) around the origin. A Dynamic body uses only the points (as a convex hull).
+        private static (Vector3[], int[]) CapsuleGeometry()
+        {
+            var points = new List<Vector3>();
+            for (int i = 0; i < 16; i++)
+                for (int j = -4; j <= 4; j++)
+                    foreach (float cap in j == 0 ? new[] { 0.6f, -0.6f } : new[] { j > 0 ? 0.6f : -0.6f })
+                    {
+                        float a = MathHelper.TwoPi * i / 16, b = MathHelper.PiOver2 * j / 4;
+                        points.Add(new Vector3(MathF.Cos(a) * MathF.Cos(b), MathF.Sin(a) * MathF.Cos(b), MathF.Sin(b)) * 0.4f +
+                                   new Vector3(0, 0, cap));
+                    }
+            return (points.ToArray(), new[] { 0, 1, 2 });
         }
 
         /// <summary>The model's bounds as a box, wound both ways (BEPU mesh triangles are one-sided).</summary>

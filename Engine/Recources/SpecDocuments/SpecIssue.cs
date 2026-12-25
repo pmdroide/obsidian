@@ -6,6 +6,9 @@ namespace Engine.Recources.SpecDocuments
     /// </summary>
     public sealed record SpecIssue(string Path, string Message, string Id = null)
     {
-        public override string ToString() => string.IsNullOrEmpty(Path) ? Message : Path + ": " + Message;
+        public override string ToString() => string.IsNullOrEmpty(Path) ? Message
+            // A model part is easier to find by its name than by its number.
+            : Id != null && Path.StartsWith("parts[", System.StringComparison.Ordinal) ? "part '" + Id + "' (" + Path + "): " + Message
+            : Path + ": " + Message;
     }
 }

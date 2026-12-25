@@ -76,6 +76,11 @@ namespace Engine.Editor
         public void SetModelPreviewCamera(float yawDeg, float pitchDeg, float distanceScale, Vector3 pan = default) =>
             _pendingOps.Enqueue(() => Preview?.SetCamera(yawDeg, pitchDeg, distanceScale, pan));
 
+        public void SetModelPreviewFrameHeld(bool held) => _pendingOps.Enqueue(() =>
+        {
+            if (Preview != null) Preview.HoldFrame = held;
+        });
+
         public void SetModelPreviewOptions(ModelPreviewOptions options) =>
             _pendingOps.Enqueue(() => Preview?.SetOptions(options));
 

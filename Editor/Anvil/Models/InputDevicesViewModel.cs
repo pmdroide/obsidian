@@ -50,13 +50,13 @@ public partial class InputDevicesViewModel : ObservableObject
 
         // Keep unchanged rows stable when checking for connected/disconnected controllers.
         for (int i = Controllers.Count - 1; i >= 0; i--)
-            if (!snapshot.Controllers.Any(c => c.Slot == Controllers[i].Slot)) Controllers.RemoveAt(i);
+            if (!snapshot.Controllers.Any(c => SameRow(c, Controllers[i]))) Controllers.RemoveAt(i);
         for (int i = 0; i < snapshot.Controllers.Count; i++)
         {
             var next = snapshot.Controllers[i];
             int existing = -1;
             for (int j = 0; j < Controllers.Count; j++)
-                if (Controllers[j].Slot == next.Slot) { existing = j; break; }
+                if (SameRow(Controllers[j], next)) { existing = j; break; }
             if (existing < 0) Controllers.Insert(i, next);
             else
             {
@@ -66,6 +66,10 @@ public partial class InputDevicesViewModel : ObservableObject
         }
         ControllerCount = Controllers.Count;
     }
+
+    // A row is a player slot; pads without one are told apart by their id.
+    private static bool SameRow(ControllerDeviceSnapshot a, ControllerDeviceSnapshot b) =>
+        a.Slot == b.Slot && (a.Slot >= 0 || a.Id == b.Id);
 
     private static string Availability(bool? available) => available switch
     {

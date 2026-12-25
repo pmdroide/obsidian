@@ -177,6 +177,8 @@ public sealed class DungeonBotScript : ScriptBehaviour
         _finished = true;
         _player.Driven = default(DungeonIntent);
         Log("BOT " + result);
+        global::Engine.Logic.GameFlow.EndRun(result.StartsWith("PASS", System.StringComparison.Ordinal),
+            result.Substring(Math.Min(result.Length, 5)));
         if (QuitWhenDone) After(1f, global::Engine.Logic.GameFlow.Quit);
     }
 

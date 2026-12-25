@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
-using Microsoft.Xna.Framework.Input;
 
 namespace Engine.InputDevices
 {
@@ -14,6 +13,9 @@ namespace Engine.InputDevices
             public IntPtr Handle;
             public uint Type;
         }
+
+        private readonly Func<GamePadService> _gamePads;
+        public WindowsInputDeviceProvider(Func<GamePadService> gamePads) => _gamePads = gamePads;
 
         [DllImport("user32.dll", SetLastError = true)]
         private static extern uint GetRawInputDeviceList([Out] RawInputDevice[] devices,
@@ -28,7 +30,6 @@ namespace Engine.InputDevices
             bool? touch = null, pen = null;
             var errors = new List<string>();
             var controllers = new List<ControllerDeviceSnapshot>();
-            bool controllerScanSucceeded = true;
 
             try
             {
@@ -44,38 +45,28 @@ namespace Engine.InputDevices
                 errors.Add("Keyboard/mouse detection unavailable: " + ex.Message);
             }
 
-            // WindowsDX exposes XInput controllers through MonoGame's GamePad API.
-            // Read state first so cached capabilities cannot leave an unplugged pad listed.
-            for (int slot = 0; slot < GamePad.MaximumGamePadCount; slot++)
+            GamePadService gamePads = _gamePads();
+            if (gamePads != null)
             {
-                try
+                foreach (PadSnapshot pad in gamePads.Snapshot)
                 {
-                    if (!GamePad.GetState(slot).IsConnected) continue;
-                    var capabilities = GamePad.GetCapabilities(slot);
-                    if (!capabilities.IsConnected) continue;
-                    string type = capabilities.GamePadType.ToString();
-                    string name = string.IsNullOrWhiteSpace(capabilities.DisplayName)
-                        ? $"{type} controller" : capabilities.DisplayName;
+                    GamePadDevice device = pad.Device;
                     var features = new List<string>();
-                    if (capabilities.HasLeftXThumbStick || capabilities.HasLeftYThumbStick) features.Add("Left stick");
-                    if (capabilities.HasRightXThumbStick || capabilities.HasRightYThumbStick) features.Add("Right stick");
-                    if (capabilities.HasLeftTrigger || capabilities.HasRightTrigger) features.Add("Triggers");
-                    if (capabilities.HasDPadUpButton || capabilities.HasDPadDownButton ||
-                        capabilities.HasDPadLeftButton || capabilities.HasDPadRightButton) features.Add("D-pad");
-                    if (capabilities.HasLeftVibrationMotor || capabilities.HasRightVibrationMotor) features.Add("Vibration");
-                    controllers.Add(new ControllerDeviceSnapshot(slot, name, type,
-                        features.Count == 0 ? "Buttons" : string.Join(" / ", features)));
+                    if ((device.Features & GamePadFeatures.Vibration) != 0) features.Add("Vibration");
+                    if ((device.Features & GamePadFeatures.TriggerVibration) != 0) features.Add("Trigger vibration");
+                    if ((device.Features & GamePadFeatures.Light) != 0) features.Add("Light");
+                    if ((device.Features & GamePadFeatures.Touchpad) != 0) features.Add("Touchpad");
+                    if ((device.Features & GamePadFeatures.Motion) != 0) features.Add("Motion");
+                    if (device.Battery.Length > 0 && device.Battery != "wired") features.Add("Battery " + device.Battery);
+                    string type = device.Connection.Length > 0 ? $"{device.Kind}, {device.Connection}" : device.Kind.ToString();
+                    controllers.Add(new ControllerDeviceSnapshot(pad.Slot, device.Name, type,
+                        features.Count == 0 ? "Sticks / Triggers / Buttons" : string.Join(" / ", features), device.Id));
                 }
-                catch (Exception ex) when (ex is DllNotFoundException || ex is EntryPointNotFoundException ||
-                    ex is InvalidOperationException || ex is PlatformNotSupportedException)
-                {
-                    controllerScanSucceeded = false;
-                    errors.Add("Controller detection unavailable: " + ex.Message);
-                    break;
-                }
+                if (gamePads.Error.Length > 0)
+                    errors.Add("Only Xbox-compatible controllers are seen (XInput). " + gamePads.Error);
             }
             return new InputDeviceSnapshot(keyboards, mice, touch, pen, controllers,
-                controllerScanSucceeded, string.Join(Environment.NewLine, errors));
+                true, string.Join(Environment.NewLine, errors));
         }
 
         private static (int Keyboards, int Mice) CountDesktopDevices()

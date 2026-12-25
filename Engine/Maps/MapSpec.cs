@@ -104,6 +104,15 @@ namespace Engine.Maps
         public int ArrayCount = 1;
         public Vector3 ArrayOffset;
         public string Structure;
+        /// <summary>A structure's "at" is its least corner ("corner") or the middle of its footprint ("centre").</summary>
+        public string Anchor = "corner";
+        /// <summary>A player spawn that moves the scene's camera there.</summary>
+        public bool Camera = true;
+        /// <summary>A room nobody has to reach.</summary>
+        public bool Scenery;
+        /// <summary>"gable", or null for a flat top.</summary>
+        public string Roof;
+        public float RoofHeight = 1.5f;
 
         // Terrain and paths.
         public float Cell = 1;

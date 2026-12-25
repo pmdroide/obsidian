@@ -1,5 +1,78 @@
 # Changelog
 
+## Added: editing points on the model in the Model Editor (2026-12-25)
+
+- **Points** (dots button in the toolbar, or **V**): the selected part's points show on the model. Drag one to move it, click a line to add one, **Delete** removes the chosen one. Works on lathe profiles, extrude outlines and holes, sweep paths and cross sections, and mesh vertices. One drag is one undo, formulas in unmoved numbers are kept, and the 2D panel stays in step.
+- **Convert to mesh** (in the properties of a box, cylinder, sphere or other drawn shape): the part becomes a mesh with the same geometry, with a dot on every corner. Sizes and formulas are baked into the corners and paint layers are removed; one undo brings the shape back.
+- Version: Obsidian 1.44.0, Editor 1.32.0.
+
+- Claude
+
+## Added: reference pictures in the Model Editor, UI button on script components (2026-12-25)
+
+- **Reference picture** (picture button in the Model Editor's toolbar): a PNG or JPG stands behind the model to model against, one each for the front, side and top views, with height, position and opacity. It is remembered per model; the picture file is not copied, and it is left out of the pictures assistants capture.
+- A Script component shows a button for each Vista document its script opens; it opens the UI Editor on it.
+- Fixed: the Model Editor's picture now redraws when there is no model to show.
+- Version: Obsidian 1.43.0, Editor 1.31.0.
+
+- Claude
+
+## Added: UI Editor, first two phases (2026-12-25)
+
+Phases 1 and 2 of `Docs/Research/UIEditor/PLAN.md`.
+
+- New **UI Editor** tab (Window > UI Editor, or double-click a `.xml`/`.css` under `Content/UI`): the engine draws the document, and you click, drag, resize, align and snap elements, edit position, size, anchor, text, id and classes, and rearrange the tree. New documents start from Empty, HUD or Menu.
+- The XML and CSS stay yours: an edit changes only the characters it has to (comments, indentation and line endings stay), keeps your units and anchors, and says when a rule changes several elements. Undo, redo, save, and a question before closing with unsaved work.
+- Vista: load from text, a preview size and time, picking, and `RuntimeSize`/`PaintOrder` on elements. `Vista/Editing/` holds the source scanner, document, edits, cascade reader and move-to-CSS logic.
+- Assets: right-click > **Open in text editor** (double-clicking a UI file now opens the UI Editor).
+- Checks: `dotnet run --project Tests/Components/Components.csproj -- --ui --graphics`.
+- Not tried with a real mouse in Anvil yet. Not built yet: the rest of the plan (full style inspector, components and templates, motion, MCP tools).
+
+## Changed: MCP button in the viewport toolbar (2026-12-25)
+
+- MCP has its own toolbar button beside Environment and Pipeline.
+- The Selection, Post FX and Lighting pills above the Inspector are gone (Post FX and Lighting are in the Window menu); a material's header has a button back to the selection.
+- Version: Obsidian 1.42.0, Editor 1.30.0.
+
+- Claude
+
+## Fixed: PlayStation and other non-Xbox controllers are detected (2026-12-25)
+
+Phase 1 of `Docs/Research/Controllers/PLAN.md`.
+
+- Controllers are read with SDL2 instead of XInput, so a DualSense, DualShock 4, Switch Pro or generic pad works in games, in Play in Anvil, in Window > Input and in Input Actions' Listen. XInput remains the fallback when `SDL2.dll` can't load.
+- One reader for all of them (`GamePadService`): a pad keeps its player slot, dead zones and triggers behave as before, saved bindings are unchanged.
+- In Anvil, a controller no longer drives the game while another program is in front.
+- New dependency: MonoGame.Library.SDL 2.32.10.2 (SDL2, zlib licence).
+- Not tried yet: button presses on a real pad, Bluetooth, unplugging, the Vulkan and DirectX 12 builds. SDL takes about 0.15 s to start.
+- Version: Obsidian 1.41.0, Editor 1.29.1.
+
+- Claude
+
+## Changed: the tool fixes - runs, video, maps, physics, models and UI (2026-12-25)
+
+Carries out `Docs/Research/ToolFixes/PLAN.md`.
+
+- Command line: `--help`, unknown options refused, errors printed, `RESULT PASS/FAIL/TIMEOUT` with exit 0/1/2, fixed 1/60 step with `--play`, `--seconds`, `--seed`, `--until-done` with `GameFlow.EndRun` (`Docs/markdown/Command_Line.md`). `--record out.mp4` records steady 30 fps video with the game's sound (needs ffmpeg).
+- Maps: `Engine.exe --map` checks, draws, walk-tests and edits a `.omap`. New fields: structure `anchor`, spawn `camera`, room `scenery`, `roof: "gable"`, material `emissive`. Clearer "do not share a wall" messages. Map Editor: camera-frame toggle; placed structures are centred.
+- Physics: `Character Controller` component (a dash over a low edge no longer launches the body; `IsGrounded`, `GroundNormal`), on the Punch Dungeon player in place of its speed cap. `DestructibleComponent.TryDamage` and `Health`.
+- Models and animation: errors name the part; a large bevel and unrigged `bones`/`skin` are warnings; `--view` for previews; Animator `StartTime`; `BonePose.Aim`; script `Raycast` with `ignore`.
+- UI: `<image src fit="contain|cover|fill">` in Vista.
+- Tests and tools: `--maps`, unknown test flags refused; `driver.ps1 shot` without taking the focus; re-importing a model leaves `Content.mgcb` as it was.
+- Nothing saved changed: old maps build the same objects, new fields default to the old behaviour.
+- Version: Obsidian 1.40.0, Editor 1.29.0.
+
+- Claude
+
+## Changed: website layout, fonts and colours (2026-12-25)
+
+- Welcome page: a large headline with linked words, then a Punch Dungeon recording that widens to the window's edges while scrolling (pause button; no autoplay with reduced motion). Below it the editor picture, the MCP setup and the guides in pastel blocks, a list of more guides, and a larger footer.
+- Colours: pastel light theme (now the default) and a matching dark one, also in the docs reader.
+- Fonts: Aster Serif for headings and Aster Sans for the rest, bundled with their licences; replaces Inter.
+- Engine and editor versions are unchanged.
+
+- Claude
+
 ## Added: plan for the tool fixes (2026-12-25)
 
 - `Docs/Research/ToolFixes/PLAN.md`: turns the 31 entries of the Punch Dungeon `TOOL_FEEDBACK.md` into work, with the cause of each checked in the code. Nothing is built yet.

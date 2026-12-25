@@ -18,6 +18,7 @@ public partial class AnimatorComponentViewModel : ComponentViewModel
     [ObservableProperty] private double _frameRate;
     [ObservableProperty] private string _startAction = "";
     [ObservableProperty] private double _fadeTime = 0.2;
+    [ObservableProperty] private double _startTime;
     public ObservableCollection<AnimationActionViewModel> Actions { get; } = new();
     public IRelayCommand AddActionCommand { get; }
 
@@ -75,6 +76,13 @@ public partial class AnimatorComponentViewModel : ComponentViewModel
         Push(c => ((AnimatorComponent)c).FadeTime = fade);
     }
 
+    partial void OnStartTimeChanged(double value)
+    {
+        if (!double.IsFinite(value)) return;
+        float start = (float)Math.Max(value, 0);
+        Push(c => ((AnimatorComponent)c).StartTime = start);
+    }
+
     internal void RemoveAction(AnimationActionViewModel action)
     {
         if (Actions.Remove(action)) PushActions();
@@ -109,6 +117,7 @@ public partial class AnimatorComponentViewModel : ComponentViewModel
         if (Math.Abs(FrameRate - animator.FrameRate) > 0.0001) FrameRate = animator.FrameRate;
         StartAction = animator.StartAction ?? "";
         if (Math.Abs(FadeTime - animator.FadeTime) > 0.0001) FadeTime = animator.FadeTime;
+        if (Math.Abs(StartTime - animator.StartTime) > 0.0001) StartTime = animator.StartTime;
 
         var actions = animator.Actions ?? new List<AnimationAction>();
         _applying = true;

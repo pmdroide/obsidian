@@ -36,13 +36,14 @@ public partial class MainWindowViewModel : ViewModelBase
         new WorkspaceTabViewModel("Classifications", "Layers, Tags & Roles"),
         new WorkspaceTabViewModel("ModelEditor", "Model Editor"),
         new WorkspaceTabViewModel("MapEditor", "Map Editor"),
+        new WorkspaceTabViewModel("UiEditor", "UI Editor"),
     };
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsEngineWorkspaceSelected), nameof(IsWorkspaceEnvironmentView),
         nameof(IsWorkspaceWorldView), nameof(IsWorkspaceRenderPipelineView), nameof(IsWorkspacePostProcessingView),
         nameof(IsWorkspaceLightingView), nameof(IsWorkspaceInputView), nameof(IsWorkspaceSteamView), nameof(IsWorkspaceClassificationsView), nameof(IsWorkspaceMcpView), nameof(IsWorkspaceModelEditorView),
-        nameof(IsWorkspaceMapEditorView), nameof(IsViewportShown))]
+        nameof(IsWorkspaceMapEditorView), nameof(IsViewportShown), nameof(IsWorkspaceUiEditorView))]
     private WorkspaceTabViewModel? _selectedWorkspaceTab;
 
     public bool IsEngineWorkspaceSelected => SelectedWorkspaceTab?.IsEngine == true;
@@ -64,6 +65,50 @@ public partial class MainWindowViewModel : ViewModelBase
     public bool IsViewportShown => IsEngineWorkspaceSelected || IsWorkspaceMapEditorView;
     public MapEditorViewModel MapEditor { get; } = new();
     public ModelEditorViewModel ModelEditor { get; } = new();
+    public bool IsWorkspaceUiEditorView => SelectedWorkspaceTab?.Kind == "UiEditor";
+    public UiEditorViewModel UiEditor { get; } = new();
+
+    /// <summary>The document key of a UI file that has no XML or CSS beside it, else null.</summary>
+    public string? UnpairedUiAsset(AssetNode? node)
+    {
+        if (node == null || UiEditor.Store == null) return null;
+        string path = node.RelativePath.Replace('\\', '/');
+        string extension = System.IO.Path.GetExtension(path).ToLowerInvariant();
+        if (!path.StartsWith("UI/", StringComparison.OrdinalIgnoreCase) || extension is not (".xml" or ".css")) return null;
+        string key = path.Substring(0, path.Length - extension.Length);
+        return System.IO.File.Exists(UiEditor.Store.XmlPath(key)) && System.IO.File.Exists(UiEditor.Store.CssPath(key)) ? null : key;
+    }
+
+    /// <summary>Opens a document ("UI/MainMenu") in the UI Editor tab.</summary>
+    public void OpenUiDocument(string key)
+    {
+        if (UiEditor.Store == null) return;
+        OpenWorkspaceTab("UiEditor");
+        UiEditor.Open(key);
+    }
+
+    public void CreateUiPair(string key)
+    {
+        UiEditor.Store!.CreateMissing(key);
+        OpenWorkspaceTab("UiEditor");
+        UiEditor.Open(key);
+    }
+
+    /// <summary>A UI document's XML or CSS opens in the UI Editor; false for other files.</summary>
+    public bool OpenUiAsset(AssetNode? node)
+    {
+        if (_bridge == null || node == null || UiEditor.Store == null) return false;
+        string path = node.RelativePath.Replace('\\', '/');
+        string extension = System.IO.Path.GetExtension(path).ToLowerInvariant();
+        if (!path.StartsWith("UI/", StringComparison.OrdinalIgnoreCase) || extension is not (".xml" or ".css")) return false;
+        string key = path.Substring(0, path.Length - extension.Length);
+        bool complete = System.IO.File.Exists(UiEditor.Store.XmlPath(key)) && System.IO.File.Exists(UiEditor.Store.CssPath(key));
+        // The view asks before making the other file of a pair.
+        if (!complete) return false;
+        OpenWorkspaceTab("UiEditor");
+        UiEditor.Open(key);
+        return true;
+    }
 
     partial void OnSelectedWorkspaceTabChanged(WorkspaceTabViewModel? value)
     {
@@ -71,6 +116,7 @@ public partial class MainWindowViewModel : ViewModelBase
         // The engine draws the model preview only while the tab is on screen.
         ModelEditor.SetVisible(value?.Kind == "ModelEditor");
         MapEditor.SetVisible(value?.Kind == "MapEditor");
+        UiEditor.SetVisible(value?.Kind == "UiEditor");
         if (value?.Kind == "RenderPipeline") RenderPipeline.Refresh();
     }
 
@@ -433,6 +479,7 @@ public partial class MainWindowViewModel : ViewModelBase
                 foreach (var tab in WorkspaceTabs.Concat(AvailableWorkspacePanels).Where(t => t.Kind == "ModelEditor"))
                     tab.Unsaved = ModelEditor.Unsaved;
         };
+        UiEditor.AttachBridge(bridge);
         ModelEditor.AttachBridge(bridge, (key, rigged) =>
         {
             OpenWorkspaceTab("Engine");
@@ -1051,7 +1098,8 @@ public partial class MainWindowViewModel : ViewModelBase
     {
         if (owner == null) return;
         var vm = new InputActionsViewModel();
-        var dialog = new Views.InputActionsWindow { DataContext = vm };
+        var bridge = _bridge;
+        var dialog = new Views.InputActionsWindow { DataContext = vm, Pads = bridge == null ? null : () => bridge.GamePads };
         if (!await dialog.ShowDialog<bool>(owner)) return;
 
         try

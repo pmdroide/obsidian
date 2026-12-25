@@ -25,6 +25,14 @@ public enum DestructibleAnchor
     None,
 }
 
+public enum DamageOutcome { Broke, TooWeak, Missed, Unbreakable, NotReady }
+
+/// <summary>What one <see cref="DestructibleComponent.TryDamage"/> did. <paramref name="Block"/> and
+/// <paramref name="PowerNeeded"/> (the least that would have broken a voxel at that place and radius) are set for
+/// <see cref="DamageOutcome.TooWeak"/>.</summary>
+public readonly record struct DamageResult(int Removed, DamageOutcome Result, VoxelBlock Block = VoxelBlock.Air,
+    float PowerNeeded = 0);
+
 /// <summary>
 /// Turns a gameobject into a building of small voxels (0.2 m by default) that can be smashed. Punches, blasts and
 /// falling chunks remove voxels (<see cref="Damage(Vector3, float, float, Vector3)"/>); whatever is cut off falls as a
@@ -79,7 +87,10 @@ public sealed class DestructibleComponent : GameComponent
     [JsonIgnore] public int VoxelCount => Runtime?.VoxelCount ?? 0;
     /// <summary>Falling or resting pieces cut off from it.</summary>
     [JsonIgnore] public int PieceCount => Runtime?.PieceCount ?? 0;
-    /// <summary>The worst load divided by strength anywhere right now (below 1 stands; 0 until the first check).</summary>
+    /// <summary>Voxels left in the standing structure divided by the voxels it was built with, 0 to 1.</summary>
+    [JsonIgnore] public float Health => Runtime?.Health ?? 0f;
+    /// <summary>The worst load divided by strength anywhere right now (below 1 stands; 0 until the first check).
+    /// It is a load, not health: see <see cref="Health"/>.</summary>
     [JsonIgnore] public float Integrity => Runtime?.Integrity ?? 0f;
     /// <summary>Why the structure could not be built, or null.</summary>
     [JsonIgnore] public string Error => Runtime?.Error;
@@ -90,7 +101,11 @@ public sealed class DestructibleComponent : GameComponent
     /// many voxels went. Only while playing.
     /// </summary>
     public int Damage(Vector3 point, float radius, float power, Vector3 direction) =>
-        Runtime?.Damage(point, radius, power, direction) ?? 0;
+        TryDamage(point, radius, power, direction).Removed;
+
+    /// <summary>Same as <see cref="Damage(Vector3, float, float, Vector3)"/>, and says why nothing broke.</summary>
+    public DamageResult TryDamage(Vector3 point, float radius, float power, Vector3 direction) =>
+        Runtime?.Damage(point, radius, power, direction) ?? new DamageResult(0, DamageOutcome.NotReady);
 
     /// <summary>Same, at a ray hit (also works when the hit is a piece that fell off).</summary>
     public int Damage(RaycastHit hit, float radius, float power, Vector3 direction) =>

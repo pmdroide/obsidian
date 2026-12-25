@@ -69,6 +69,7 @@ public partial class ModelEditorView : UserControl
     public ModelEditorView()
     {
         InitializeComponent();
+        WireReference();
         _viewport = this.FindControl<ModelViewport>("Viewport")!;
         _properties = this.FindControl<StackPanel>("Properties")!;
         _tree = this.FindControl<TreeView>("PartTree")!;
@@ -260,6 +261,13 @@ public partial class ModelEditorView : UserControl
                         catch (System.Text.Json.JsonException) { model.Status = field.Label + ": not valid JSON"; }
                     });
             }
+        }
+
+        if (PartPoints.CanConvert(shape))
+        {
+            var convert = Iconed(new Button { HorizontalAlignment = HorizontalAlignment.Left }, "Grid3x3", "Convert to mesh");
+            convert.Click += (_, _) => model.ConvertToMesh();
+            _properties.Children.Add(convert);
         }
 
         Header("Copies");
@@ -598,6 +606,63 @@ public partial class ModelEditorView : UserControl
         if (file?.TryGetLocalPath() is not { } path || model.Document != document) return;
         _exportFolder = System.IO.Path.GetDirectoryName(path);
         await model.ExportFbx(path);
+    }
+
+    private bool _showingReference;
+
+    // The flyout edits the picture of the view the camera is on when it opens.
+    private void WireReference()
+    {
+        var flyout = (Flyout)this.FindControl<Button>("ReferenceButton")!.Flyout!;
+        var height = this.FindControl<NumericUpDown>("ReferenceHeight")!;
+        var across = this.FindControl<NumericUpDown>("ReferenceAcross")!;
+        var up = this.FindControl<NumericUpDown>("ReferenceUp")!;
+        var opacity = this.FindControl<Slider>("ReferenceOpacity")!;
+
+        void Show()
+        {
+            if (_model is not { } model) return;
+            _showingReference = true;
+            var settings = model.Reference;
+            this.FindControl<TextBlock>("ReferenceTitle")!.Text = "Reference, " + model.ReferenceView + " view";
+            this.FindControl<TextBlock>("ReferenceName")!.Text = settings == null ? "No picture for this view."
+                : System.IO.File.Exists(settings.Path) ? System.IO.Path.GetFileName(settings.Path) : "File not found: " + settings.Path;
+            this.FindControl<Grid>("ReferenceValues")!.IsEnabled = settings != null;
+            this.FindControl<Button>("ReferenceRemove")!.IsEnabled = settings != null;
+            height.Value = (decimal)(settings?.Height ?? 1.75f);
+            across.Value = (decimal)(settings?.Across ?? 0);
+            up.Value = (decimal)(settings?.Up ?? 0);
+            opacity.Value = settings?.Opacity ?? 0.5f;
+            _showingReference = false;
+        }
+
+        void Change()
+        {
+            if (_showingReference || _model is not { Reference: { } settings } model) return;
+            settings.Height = (float)(height.Value ?? 1.75m);
+            settings.Across = (float)(across.Value ?? 0);
+            settings.Up = (float)(up.Value ?? 0);
+            settings.Opacity = (float)opacity.Value;
+            model.SaveReferences();
+        }
+
+        flyout.Opened += (_, _) => Show();
+        height.ValueChanged += (_, _) => Change();
+        across.ValueChanged += (_, _) => Change();
+        up.ValueChanged += (_, _) => Change();
+        opacity.ValueChanged += (_, _) => Change();
+        this.FindControl<Button>("ReferenceRemove")!.Click += (_, _) => { _model?.RemoveReference(); Show(); };
+        this.FindControl<Button>("ReferenceLoad")!.Click += async (_, _) =>
+        {
+            if (_model is not { } model || TopLevel.GetTopLevel(this)?.StorageProvider is not { } storage) return;
+            flyout.Hide();
+            var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = "Reference picture for the " + model.ReferenceView + " view",
+                FileTypeFilter = new[] { new FilePickerFileType("Pictures") { Patterns = new[] { "*.png", "*.jpg", "*.jpeg" } } },
+            });
+            if (files.Count > 0 && files[0].TryGetLocalPath() is { } path) model.SetReference(path);
+        };
     }
 
     private async void OnLoad(object? sender, Avalonia.Interactivity.RoutedEventArgs e)

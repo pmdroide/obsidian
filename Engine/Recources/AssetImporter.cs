@@ -810,17 +810,19 @@ namespace Engine.Recources
         {
             if (!File.Exists(mgcbPath)) return;
             string prefix = "#begin " + relDirPrefix + "/";
-            string[] lines = File.ReadAllText(mgcbPath).Replace("\r\n", "\n").Split('\n');
-
-            var sb = new StringBuilder();
+            string text = File.ReadAllText(mgcbPath);
+            string newline = text.Contains("\r\n") ? "\r\n" : "\n";
+            var kept = new List<string>();
             bool skipping = false;
-            foreach (string line in lines)
+            foreach (string line in text.Replace("\r\n", "\n").Split('\n'))
             {
                 if (line.StartsWith("#begin ", StringComparison.Ordinal))
                     skipping = line.StartsWith(prefix, StringComparison.Ordinal);
-                if (!skipping) sb.Append(line).Append("\r\n");
+                if (!skipping) kept.Add(line);
             }
-            File.WriteAllText(mgcbPath, sb.ToString());
+            // Joining keeps the file's own end: a final newline is not doubled.
+            string result = string.Join(newline, kept);
+            if (result != text) File.WriteAllText(mgcbPath, result);
         }
 
         /// <summary>

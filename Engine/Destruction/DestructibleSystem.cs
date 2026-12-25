@@ -218,7 +218,7 @@ namespace Engine.Destruction
         public int DamageAll(Vector3 point, float radius, float power, Vector3 direction)
         {
             int removed = 0;
-            foreach (DestructibleStructure s in _structures.Values.ToList()) removed += s.Damage(point, radius, power, direction);
+            foreach (DestructibleStructure s in _structures.Values.ToList()) removed += s.Damage(point, radius, power, direction).Removed;
             return removed;
         }
 

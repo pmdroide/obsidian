@@ -9,7 +9,7 @@ namespace Engine.Logic
 
     /// <summary>
     /// Gameplay and menu input for scripts: keyboard (standalone and Anvil-forwarded keys), mouse
-    /// and up to four XInput gamepads, with per-frame pressed edges. <see cref="MainSceneLogic"/>
+    /// and up to four gamepads (<see cref="InputDevices.GamePadService"/>), with per-frame pressed edges. <see cref="MainSceneLogic"/>
     /// updates it once per frame, after <see cref="Input"/> and before scripts run.
     ///
     /// The Menu* properties merge arrows/WASD, the D-pad and the left stick, and repeat while held
@@ -24,16 +24,16 @@ namespace Engine.Logic
         public const float RepeatDelay = 0.4f;
         public const float RepeatInterval = 0.085f;
         private const float StickPress = 0.55f, StickRelease = 0.35f;
-        // XInputGetState is slow for empty slots, so those are re-checked only this often.
-        private const float DisconnectedPollSeconds = 1f;
-
         private static readonly Keys[] AllKeys = (Keys[])Enum.GetValues(typeof(Keys));
         private static HashSet<Keys> _keys = new HashSet<Keys>(), _lastKeys = new HashSet<Keys>();
         internal static readonly GamePadState[] Pads = new GamePadState[GamePad.MaximumGamePadCount];
         internal static readonly GamePadState[] LastPads = new GamePadState[GamePad.MaximumGamePadCount];
-        // Checks set these instead of the hardware (GamePad.GetState).
+        // Checks set these instead of the hardware.
         private static readonly GamePadState?[] PadOverrides = new GamePadState?[GamePad.MaximumGamePadCount];
-        private static float _padPollTimer;
+        /// <summary>Set by the engine: the one reader of controllers. Null = none connected.</summary>
+        internal static InputDevices.GamePadService GamePads;
+        /// <summary>Set by the engine: in Anvil, is Anvil the program in front. Null = always.</summary>
+        internal static Func<bool> HostActive;
 
         private static readonly bool[] DirectionHeld = new bool[4];
         private static readonly float[] DirectionTimer = new float[4];
@@ -179,7 +179,7 @@ namespace Engine.Logic
             foreach (Keys key in AllKeys)
                 if (key != Keys.None && Input.IsKeyDown(key)) _keys.Add(key);
 
-            PollGamePads(deltaSeconds);
+            PollGamePads();
 
             AnyKeyPressed = false;
             foreach (Keys key in _keys)
@@ -254,20 +254,16 @@ namespace Engine.Logic
             return m.X >= 0 && m.Y >= 0 && m.X < Recources.GameSettings.g_screenwidth && m.Y < Recources.GameSettings.g_screenheight;
         }
 
-        private static void PollGamePads(float dt)
+        private static void PollGamePads()
         {
-            _padPollTimer -= dt;
-            bool pollEmpty = _padPollTimer <= 0f;
-            if (pollEmpty) _padPollTimer = DisconnectedPollSeconds;
+            bool background = Input.Unfocused || HostActive?.Invoke() == false;
             for (int i = 0; i < Pads.Length; i++)
             {
                 LastPads[i] = Pads[i];
                 if (PadOverrides[i] is { } overridden) { Pads[i] = overridden; continue; }
-                if (!Pads[i].IsConnected && !pollEmpty) continue;
-                try { Pads[i] = GamePad.GetState(i); }
-                catch { Pads[i] = GamePadState.Default; }
+                Pads[i] = GamePads?.State(i) ?? GamePadState.Default;
                 // Still connected, but nothing pressed, while the game is in the background.
-                if (Pads[i].IsConnected && Input.Unfocused) Pads[i] = new GamePadState(Vector2.Zero, Vector2.Zero, 0f, 0f, (Buttons)0);
+                if (Pads[i].IsConnected && background) Pads[i] = new GamePadState(Vector2.Zero, Vector2.Zero, 0f, 0f, (Buttons)0);
             }
         }
 

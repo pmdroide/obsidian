@@ -119,10 +119,18 @@ namespace Vista
 
         public async Task LoadUIAsync(string xmlPath, string cssPath)
         {
-            DocumentFolder = Path.GetDirectoryName(Path.GetFullPath(xmlPath));
-            string xmlContent = await File.ReadAllTextAsync(xmlPath).ConfigureAwait(false);
-            string cssContent = UICssRewriter.Rewrite(await File.ReadAllTextAsync(cssPath).ConfigureAwait(false));
-            xmlContent = RewriteStyleAttributes(xmlContent);
+            string folder = Path.GetDirectoryName(Path.GetFullPath(xmlPath));
+            string xml = await File.ReadAllTextAsync(xmlPath).ConfigureAwait(false);
+            string css = await File.ReadAllTextAsync(cssPath).ConfigureAwait(false);
+            await LoadTextAsync(xml, css, folder).ConfigureAwait(false);
+        }
+
+        /// <summary>Loads a document from text; <paramref name="folder"/> is where its image paths start.</summary>
+        public async Task LoadTextAsync(string xml, string css, string folder)
+        {
+            DocumentFolder = folder;
+            string cssContent = UICssRewriter.Rewrite(css);
+            string xmlContent = RewriteStyleAttributes(xml);
 
             // ConfigureAwait(false) prevents deadlocking on the game's main synchronization loop
             IDocument document = await _context.OpenAsync(req => req.Content($"<style>{BaseCss}\n{cssContent}</style>{xmlContent}"))
@@ -131,8 +139,8 @@ namespace Vista
 
             var keyframes = new Dictionary<string, Keyframes>();
             foreach (IStyleSheet sheet in document.StyleSheets)
-                if (sheet is ICssStyleSheet css)
-                    foreach (ICssRule rule in css.Rules)
+                if (sheet is ICssStyleSheet styles)
+                    foreach (ICssRule rule in styles.Rules)
                         if (rule is ICssKeyframesRule frames) keyframes[frames.Name] = Keyframes.From(frames);
             var variables = new Dictionary<string, string>();
             var rootStyle = document.DefaultView?.GetStyleCollection().ComputeCascadedStyle(document.DocumentElement);
@@ -162,6 +170,33 @@ namespace Vista
                 string rewritten = UICssRewriter.Rewrite("{" + match.Groups[1].Value + "}");
                 return "style=\"" + rewritten.Substring(1, rewritten.Length - 2) + "\"";
             });
+
+        /// <summary><see cref="LoadTextAsync"/> on the calling thread (blocking), for the editor's preview.</summary>
+        public void LoadText(string xml, string css, string folder)
+        {
+            Task.Run(() => LoadTextAsync(xml, css, folder)).GetAwaiter().GetResult();
+            Loaded?.Invoke();
+        }
+
+        /// <summary>Lays out and draws for this size instead of the device's viewport.</summary>
+        public Point? ViewSize { get; set; }
+
+        /// <summary>
+        /// For a still preview, with <see cref="UIMotion.Reduced"/> set: endless animations show this moment instead of
+        /// their first frame (which is often invisible).
+        /// </summary>
+        public float? PreviewTime { get; set; }
+
+        /// <summary>
+        /// Every element whose box is under a point (canvas units), front first, including ones that let clicks through or
+        /// can't be seen: for editors. <see cref="ElementAt"/> is the game's hit test.
+        /// </summary>
+        public List<UIElement> Pick(Vector2 point)
+        {
+            var found = new List<UIElement>();
+            RootView?.Pick(point, found);
+            return found;
+        }
 
         internal Keyframes FindKeyframes(string name) => name != null && _keyframes.TryGetValue(name, out var frames) ? frames : null;
         internal string RootVariable(string name) => _rootVariables.TryGetValue(name, out string value) ? value : null;
@@ -301,7 +336,7 @@ namespace Vista
             UIElement root = RootView;
             if (root == null) return;
 
-            Rectangle viewport = _graphicsDevice.Viewport.Bounds;
+            Rectangle viewport = ViewSize is Point view ? new Rectangle(0, 0, view.X, view.Y) : _graphicsDevice.Viewport.Bounds;
             Scale = ReferenceHeight > 0 ? Math.Max(0.01f, viewport.Height / ReferenceHeight) : 1f;
             CanvasSize = new Vector2(viewport.Width / Scale, viewport.Height / Scale);
             var canvas = new Vector4(0, 0, CanvasSize.X, CanvasSize.Y);

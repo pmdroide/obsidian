@@ -170,7 +170,10 @@ public sealed partial class ModelViewport : Control
         Matrix viewProjection = model.Bridge.GetModelPreviewViewProjection();
 
         if (model.RigMode) RenderRig(context, model, viewProjection);
-        if (model.IsPartMode && Selected(out Vector3 centre, out Vector3 min, out Vector3 max))
+        bool points = Points(out _, out _, out _);
+        if (points) RenderPoints(context, viewProjection);
+        // The dots replace the handles while points are edited.
+        if (!points && model.IsPartMode && Selected(out Vector3 centre, out Vector3 min, out Vector3 max))
         {
             if (_dragging != null) (centre, min, max) = (_dragCentre, _dragMin, _dragMax);
             if (_dragging != null && _tool == Tool.Move)
@@ -196,7 +199,9 @@ public sealed partial class ModelViewport : Control
                 : "Edit bones: drag a joint, Shift: only this one  (E add child, Delete, F2 rename, T test pose)"
             : model.PaintMode
             ? model.PaintTool + " (B brush, E eraser, G fill, L line, I pick, [ ] size, X mirror)  right-drag turns"
-            : _tool + " (W move, E rotate, R size)  Alt: no snapping", new Point(8, Bounds.Height - 20));
+            : points ? "Points: drag a dot, click a line to add one, Delete removes  (V leaves)  Alt: no snapping"
+            : model.PointMode && model.Selection.Count > 0 ? "This shape has no points (lathe, extrude, sweep and mesh do)  (V leaves)"
+            : _tool + " (W move, E rotate, R size, V points)  Alt: no snapping", new Point(8, Bounds.Height - 20));
     }
 
     private static void Label(DrawingContext context, string text, Point at)
@@ -236,9 +241,10 @@ public sealed partial class ModelViewport : Control
             }
             else model.BeginStroke(x, y);
         }
+        else if (point.Properties.IsLeftButtonPressed && PointPressed(model, point.Position)) { }
         else if (point.Properties.IsLeftButtonPressed)
         {
-            if (model.Bridge != null && Selected(out Vector3 centre, out Vector3 min, out Vector3 max))
+            if (!Points(out _, out _, out _) && model.Bridge != null && Selected(out Vector3 centre, out Vector3 min, out Vector3 max))
             {
                 var hit = Handles(model.Bridge.GetModelPreviewViewProjection(), centre, min, max)
                     .FirstOrDefault(h => Distance(h.At, point.Position) < 10);
@@ -347,6 +353,7 @@ public sealed partial class ModelViewport : Control
             model.PushCamera();
         }
         else if (_bone != null) RigDrag(model, at, e.KeyModifiers.HasFlag(KeyModifiers.Alt), e.KeyModifiers.HasFlag(KeyModifiers.Shift));
+        else if (_pointDrag != null) DragPoint(at, e.KeyModifiers.HasFlag(KeyModifiers.Alt));
         else if (_dragging != null) Drag(at, e.KeyModifiers.HasFlag(KeyModifiers.Alt));
         else if (_painting)
         {
@@ -370,6 +377,7 @@ public sealed partial class ModelViewport : Control
         _orbiting = _panning = false;
         e.Pointer.Capture(null);
         if (Model is { } rigged) RigReleased(rigged);
+        PointReleased();
         if (_painting && Model is { } model)
         {
             var (x, y) = PreviewPixel(model, e.GetPosition(this));
@@ -629,8 +637,14 @@ public sealed partial class ModelViewport : Control
             InvalidateVisual();
             return;
         }
+        if (!control && PointKey(model, e.Key))
+        {
+            InvalidateVisual();
+            return;
+        }
         switch (e.Key)
         {
+            case Key.V when !control: model.PointMode = !model.PointMode; break;
             case Key.Z when control: model.UndoCommand.Execute(null); break;
             case Key.Y when control: model.RedoCommand.Execute(null); break;
             case Key.D when control: model.DuplicateCommand.Execute(null); break;

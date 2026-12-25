@@ -22,7 +22,7 @@ Moved from `CLAUDE.md`; read when the task touches this area.
 - Change the look of an area (darker room, desaturated flashback, death fade): Add Component > **Post Process Volume** on a box gameobject, tick the rows to override (or a `.post` profile, `PostProfiles/<Name>.post`); Infinite + `Weight` from a script for full-screen fades. Scene-wide values: Window > Post Processing (*scene* sections, saved in `EnvironmentSettings.Post`). A new post setting = a public get/set on `PostProcessSettings` (+ `Normalize`, a `GameSettings` field copied in `Renderer.ApplyScenePost`); volumes, saving and the override rows pick it up.
 - Bake lighting into fixed geometry (bounce light, contact AO, soft static shadows): tick Inspector > **Lightmap Static** on walls/floors/props that never move (Scale for density), keep **Baked Shadows** on lights that don't move, then Lighting > **Bake Lighting** and save (`.lightmaps`). Density/rays/sun softness: Lighting > Lightmaps. Tune the gather in `LightmapBaker.Bake`, charts in `LightmapUnwrap`, the runtime blend in `Lightmap.fx` / `DeferredEnvironmentMap.fx`.
 - Make glass or a mirror reflect exactly (windows, shop glass, a mirror that shows the player): Add Component > **Planar Reflection** on a flat Forward Shaded gameobject (Material > Shader ForwardShaded, Transparent; the thinnest local side is the surface). Each frame the opaque scene is drawn mirrored about it (`PlanarReflectionRenderModule`, `Forward.fx` `ReflectionPass`/`PlanarSky`) and the glass shows that image instead of the probes; at most 2 panes a frame. Give the camera a body with the **Camera Body** script (`Content/Scripts/CameraBodyScript.cs`, Body = a character gameobject) to see the player in it. Sample: LookDev's Mirror Glass Pane. See `Docs/markdown/Source2_Look.md` > Planar reflections.
-- Make a room reflect itself (chrome, wet floors, glass indoors): Add Component > **Reflection Probe** on a gameobject scaled to the room (Box Projection on), bake the lighting so it is normalised; finer bounce light in the room: Add Component > **Probe Volume** + Inspector > Lighting > Bake. Moving characters/props: Add Component > **AO Proxy** for a contact shadow.
+- Make a room reflect itself (chrome, wet floors, glass indoors): Add Component > **Reflection Probe** on a gameobject scaled to the room (Box Projection on), bake the lighting so it is normalised; finer bounce light in the room: Add Component > **Probe Volume** + Window > Lighting > Bake. Moving characters/props: Add Component > **AO Proxy** for a contact shadow.
 - Flashlight or projected pattern: spot light Inspector > **Cookie** (a built Content texture, e.g. `System/Cookies/flashlight.png`); fluorescent tube or bulb: point light **Source Radius**/**Tube Length** (rotate the light to aim the tube's X axis).
 - Check a renderer change visually: `Engine\bin\Debug\net10.0-windows\Engine.exe --scene Scenes/LookDev.obsc --shot before.png` (and after), or `.claude/skills/run-obsidian/lookdev_views.sh`.
 - Add a decal (scorch mark, stain, graffiti): GameObject > Effects > **Decal** (or Hierarchy "+"). It is a box (±Scale around its position) projecting its texture down local -Z into the G-buffer albedo; place it so the surface lies inside the box. New decals use `Assets.DefaultDecal` (`Content/System/Decals/default_decal.png`, saved as `TextureKey`); Inspector > Decal > **Texture** (Browse or drag from Assets, Reset) picks any built Content texture, saved as the decal's `TexturePath` (`IEditorBridge.EnqueueSetDecalTexture`; a path that fails to load keeps the default texture and the path). The decal blend is premultiplied alpha (the content pipeline default); the alpha cuts the shape. Created through `IEditorBridge.EnqueueAddDecal` → `MainSceneLogic.EditorAddDecal`.
@@ -69,6 +69,15 @@ Moved from `CLAUDE.md`; read when the task touches this area.
 - Check that a change didn't slow the engine: `python Tools/Bench/bench.py build`, `run --label before`, make the change, `build`, `run --label after`, `compare <before> <after>` (exit 1 on a regression). Time a new system with a `FrameProfiler.Cpu`/`Gpu` scope, and add it to `Tools/Bench/suites.json` or `scenes.py` if nothing loads it. See `Docs/markdown/Performance.md`.
 - Add a map node type: field table and parsing in `MapSpecParser`, build it in a `MapCompiler` part, a `PlanKind` shape in `MapPlan` (drawn by `MapPlanCanvas` and `PlanPicture`), a tool in the Map Editor if it is placed by hand, the node table in `Map_Authoring.md` and a check in `MapChecks`.
 
+## Check a scene from the command line
+
+`Engine.exe --scene <file> --play --until-done --shot out.png`, with a script that calls `GameFlow.EndRun(passed, message)`.
+Exit code 0 pass, 1 fail or errors, 2 timeout. Full example: `Docs/markdown/Command_Line.md`.
+
+## Change a Vista document from code
+
+Use `Vista/Editing`, never a serialised DOM: `UIDocument.Open(xml, css)`, `Apply(UIEdits.SetDeclaration(rule, "left", "4px"), author, label)`, `Save()`. Element and rule numbers come from `UISource.Xml/Css`; `UICascade.For(element, property)` says which declaration wins, and `UIPlacement` turns a move or resize into edits that keep units and anchors. A check for a new edit belongs in `Tests/Components/UiEditorChecks.cs`.
+
 ## Animate a menu
 CSS first: `transition`, `@keyframes` + `animation`, `:hover`/`:focus`. For entrances and pointer effects add
 `data-use="reveal tilt magnetic"` or a text tag (`split-text`); no script needed. See `Docs/markdown/UI_Components.md`.
@@ -77,3 +86,19 @@ CSS first: `transition`, `@keyframes` + `animation`, `:hover`/`:focus`. For entr
 Subclass `Vista.UIComponent` in `Vista/Components/`, register it in `ComponentLibrary.cs` (tag or `data-use` name),
 add a tile to `Content/UI/ComponentGallery.xml` and a row to `Docs/markdown/UI_Components.md`. A new shader: see
 "Adding a UI shader" there.
+
+## Check or edit a map without the editor
+
+`Engine.exe --map <file>.omap` checks it; add `--plan out.png`, `--walk a b` or `--edit ops.json [--dry-run]`. Details: `Docs/markdown/Command_Line.md` > Maps.
+
+## Keep a character on the ground
+
+Add `Character Controller` next to a Dynamic, rotation-frozen Physics body (`Docs/markdown/Script_Behaviours.md`).
+
+## Look at a model's clip
+
+`Engine.exe --model <name> --preview out.png --view clip:Walk@0.2`
+
+## Show a picture in a Vista UI
+
+`<image src="Icons/axe.png" fit="contain"></image>` (`Docs/markdown/UI_Components.md` > Pictures).

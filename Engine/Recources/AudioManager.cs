@@ -122,7 +122,8 @@ namespace Engine.Recources
         /// base directory), so sounds placed under Content/Audio load as "Audio/name".
         /// </summary>
         /// <param name="silent">Mix without a sound device (FMOD's no-sound output, real time): checks and headless runs.</param>
-        public void Initialize(string contentRoot = "Content", bool silent = false)
+        /// <param name="recordTo">Write the mix to this .wav instead of playing it, one buffer of 1/60 s per update.</param>
+        public void Initialize(string contentRoot = "Content", bool silent = false, string recordTo = null)
         {
             // Set even if FMOD fails below: every call is then a no-op, but the volume settings still hold their values.
             Audio.Instance = this;
@@ -133,9 +134,21 @@ namespace Engine.Recources
             {
                 _native = new DesktopNativeFmodLibrary();
                 // The world is right-handed (Z up), FMOD's default is left-handed: without this flag left and right swap.
-                FmodManager.Init(_native, FmodInitMode.Core, contentRoot,
-                    coreInitFlags: FMOD.INITFLAGS.CHANNEL_LOWPASS | FMOD.INITFLAGS.CHANNEL_DISTANCEFILTER | FMOD.INITFLAGS._3D_RIGHTHANDED,
-                    preInitAction: silent ? () => CoreSystem.Native.setOutput(FMOD.OUTPUTTYPE.NOSOUND) : null);
+                var flags = FMOD.INITFLAGS.CHANNEL_LOWPASS | FMOD.INITFLAGS.CHANNEL_DISTANCEFILTER | FMOD.INITFLAGS._3D_RIGHTHANDED;
+                Action preInit = silent ? () => CoreSystem.Native.setOutput(FMOD.OUTPUTTYPE.NOSOUND) : null;
+                if (recordTo != null)
+                {
+                    // Not in real time: FMOD mixes only when updated, and streams are read then too.
+                    flags |= FMOD.INITFLAGS.MIX_FROM_UPDATE | FMOD.INITFLAGS.STREAM_FROM_UPDATE;
+                    preInit = () =>
+                    {
+                        CoreSystem.Native.setOutput(FMOD.OUTPUTTYPE.WAVWRITER_NRT);
+                        CoreSystem.Native.setSoftwareFormat(RecordRate, FMOD.SPEAKERMODE.STEREO, 0);
+                        CoreSystem.Native.setDSPBufferSize(RecordRate / 60, 4);
+                    };
+                    _recordTo = recordTo;
+                }
+                FmodManager.Init(_native, FmodInitMode.Core, contentRoot, coreInitFlags: flags, preInitAction: preInit);
                 _listener = new Listener3D();
                 // New channel groups start as children of the master group.
                 CoreSystem.Native.createChannelGroup("Music", out _musicGroup);
@@ -171,6 +184,26 @@ namespace Engine.Recources
         {
             if (!_initialized) return;
             FmodManager.Update();
+            if (_recordTo != null) _recordedUpdates++;
+        }
+
+        private const int RecordRate = 48000;
+        // FMOD's wav writer names its file itself; it is moved to where it was asked for.
+        private const string WriterFile = "fmodoutput.wav";
+        private string _recordTo;
+        private int _recordedUpdates;
+
+        /// <summary>Seconds of sound written so far by a recording run.</summary>
+        public double RecordedSeconds => _recordedUpdates / 60.0;
+
+        /// <summary>Shuts FMOD down, which completes the .wav, and puts it where it was asked for.</summary>
+        public void StopRecording()
+        {
+            if (_recordTo == null) return;
+            string target = _recordTo;
+            _recordTo = null;
+            Dispose();
+            if (System.IO.File.Exists(WriterFile)) System.IO.File.Move(WriterFile, target, overwrite: true);
         }
 
         /// <summary>

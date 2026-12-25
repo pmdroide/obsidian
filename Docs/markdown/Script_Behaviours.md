@@ -869,3 +869,19 @@ selection, bridge edits, cloning, scene persistence, lifecycle, error isolation,
 the example's rotation, and the built-in transform, physics and audio helpers.
 `ScriptTimingChecks` covers the timers, coroutines, tweens, easing, pause
 behaviour, `ScriptMath`/`ScriptRandom` and the Timer Example.
+
+## Bones, rays and the scene's physics
+
+- A `BonePose` turn is in the bone's **own** space, applied before the clip. On a rig whose bones are aligned to the world at rest an arm runs along X, so turning around X only twists it.
+- `GameObject.BonePose.Aim(GameObject, "mixamorig:RightArm", direction, weight)` points a bone's line to its child along a world direction. It reads the last drawn frame, so it is one frame behind a moving clip. For a hand that has to reach a point use an IK component's Reach goal; for a head, LookAt.
+- `Raycast(origin, direction, distance, out hit, ignore)` passes through `ignore` in place of this gameobject; `RaycastBodyParts` has the same.
+- `Physics` in a script is this gameobject's Physics component. For the scene's physics use `ScenePhysics.Current` with `using Engine.Physics;`.
+
+## Character Controller
+
+Add the **Character Controller** component next to a Dynamic Physics body with Freeze Rotation. Contacts can then not throw it upwards faster than **Max Contact Rise** (1 m/s), so a fast dash over a low edge steps up instead of launching; walking up slopes, jumps, launch pads and explosions behave as before. Scripts read the ground under it:
+
+```csharp
+var body = GameObject.GetComponent<CharacterControllerComponent>();
+if (body.IsGrounded) { Vector3 slope = body.GroundNormal; }
+```

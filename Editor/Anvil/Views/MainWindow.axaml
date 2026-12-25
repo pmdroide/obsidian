@@ -696,6 +696,9 @@
                         <MenuItem Header="Map Editor"
                                   Command="{Binding OpenWorkspaceTabCommand}"
                                   CommandParameter="MapEditor" />
+                        <MenuItem Header="UI Editor"
+                                  Command="{Binding OpenWorkspaceTabCommand}"
+                                  CommandParameter="UiEditor" />
                         <MenuItem Header="Hierarchy" />
                         <MenuItem Header="Inspector" />
                         <MenuItem Header="Console" Command="{Binding ToggleConsoleCommand}" />
@@ -832,6 +835,13 @@
                                 AutomationProperties.Name="Environment"
                                 ToolTip.Tip="Environment: skybox and day / night cycle" VerticalAlignment="Center">
                             <controls:LucideIcon Icon="CloudSun" Width="14" Height="14" />
+                        </Button>
+                        <Button Grid.Column="3" Classes="environmentButton" Margin="4,0,0,0"
+                                Command="{Binding SetInspectorViewCommand}" CommandParameter="Mcp"
+                                Classes.active="{Binding IsWorkspaceMcpView}"
+                                ToolTip.Tip="MCP: let an assistant work in the editor"
+                                AutomationProperties.Name="MCP" VerticalAlignment="Center">
+                            <controls:LucideIcon Icon="Plug" Width="14" Height="14" />
                         </Button>
                         <Button Grid.Column="4" Classes="environmentButton" Margin="4,0,8,0"
                                 Command="{Binding SetInspectorViewCommand}" CommandParameter="RenderPipeline"
@@ -984,6 +994,9 @@
                     <Border x:Name="WorkspaceModelEditorPanel" Grid.ColumnSpan="3" IsVisible="{Binding IsWorkspaceModelEditorView}">
                         <views:ModelEditorView DataContext="{Binding ModelEditor}" />
                     </Border>
+                    <Border x:Name="WorkspaceUiEditorPanel" Grid.ColumnSpan="3" IsVisible="{Binding IsWorkspaceUiEditorView}">
+                        <views:UiEditorView DataContext="{Binding UiEditor}" />
+                    </Border>
                     <Border x:Name="WorkspaceClassificationsPanel" Grid.ColumnSpan="3" IsVisible="{Binding IsWorkspaceClassificationsView}">
                         <views:ClassificationsView DataContext="{Binding Classifications}" />
                     </Border>
@@ -1037,7 +1050,7 @@
                             </ItemsControl>
                             <TextBlock Text="{Binding EmptyControllerMessage}" IsVisible="{Binding !HasControllers}"
                                        TextWrapping="Wrap" Classes="muted" FontSize="11" />
-                            <TextBlock Text="Updates automatically as devices connect or disconnect. Controller detection supports Xbox-compatible controllers."
+                            <TextBlock Text="Updates automatically as devices connect or disconnect."
                                        TextWrapping="Wrap" Classes="subtle" FontSize="11" />
                             <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" FontSize="11" />
                         </StackPanel>
@@ -2475,29 +2488,6 @@
                                                      VerticalAlignment="Center"
                                                      ToolTip.Tip="Inspector" />
 
-                                <!-- Selection controls the Inspector; Post FX and Lighting open workspace tabs. -->
-                                <UniformGrid Grid.Column="1" Rows="1" Columns="3"
-                                             VerticalAlignment="Center">
-                                    <UniformGrid.Styles>
-                                        <Style Selector="Button.pill">
-                                            <Setter Property="HorizontalAlignment" Value="Stretch" />
-                                            <Setter Property="HorizontalContentAlignment" Value="Center" />
-                                            <Setter Property="Margin" Value="1,0" />
-                                        </Style>
-                                    </UniformGrid.Styles>
-                                    <Button Content="Selection" Classes="pill"
-                                            Command="{Binding SetInspectorViewCommand}"
-                                            CommandParameter="Selection"
-                                            Classes.active="{Binding IsInspectorSelectionView}" />
-                                    <Button Content="Post FX" Classes="pill"
-                                            Command="{Binding SetInspectorViewCommand}"
-                                            CommandParameter="PostProcessing"
-                                            Classes.active="{Binding IsWorkspacePostProcessingView}" />
-                                    <Button Content="Lighting" Classes="pill"
-                                            Command="{Binding SetInspectorViewCommand}"
-                                            CommandParameter="Lighting"
-                                            Classes.active="{Binding IsWorkspaceLightingView}" />
-                                </UniformGrid>
                             </Grid>
                         </Border>
 
@@ -2509,11 +2499,19 @@
                                 <Border Padding="12,10" Background="{StaticResource AnvilSubtleBandBrush}"
                                         BorderBrush="{StaticResource AnvilBorderBrush}" BorderThickness="0,0,0,1">
                                     <StackPanel Spacing="6">
-                                        <StackPanel Orientation="Horizontal" Spacing="6">
-                                            <controls:LucideIcon Icon="Palette" Foreground="{StaticResource AnvilPrimaryAltBrush}" VerticalAlignment="Center" />
-                                            <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"
-                                                       TextTrimming="CharacterEllipsis" />
-                                        </StackPanel>
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Classes="iconButton"
+                                                    Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).SetInspectorViewCommand}"
+                                                    CommandParameter="Selection"
+                                                    ToolTip.Tip="Back to the selection" AutomationProperties.Name="Back to the selection">
+                                                <controls:LucideIcon Icon="X" />
+                                            </Button>
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <controls:LucideIcon Icon="Palette" Foreground="{StaticResource AnvilPrimaryAltBrush}" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"
+                                                           TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </DockPanel>
                                         <TextBlock Text="{Binding Path}" Classes="muted" FontSize="10" TextTrimming="CharacterEllipsis"
                                                    ToolTip.Tip="{Binding Path}" />
                                         <TextBlock Text="Material asset. Changes save to the file and update every gameobject using it. Drag it onto a gameobject in the Hierarchy (or double-click it with one selected) to assign it."
@@ -3114,6 +3112,11 @@
                                                         <TextBlock Grid.Column="0" Text="Fade (s)" Classes="muted" FontSize="11" VerticalAlignment="Center" />
                                                         <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding FadeTime, Mode=TwoWay}"
                                                                        Minimum="0" Maximum="5" Increment="0.05" FormatString="0.##" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="80,*" ColumnSpacing="8" ToolTip.Tip="Seconds into the Start Action it begins at, so that copies of a model need not move in step">
+                                                        <TextBlock Grid.Column="0" Text="Start at (s)" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding StartTime, Mode=TwoWay}"
+                                                                       Minimum="0" Maximum="600" Increment="0.1" FormatString="0.##" />
                                                     </Grid>
                                                 </StackPanel>
                                             </Expander>
@@ -3917,6 +3920,31 @@
                                                         <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding Range, Mode=TwoWay}"
                                                                        Minimum="0" Maximum="1000" Increment="0.5" FormatString="0.##" />
                                                     </Grid>
+                                                </StackPanel>
+                                            </Expander>
+                                        </DataTemplate>
+                                        <DataTemplate DataType="m:CharacterControllerComponentViewModel" x:DataType="m:CharacterControllerComponentViewModel">
+                                            <Expander Theme="{StaticResource InspectorComponent}" IsExpanded="True">
+                                                <Expander.Header>
+                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                        <controls:LucideIcon Icon="Hand" />
+                                                        <TextBlock Text="{Binding DisplayName}" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                        <controls:HelpButton Description="For a character: needs Physics (Dynamic, Freeze Rotation). Contacts cannot throw it upwards faster than Max Contact Rise, so a dash does not launch it off a low edge; slopes, jumps and launch pads work as before. Scripts read IsGrounded and GroundNormal." />
+                                                    </StackPanel>
+                                                </Expander.Header>
+                                                <StackPanel Spacing="8" Margin="12,8,12,12">
+                                                    <CheckBox Content="Enabled" IsChecked="{Binding Enabled, Mode=TwoWay}" FontSize="11" />
+                                                    <Grid ColumnDefinitions="90,*" ColumnSpacing="8">
+                                                        <TextBlock Grid.Column="0" Text="Contact Rise" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding MaxContactRise, Mode=TwoWay}"
+                                                                       Minimum="0" Maximum="100" Increment="0.25" FormatString="0.##" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="90,*" ColumnSpacing="8">
+                                                        <TextBlock Grid.Column="0" Text="Ground Probe" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        <NumericUpDown Grid.Column="1" Classes="field" Value="{Binding GroundProbe, Mode=TwoWay}"
+                                                                       Minimum="0" Maximum="5" Increment="0.05" FormatString="0.##" />
+                                                    </Grid>
+                                                    <Button Content="Remove Component" Command="{Binding RemoveCommand}" FontSize="11" />
                                                 </StackPanel>
                                             </Expander>
                                         </DataTemplate>
@@ -4928,6 +4956,23 @@
                                                                             DragDrop.AllowDrop="True" DragDrop.DragOver="ScriptAsset_DragOver"
                                                                             DragDrop.DragLeave="Reference_DragLeave" DragDrop.Drop="ScriptAsset_Drop" />
                                                     <TextBlock Text="{Binding ScriptId}" Classes="muted" FontSize="10" TextWrapping="Wrap" />
+                                                    <!-- The Vista documents the script opens. -->
+                                                    <ItemsControl ItemsSource="{Binding UiDocuments}">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate>
+                                                                <WrapPanel />
+                                                            </ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="x:String">
+                                                                <Button Click="ScriptUi_Click" Padding="7,4" Margin="0,0,4,0"
+                                                                        ToolTip.Tip="{Binding StringFormat='Open {0} in the UI Editor'}"
+                                                                        AutomationProperties.Name="Open in UI Editor">
+                                                                    <controls:LucideIcon Icon="PanelsTopLeft" Width="14" Height="14" />
+                                                                </Button>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
                                                     <!-- Serialized fields: public / [SerializeField] fields of the script (Engine.Scripting.ScriptFields).
                                                          Each row is label + editor (picked by the field view model's type) + reset. -->
                                                     <ItemsControl ItemsSource="{Binding Fields}" IsVisible="{Binding HasFields}">
@@ -5438,7 +5483,7 @@
                              though TreeViewItem marks those events handled. -->
                         <TreeView Name="AssetsTreeView"
                                   ItemsSource="{Binding AssetTree}"
-                                  ToolTip.Tip="Double-click a mesh or prefab to add it to the scene (or drag it into the Hierarchy). Drag a gameobject from the Hierarchy into a folder here to save it as a prefab. Click a material to edit it; drag it onto a gameobject in the Hierarchy (or double-click it) to assign it. Right-click > Create Material makes a new one. Double-click a shader, XML or CSS file to open it in a text editor.">
+                                  ToolTip.Tip="Double-click a mesh or prefab to add it to the scene (or drag it into the Hierarchy). Drag a gameobject from the Hierarchy into a folder here to save it as a prefab. Click a material to edit it; drag it onto a gameobject in the Hierarchy (or double-click it) to assign it. Right-click > Create Material makes a new one. Double-click a UI XML or CSS file to open it in the UI Editor, or a shader to open it in a text editor (right-click > Open in text editor for any text file).">
 
                             <!-- Two-way so folder expansion survives tree rebuilds
                                  (the tree is rebuilt whenever Engine/Content changes). -->
@@ -5462,6 +5507,7 @@
                                                           ToolTip.Tip="A new material asset (.mat) in this folder; edit it in the Inspector and drag it onto gameobjects" />
                                                 <MenuItem Header="Generate Material..." Click="AssetGenerateMaterial_Click"
                                                           ToolTip.Tip="Generate a tileable PBR material from a text prompt (or a photo) with the local texture generator" />
+                                                <MenuItem Header="Open in text editor" Click="AssetOpenAsText_Click" />
                                                 <MenuItem Header="Open in Model Editor" Click="AssetOpenInModelEditor_Click"
                                                           IsVisible="{Binding ModelKey, Converter={x:Static ObjectConverters.IsNotNull}}" />
                                                 <MenuItem Header="Re-import with Skeleton" Click="AssetReimportSkeleton_Click"

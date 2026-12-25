@@ -417,7 +417,9 @@ namespace Engine.Recources.ModelGeneration
         /// <summary>The engine material for a spec material; a linked .mat wins over the plain values.</summary>
         public static MaterialEffect CreateMaterial(Assets assets, ModelMaterialSpec spec)
         {
-            MaterialEffect material = assets.MakeMaterial(spec.Color, spec.Roughness, spec.Metallic);
+            MaterialEffect material = assets.MakeMaterial(spec.Color, spec.Roughness, spec.Metallic, emissiveStrength: spec.Emissive);
+            // The strength alone draws nothing: the renderer picks glowing surfaces by their type.
+            if (spec.Emissive > 0) material.Type = MaterialEffect.MaterialTypes.Emissive;
             if (string.IsNullOrEmpty(spec.Mat)) return material;
 
             MaterialAsset asset = MaterialAsset.Load(spec.Mat);

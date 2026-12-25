@@ -44,6 +44,36 @@
             <CheckBox Content="Wire" IsChecked="{Binding Wireframe}" Margin="0,0,8,0" />
             <CheckBox Content="Normals" IsChecked="{Binding Normals}" Margin="0,0,8,0" />
             <CheckBox Content="1.75 m figure" IsChecked="{Binding ScaleFigure}" Margin="0,0,12,0" />
+            <ToggleButton Name="PointsButton" Classes="icon" Margin="0,0,12,0" IsChecked="{Binding PointMode}" IsEnabled="{Binding HasDocument}"
+                          ToolTip.Tip="Points: edit the dots on the model (V)" AutomationProperties.Name="Edit points">
+                <controls:LucideIcon Icon="Waypoints" />
+            </ToggleButton>
+            <Button Name="ReferenceButton" Classes="icon" Margin="0,0,12,0" IsEnabled="{Binding HasDocument}"
+                    ToolTip.Tip="Reference picture: a PNG behind the model, for this view" AutomationProperties.Name="Reference picture">
+                <controls:LucideIcon Icon="Image" />
+                <Button.Flyout>
+                    <Flyout Placement="Bottom">
+                        <StackPanel Width="250" Spacing="6">
+                            <TextBlock Name="ReferenceTitle" FontWeight="SemiBold" />
+                            <TextBlock Name="ReferenceName" FontSize="11" TextTrimming="CharacterEllipsis" />
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <Button Name="ReferenceLoad" Classes="icon" ToolTip.Tip="Choose a PNG for this view" AutomationProperties.Name="Load reference"><controls:LucideIcon Icon="FolderOpen" /></Button>
+                                <Button Name="ReferenceRemove" Classes="icon" ToolTip.Tip="Remove this view's picture" AutomationProperties.Name="Remove reference"><controls:LucideIcon Icon="Trash2" /></Button>
+                            </StackPanel>
+                            <Grid Name="ReferenceValues" ColumnDefinitions="80,*" RowDefinitions="Auto,4,Auto,4,Auto,4,Auto">
+                                <TextBlock Text="Height (m)" VerticalAlignment="Center" />
+                                <NumericUpDown Grid.Column="1" Name="ReferenceHeight" Minimum="0.01" Maximum="1000" Increment="0.05" FormatString="0.00" />
+                                <TextBlock Grid.Row="2" Text="Across (m)" VerticalAlignment="Center" />
+                                <NumericUpDown Grid.Row="2" Grid.Column="1" Name="ReferenceAcross" Minimum="-1000" Maximum="1000" Increment="0.05" FormatString="0.00" />
+                                <TextBlock Grid.Row="4" Text="Up (m)" VerticalAlignment="Center" />
+                                <NumericUpDown Grid.Row="4" Grid.Column="1" Name="ReferenceUp" Minimum="-1000" Maximum="1000" Increment="0.05" FormatString="0.00" />
+                                <TextBlock Grid.Row="6" Text="Opacity" VerticalAlignment="Center" />
+                                <Slider Grid.Row="6" Grid.Column="1" Name="ReferenceOpacity" Minimum="0.05" Maximum="1" />
+                            </Grid>
+                        </StackPanel>
+                    </Flyout>
+                </Button.Flyout>
+            </Button>
             <ComboBox SelectedIndex="{Binding SnapIndex}" ToolTip.Tip="Snap step" Margin="0,0,4,0">
                 <ComboBoxItem Content="1 cm" />
                 <ComboBoxItem Content="5 cm" />

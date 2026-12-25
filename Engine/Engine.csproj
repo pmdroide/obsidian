@@ -20,6 +20,8 @@
     <PackageReference Include="MonoGame.Runtime.Windows.Vulkan" Version="3.8.6.1" Condition="'$(ObsidianBackend)' == 'Vulkan'" />
     <PackageReference Include="MonoGame.Runtime.Windows.DX12" Version="3.8.6.1" Condition="'$(ObsidianBackend)' == 'DX12'" />
     <PackageReference Include="MonoGame.Content.Builder.Task" Version="3.8.6.1" />
+    <!-- SDL2.dll: controllers (InputDevices/Sdl), on every graphics backend. -->
+    <PackageReference Include="MonoGame.Library.SDL" Version="2.32.10.2" />
     <PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.18" />
   </ItemGroup>
 

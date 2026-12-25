@@ -66,6 +66,7 @@ const PAGE_METADATA: Record<string, PageMetadata> = {
   'Source2_Look.md': { topic: 'rendering', slug: 'source2-look', title: 'Source 2 Look' },
   'Render_Features.md': { topic: 'rendering', slug: 'render-features', title: 'Render Features' },
   'Performance.md': { topic: 'rendering', slug: 'performance', title: 'Performance' },
+  'Command_Line.md': { topic: 'gameplay', slug: 'command-line', title: 'Command Line' },
   'Input_Actions.md': { topic: 'gameplay', slug: 'input-actions', title: 'Input Actions' },
   'NPC_Navigation.md': { topic: 'gameplay', slug: 'npcs', title: 'NPCs & Navigation' },
   'Save_Data.md': { topic: 'gameplay', slug: 'save-data', title: 'Save Data' },

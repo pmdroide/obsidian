@@ -62,12 +62,13 @@ namespace Vista
         }
 
         public void Apply(in AnimationSpec spec, float time, ref float opacity, ref float blur, ref UITransform transform,
-                          ref Vector4 background, ref Vector4 color)
+                          ref Vector4 background, ref Vector4 color, bool showEndless = false)
         {
             if (spec.Duration <= 0 || _frames.Count == 0) return;
             float t = time - spec.Delay;
             float raw = t / spec.Duration;
-            if (UIMotion.Reduced) raw = float.IsPositiveInfinity(spec.Iterations) ? 0 : spec.Iterations;
+            if (UIMotion.Reduced) raw = !float.IsPositiveInfinity(spec.Iterations) ? spec.Iterations
+                : showEndless ? Math.Max(0, raw) : 0;
             else if (t < 0)
             {
                 if (!spec.FillBackwards) return;

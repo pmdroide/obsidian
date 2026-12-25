@@ -28,6 +28,8 @@ namespace Vista
             UIComponents.RegisterBehaviour("parallax", () => new Parallax());
 
             UIComponents.Register("pixel-image", () => new PixelImage());
+            UIComponents.Register("img", () => new Picture()); // written <image>
+
             UIComponents.Register("scroll-view", () => new ScrollView());
             UIComponents.Register("marquee", () => new Marquee());
             UIComponents.Register("dock", () => new Dock());

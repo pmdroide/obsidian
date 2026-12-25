@@ -20,6 +20,10 @@
                 <TextBlock Text="Grid" FontSize="11" VerticalAlignment="Center" />
                 <ComboBox x:Name="GridBox" SelectedIndex="{Binding GridIndex}" FontSize="11" />
                 <Button Content="Frame" Command="{Binding FrameCommand}" FontSize="11" />
+                <ToggleButton ToolTip.Tip="Show what the game camera sees under the cursor" AutomationProperties.Name="Camera frame"
+                              Padding="6,2" Click="CameraFrame_Click">
+                    <PathIcon Width="14" Height="11" Data="M0,2 H10 V9 H0 Z M11,5.5 L15,2 V9 Z" />
+                </ToggleButton>
                 <Button Content="Undo" Command="{Binding UndoStepCommand}" FontSize="11" />
                 <Button Content="Redo" Command="{Binding RedoStepCommand}" FontSize="11" />
                 <TextBlock Text="{Binding Cursor}" FontSize="11" VerticalAlignment="Center"

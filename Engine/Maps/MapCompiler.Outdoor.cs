@@ -256,13 +256,20 @@ namespace Engine.Maps
                         {
                             Vector2 at = node.Position.Value;
                             float z = node.Z ?? Support(at, node.Level) ?? node.Level;
-                            _result.Spawns.Add(new MapSpawn(node.Id, node.Kind, new Vector3(at, z), node.Facing));
+                            _result.Spawns.Add(new MapSpawn(node.Id, node.Kind, new Vector3(at, z), node.Facing, node.Camera));
                             break;
                         }
                         case "structure":
                         {
                             Vector2 at = node.Position.Value;
-                            Asset(node, "structure:" + node.Structure, "", new Vector3(at, node.Z ?? Support(at, node.Level) ?? node.Level),
+                            float z = node.Z ?? Support(at, node.Level) ?? node.Level;
+                            // A structure's own origin is its least corner; with "centre", "at" is its middle and it turns around it.
+                            if (node.Anchor == "centre" && _sources.Bounds("structure:" + node.Structure) is { } size)
+                            {
+                                var middle = new Vector2(size.Min.X + size.Max.X, size.Min.Y + size.Max.Y) / 2;
+                                at -= Vector2.Transform(middle, Matrix.CreateRotationZ(MathHelper.ToRadians(node.Rotate)));
+                            }
+                            Asset(node, "structure:" + node.Structure, "", new Vector3(at, z),
                                 node.Rotate, Vector3.One, false);
                             break;
                         }
