@@ -5569,5 +5569,17 @@
                 </Grid>
             </Border>
         </Grid>
+
+        <!-- ============================== SCENE LOADING BAR ============================== -->
+        <Border Grid.Row="4" VerticalAlignment="Bottom" ZIndex="10" Padding="12,6"
+                Background="{StaticResource AnvilTitleBarBackgroundBrush}"
+                BorderBrush="{StaticResource AnvilBorderBrush}" BorderThickness="0,1,0,0"
+                IsVisible="{Binding IsSceneLoading}">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <TextBlock Text="{Binding SceneLoadLabel}" FontSize="11" VerticalAlignment="Center" />
+                <ProgressBar Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding SceneLoadPercent}"
+                             Height="6" MinHeight="6" VerticalAlignment="Center" />
+            </Grid>
+        </Border>
     </Grid>
 </Window>

@@ -178,6 +178,11 @@ public partial class MainWindowViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(PlayStateLabel))]
     private bool _isPlaying;
 
+    // The loading bar along the bottom of the window while a scene opens.
+    [ObservableProperty] private bool _isSceneLoading;
+    [ObservableProperty] private double _sceneLoadPercent;
+    [ObservableProperty] private string _sceneLoadLabel = "";
+
     [ObservableProperty] private string _viewMode = "Perspective";
     [ObservableProperty] private string _shadingMode = "Solid";
 
@@ -416,6 +421,7 @@ public partial class MainWindowViewModel : ViewModelBase
         bridge.SnapshotUpdated += OnBridgeSnapshot;
         bridge.SelectionChanged += OnBridgeSelectionChanged;
         bridge.SceneChanged += OnBridgeSceneChanged;
+        bridge.SceneLoadProgress += OnBridgeSceneLoadProgress;
         bridge.ModeChanged += OnBridgeModeChanged;
         bridge.ModelRegistryChanged += OnBridgeModelRegistryChanged;
 
@@ -504,6 +510,16 @@ public partial class MainWindowViewModel : ViewModelBase
             // Hierarchy will be repopulated by the next snapshot tick; nothing else
             // to do here, since the reconciler removes stale VMs as their IDs leave
             // the snapshot.
+        });
+    }
+
+    private void OnBridgeSceneLoadProgress(string? sceneName, float progress)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            IsSceneLoading = sceneName != null;
+            SceneLoadPercent = progress * 100;
+            if (sceneName != null) SceneLoadLabel = $"Loading {sceneName}... {progress * 100:0}%";
         });
     }
 

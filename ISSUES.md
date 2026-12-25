@@ -1,5 +1,7 @@
 # Current Issues
 
+- Anvil: the window does not answer while the engine starts (about 4.5 s on 2026-12-25, mostly re-registering imported models), and the scene loading bar does not cover this. `PunchDungeon.obsc` is older than `BoneCity.omap`, so every open updates 179 gameobjects until the scene is saved again.
+
 - UI Editor: not tried with a real mouse in Anvil. MainMenu takes about 0.14 s to reload after an edit (goal 0.1 s). Recovery copies of unsaved documents are written but nothing offers them back. See `Docs/Research/UIEditor/PROGRESS.md`.
 
 - Physics: a dash through the Punch Dungeon's gate mesh was seen once but could not be reproduced (thin meshes, one-sided meshes and a gate moved onto a capsule all held); the invisible "Gate Block" slabs stay.
